@@ -1,0 +1,31 @@
+name: Pedivem · keepalive e saúde
+# Roda 2x por dia: mantém o banco acordado e confere se tudo responde.
+# Se algo falhar, o GitHub manda e-mail para o dono do repositório.
+on:
+  schedule:
+    - cron: '17 9,21 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SB_URL: https://kxffsjrgtgqhcscjfkmq.supabase.co
+      SB_KEY: sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV
+    steps:
+      - name: Banco acordado (pv_ping)
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /tmp/r -w '%{http_code}' -X POST "$SB_URL/rest/v1/rpc/pv_ping" \
+              -H "apikey: $SB_KEY" -H "Content-Type: application/json" -d '{}')
+            echo "tentativa $i: HTTP $code $(cat /tmp/r)"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::error::Supabase não respondeu. Veja se o projeto foi pausado."
+          exit 1
+      - name: Site do cliente no ar
+        run: curl -sf -o /dev/null https://solviaoficial.github.io/pedivem/p/
+      - name: Painel no ar
+        run: curl -sf -o /dev/null https://solviaoficial.github.io/pedivem/app/
