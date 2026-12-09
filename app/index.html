@@ -522,7 +522,7 @@ function subscribe(){
     clearTimeout(rt);rt=setTimeout(loadAll,350)});
   chan.subscribe();
 }
-setInterval(()=>{if(K&&view==='painel')loadAll()},30000);
+setInterval(async()=>{if(!K)return;const {data}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(data){K=data;renderTrial();if(view==='assinatura')renderPlan()}if(view==='painel')loadAll()},30000);
 
 function beep(f){if(!som)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)}catch(e){}}
 function toast(msg,k){const box=$('toasts'),d=document.createElement('div');d.className='toast';d.innerHTML=`<i style="background:${SC[k]||'#0b4a56'}"></i>`;d.append(msg);box.prepend(d);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>d.remove(),4500)}
@@ -820,11 +820,35 @@ async function addU(r){
 function renderPlan(){
   const d=Math.ceil((new Date(K.trial_ends_at)-Date.now())/864e5);
   const st=K.plan_status==='active'?'Assinatura ativa':K.plan_status==='trial'?(d>0?`Teste grátis: ${d} ${d>1?'dias restantes':'dia restante'}`:'Teste encerrado'):'Pagamento pendente';
-  $('planBox').innerHTML=`<span class="stat">${st}</span><h3 style="margin-top:14px">Pedivem Completo</h3><div class="amt"><b>R$ 95</b><span>/mês no Pix</span></div><p style="margin:0;opacity:.8">ou R$ 110/mês no cartão de crédito</p><ul><li>Guarda-sóis e pedidos ilimitados</li><li>Painel ao vivo com fila e avisos</li><li>Conta dividida por pessoa e por grupo</li><li>QR Codes prontos para imprimir</li></ul><button class="btn pri" style="width:100%" data-act="subscribe">Assinar agora</button>`;
+  $('planBox').innerHTML=`<span class="stat">${st}</span><h3 style="margin-top:14px">Pedivem Completo</h3><div class="amt"><b>R$ 95</b><span>/mês no Pix</span></div><p style="margin:0;opacity:.8">ou R$ 110/mês no cartão de crédito</p><ul><li>Guarda-sóis e pedidos ilimitados</li><li>Painel ao vivo com fila e avisos</li><li>Conta dividida por pessoa e por grupo</li><li>QR Codes prontos para imprimir</li></ul>${K.plan_status==='active'?`<p style="margin:14px 0 0;opacity:.85">Pagando no ${K.billing_method==='card'?'cartão':'Pix'}${K.paid_until?` · pago até ${new Date(K.paid_until).toLocaleDateString('pt-BR')}`:''}.</p>`:''}${K.asaas_subscription_id?`<button class="btn pri" style="width:100%;margin-top:14px" data-act="invoice">Abrir cobrança em aberto</button><button class="btn" style="width:100%;margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" data-act="subscribe">Trocar forma de pagamento</button>`:`<button class="btn pri" style="width:100%" data-act="subscribe">Assinar agora</button>`}`;
 }
 function renderCfg(){$('cName').value=K.name;$('cCity').value=K.city||'';$('cWa').value=K.whatsapp||''}
 $('fCfg').addEventListener('submit',async e=>{e.preventDefault();const rec={name:$('cName').value.trim(),city:$('cCity').value.trim(),whatsapp:$('cWa').value.trim()};
   const {error}=await sb.from('kiosks').update(rec).eq('id',K.id);if(error){$('cErr').textContent=errMsg(error);$('cErr').hidden=false;return}Object.assign(K,rec);KNAME=K.name;renderTrial();$('cErr').hidden=true;toast('Ajustes salvos','livre')});
+
+
+/* ---------- cobrança (Asaas) ---------- */
+async function callAsaas(body){
+  const {data,error}=await sb.functions.invoke('asaas',{body});
+  if(error){let m='Não foi possível falar com o sistema de pagamento.';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}return{error:m}}
+  return{data};
+}
+function openSubscribe(){
+  let method=K.billing_method||'pix';
+  const draw=()=>{$('mbox').innerHTML=`<h2>Assinar o Pedivem</h2><p>Escolha como prefere pagar todo mês.</p>
+    <div class="rows" role="radiogroup" aria-label="Forma de pagamento"><button class="btn${method==='pix'?' pri':''}" data-pm="pix" role="radio" aria-checked="${method==='pix'}">Pix<small>R$ 95/mês</small></button><button class="btn${method==='card'?' pri':''}" data-pm="card" role="radio" aria-checked="${method==='card'}">Cartão de crédito<small>R$ 110/mês</small></button></div>
+    <form id="fSub" class="frm" style="margin-top:14px"><label for="sbName">Nome do responsável ou da empresa<input id="sbName" required minlength="3" autocomplete="name"></label><label for="sbDoc">CPF ou CNPJ<input id="sbDoc" required inputmode="numeric" placeholder="Só números"></label><p class="err" id="sbErr" hidden></p>
+    <p class="small">${K.plan_status==='trial'&&new Date(K.trial_ends_at)>new Date()?`A primeira cobrança vence no fim do seu teste, em ${new Date(K.trial_ends_at).toLocaleDateString('pt-BR')}.`:'A primeira cobrança vence hoje.'} Você recebe a cobrança no e-mail e pode cancelar quando quiser.</p>
+    <div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri" id="sbGo">${method==='card'?'Continuar para o cartão':'Gerar Pix'}</button></div></form>`;
+    $('mbox').querySelectorAll('[data-pm]').forEach(x=>x.onclick=()=>{const n=$('sbName').value,d=$('sbDoc').value;method=x.dataset.pm;draw();$('sbName').value=n;$('sbDoc').value=d});
+    $('fSub').onsubmit=async e=>{e.preventDefault();const go=$('sbGo');go.disabled=true;go.textContent='Gerando cobrança…';$('sbErr').hidden=true;
+      const {data,error}=await callAsaas({action:'subscribe',method,name:$('sbName').value.trim(),cpfCnpj:$('sbDoc').value});
+      if(error||!data.invoice){go.disabled=false;go.textContent='Tentar de novo';$('sbErr').textContent=error||'A cobrança não foi gerada. Tente de novo.';$('sbErr').hidden=false;return}
+      const {data:kk}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(kk)K=kk;renderTrial();renderPlan();
+      $('mbox').innerHTML=`<h2>Cobrança criada</h2><p>${data.invoice.billingType==='CREDIT_CARD'?'Abra a página segura do Asaas para cadastrar o cartão. As próximas mensalidades saem sozinhas.':'Abra a página do Asaas para pagar com o QR Code Pix. Todo mês chega uma nova cobrança no seu e-mail.'}</p><p><b>${brl(data.invoice.value)}</b> · vence em ${new Date(data.invoice.due+'T12:00').toLocaleDateString('pt-BR')}</p><div class="acts"><button class="btn" data-act="mclose">Depois</button><a class="btn pri" href="${esc(data.invoice.url)}" target="_blank" rel="noopener">${data.invoice.billingType==='CREDIT_CARD'?'Cadastrar cartão':'Pagar com Pix'}</a></div>`};
+  };
+  draw();$('modal').hidden=false;
+}
 
 /* ---------- rotas ---------- */
 const PAGES={painel:'pPainel',cardapio:'pCardapio',guardasois:'pGuardasois',assinatura:'pAssinatura',ajustes:'pAjustes'};
@@ -870,7 +894,8 @@ document.addEventListener('click',async e=>{
     case'newCat':$('mbox').innerHTML=`<h2>Nova categoria</h2><form id="fCat" class="frm"><label for="catN">Nome<input id="catN" required maxlength="30" placeholder="Ex.: Drinks"></label><div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri">Criar</button></div></form>`;$('modal').hidden=false;$('catN').focus();$('fCat').onsubmit=async ev=>{ev.preventDefault();$('modal').hidden=true;await act(sb.from('menu_categories').insert({kiosk_id:K.id,name:$('catN').value.trim(),position:MENU.cats.length}),'Categoria criada')};return;
     case'renCat':{const c=MENU.cats.find(x=>x.id===id);$('mbox').innerHTML=`<h2>Renomear categoria</h2><form id="fCat" class="frm"><label for="catN">Nome<input id="catN" required maxlength="30" value="${esc(c.name)}"></label><div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri">Salvar</button></div></form>`;$('modal').hidden=false;$('fCat').onsubmit=async ev=>{ev.preventDefault();$('modal').hidden=true;await act(sb.from('menu_categories').update({name:$('catN').value.trim()}).eq('id',id),'Categoria salva')};return}
     case'delCat':await act(sb.from('menu_categories').delete().eq('id',id),'Categoria excluída');return;
-    case'subscribe':$('mbox').innerHTML=`<h2>Assinar o Pedivem</h2><p>A cobrança automática pelo Asaas (Pix Automático ou cartão) está sendo ativada. Enquanto isso, seu teste continua funcionando normalmente e nossa equipe entra em contato para ativar a assinatura.</p><div class="acts"><button class="btn pri" data-act="mclose">Entendi</button></div>`;$('modal').hidden=false;return;
+    case'subscribe':openSubscribe();return;
+    case'invoice':{b.disabled=true;const {data,error}=await callAsaas({action:'status'});b.disabled=false;if(error||!data.invoice){toast(error||'Nenhuma cobrança em aberto agora.','livre');return}window.open(data.invoice.url,'_blank','noopener');return}
     default:return;
   }
   renderAll();
