@@ -55,6 +55,9 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
 @keyframes pulse{50%{opacity:.25}}
 .netb:not([hidden])~.toast{top:calc(max(14px,env(safe-area-inset-top)) + 36px)}
 .spin{width:46px;height:46px;margin:0 auto 18px;border-radius:50%;border:4px solid rgba(6,38,46,.12);border-top-color:#ff6b35;animation:sp .9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.keep{display:flex;gap:12px;align-items:flex-start;margin:0 20px 14px;padding:14px 14px 14px 16px;border-radius:18px;background:#06262e;color:#e9f3f2}
+.keep svg{flex:none;color:#ff6b35;margin-top:2px}.keep p{margin:0;font-size:13.5px;line-height:1.45;color:rgba(233,243,242,.82)}.keep b{color:#fff;display:block;margin-bottom:2px}
+.keep button{flex:none;align-self:center;border:0;border-radius:999px;padding:9px 13px;background:rgba(255,255,255,.1);color:#fff;font:700 13px Manrope,sans-serif}
 .center{min-height:60svh;display:grid;place-items:center;text-align:center;padding:30px 24px}
 .center .big{font:800 26px/1.15 'Unbounded',system-ui,sans-serif;margin:14px 0 6px}
 .spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--sun);animation:sp 1s linear infinite;margin:auto}
@@ -181,6 +184,7 @@ const app=$('app');
 let pendRef=(()=>{try{return localStorage.getItem(SKEY+':ref')}catch(e){return null}})();
 const clearRef=()=>{pendRef=null;try{localStorage.removeItem(SKEY+':ref')}catch(e){}};
 const saveCart=()=>{try{Object.keys(cart).length?localStorage.setItem(SKEY+':cart',JSON.stringify(cart)):localStorage.removeItem(SKEY+':cart')}catch(e){}};
+const tipOff=()=>{try{return localStorage.getItem(SKEY+':tip')==='1'}catch(e){return false}};
 let MENU=null,S=null,ME=null,cart=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+':cart'))||{}}catch(e){return {}}})(),picked=new Set(),catOn=null,sheet=null,poll=0,lastOrders={},seenMsgs=(()=>{try{return +(localStorage.getItem(SKEY+':seen')||0)}catch(e){return 0}})(),busy=false;
 const OST={new:['Recebido','#ff7a1a',1],preparing:['Preparando','#0b4a56',2],on_way:['A caminho','#1b9a5a',3]};
 const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao',muitos_pedidos:'Calma! Muitos pedidos em sequência. Espere um minutinho.',pedido_grande:'Pedido grande demais. Divida em duas vezes.',guarda_sol_cheio:'Este guarda-sol já tem gente demais conectada. Chame o garçom.',muitas_entradas:'Muita gente entrando ao mesmo tempo. Tente de novo em 1 minuto.',muitas_mensagens:'Espere um pouco antes de mandar outra mensagem.'};
@@ -271,7 +275,7 @@ const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 const cartTotal=()=>allItems().reduce((s,i)=>s+(cart[i.id]||0)*i.price,0);
 function renderMain(){
   const cats=MENU.categories.filter(c=>c.items.length);
-  app.innerHTML=`<div class="hello"><div><small>Pedindo como</small><b>${esc(S.me.name)}</b></div></div><div id="stat"></div>
+  app.innerHTML=`<div class="hello"><div><small>Pedindo como</small><b>${esc(S.me.name)}</b></div></div>${tipOff()?'':`<div class="keep" id="keep"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z M9 12l2 2 4-4"/></svg><p><b>Sua conta fica salva neste celular.</b> Pode sair para tirar foto ou responder mensagem. Para voltar, abra este mesmo navegador ou escaneie o QR de novo. Evite aba anônima.</p><button data-act="keepOk" aria-label="Entendi">Entendi</button></div>`}<div id="stat"></div>
     <nav class="chips" aria-label="Categorias">${cats.map((c,i)=>`<button class="chip${i?'':' on'}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</nav>
     ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it${i.photo?' wp':''}">${i.photo?`<img class="ip" src="${esc(i.photo)}" alt="" loading="lazy" width="76" height="76">`:''}<div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}<span class="pr">${brl(i.price)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
     <div class="spacer"></div>`;
@@ -336,6 +340,7 @@ document.addEventListener('click',async e=>{
     case'conta':openSheet('conta');return;
     case'msgs':openSheet('msgs');return;
     case'close':closeSheet();return;
+    case'keepOk':{try{localStorage.setItem(SKEY+':tip','1')}catch(e){}const k=$('keep');if(k)k.remove();return}
     case'clear':cart={};renderQty();closeSheet();return;
     case'send':{if(busy)return;busy=true;b.disabled=true;const items=Object.entries(cart).map(([id,qty])=>({id,qty}));
       if(!pendRef){pendRef=(Date.now().toString(36)+Math.random().toString(36).slice(2,10));try{localStorage.setItem(SKEY+':ref',pendRef)}catch(e){}}
