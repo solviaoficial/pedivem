@@ -166,7 +166,7 @@ const ini=n=>esc((n||'?').trim()[0].toUpperCase());
 const TOKEN=new URLSearchParams(location.search).get('g')||'';
 const SKEY='pv:'+TOKEN;
 const app=$('app');
-let MENU=null,S=null,ME=null,cart={},picked=new Set(),catOn=null,sheet=null,poll=0,lastOrders={},seenMsgs=+(localStorage.getItem(SKEY+':seen')||0),busy=false;
+let MENU=null,S=null,ME=null,cart={},picked=new Set(),catOn=null,sheet=null,poll=0,lastOrders={},seenMsgs=(()=>{try{return +(localStorage.getItem(SKEY+':seen')||0)}catch(e){return 0}})(),busy=false;
 const OST={new:['Recebido','#ff7a1a',1],preparing:['Preparando','#0b4a56',2],on_way:['A caminho','#1b9a5a',3]};
 const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao'};
 const errText=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return'Sem conexão. Tente de novo.'};
