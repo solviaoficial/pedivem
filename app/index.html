@@ -84,9 +84,10 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
       <label for="oName">Nome do quiosque<input id="oName" required maxlength="60" placeholder="Ex.: Quiosque Maré Alta"></label>
       <label for="oCity">Cidade<input id="oCity" required placeholder="Ex.: Santos"></label>
       <label for="oWa">WhatsApp do quiosque<input id="oWa" inputmode="tel" placeholder="(13) 99999-9999"></label>
+      <div class="row2"><label for="oQty">Quantos guarda-sóis?<input id="oQty" type="number" inputmode="numeric" min="1" max="50" value="10" required></label><label for="oStyle">Como você chama eles?<select id="oStyle"><option value="num">1, 2, 3…</option><option value="row">A1, A2… B1, B2…</option><option value="later">Vou dar os nomes depois</option></select></label></div>
       <p class="err" id="oErr" hidden></p>
       <button class="btn pri">Criar meu quiosque</button>
-      <p class="small">Já deixamos um cardápio de exemplo e 6 guarda-sóis. Você muda tudo depois.</p>
+      <p class="small">Já deixamos um cardápio de exemplo para você ajustar. Os nomes dos guarda-sóis você troca quando quiser, um por um.</p>
     </form>
   </div>
 </section>
@@ -197,6 +198,10 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
 .qt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .qt b{font-size:15px;line-height:1.3}
 .qt small{color:var(--mute);font-size:13px;white-space:nowrap}
+.pti h3{display:flex;align-items:center;gap:4px}
+.pti h3 .ren{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;margin-left:6px;vertical-align:middle;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--mute);cursor:pointer}
+.pti h3 .ren svg{width:16px;height:16px}
+.av.long,.pav.long{font-size:11px;letter-spacing:-.02em;line-height:1.05;padding:2px;word-break:break-all;text-align:center}
 .wt2.late{color:#c62f32;font-weight:800}
 .wt2.late::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#e23b3e;margin-right:5px;vertical-align:1px}
 .its{margin:4px 0 0;padding:0;list-style:none;font-size:14px}
@@ -555,7 +560,7 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
 @media print{.bar,.ph1,.noprint{display:none!important}body{background:#fff}.page{padding:0}.qgrid{grid-template-columns:repeat(3,1fr)}.qcard{box-shadow:none}}
 </style>
   <main class="page" id="pGuardasois" hidden>
-    <div class="ph1"><div><h2>Guarda-sóis e QR Codes</h2><p class="small">Imprima e prenda cada plaquinha no guarda-sol certo. Para mudar a posição, use "Editar" no mapa do Painel.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="addU">+ Guarda-sol</button><button class="btn dark" data-act="print">Imprimir todos</button></div></div>
+    <div class="ph1"><div><h2>Guarda-sóis e QR Codes</h2><p class="small">Dê a cada guarda-sol o nome que sua equipe usa (número, letra, “VIP 1”…). Trocar o nome não muda o QR Code: a plaquinha já impressa continua valendo. Para mudar a posição, use “Editar” no mapa do Painel.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="addU">+ Guarda-sol</button><button class="btn" data-act="renum">Renomear todos</button><button class="btn dark" data-act="print">Imprimir todos</button></div></div>
     <div class="qgrid" id="qgrid"></div>
   </main>
 
@@ -646,6 +651,10 @@ $('fSignup').addEventListener('submit',async e=>{e.preventDefault();const b=e.ta
 $('fOnb').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('oErr').hidden=true;
   const name=$('oName').value.trim();let slug=slugify(name),tries=0,res;
   do{res=await sb.rpc('pv_create_kiosk',{p_name:name,p_slug:slug,p_city:$('oCity').value.trim(),p_whatsapp:$('oWa').value.trim()});if(res.error&&errMsg(res.error)==='slug'){slug=slugify(name).slice(0,24)+'-'+Math.random().toString(36).slice(2,6);tries++}else break}while(tries<4);
+  if(!res.error){const kid=res.data.id,qty=Math.max(1,Math.min(50,parseInt($('oQty').value)||10)),style=$('oStyle').value;
+    await sb.from('umbrellas').delete().eq('kiosk_id',kid);
+    const per=qty<=10?qty:Math.ceil(qty/Math.ceil(qty/10)),rows=[];for(let i=0;i<qty;i++){const r=Math.floor(i/per),c=i%per;rows.push({kiosk_id:kid,col:c,row:r,code:style==='row'?LET[r]+(c+1):String(i+1)})}
+    const ins=await sb.from('umbrellas').insert(rows);if(ins.error)res=ins}
   b.disabled=false;if(res.error){$('oErr').textContent=errMsg(res.error);$('oErr').hidden=false;return}boot()});
 
 async function boot(){
@@ -929,7 +938,7 @@ function renderHead(){
   set('bCam',tilt,tilt?'Vista aérea':'Inclinar');set('bEdit',edit,edit?'Concluir':'Editar');set('bSom',!som,som?'Som':'Mudo');
   $('hint').textContent=edit?'Arraste cada guarda-sol para outra casa. Verde aceita, vermelho já está ocupado.':'Toque num guarda-sol para ver o que ele está esperando.';
 }
-function qc(type,u,title,t,body,acts){const mins=(Date.now()-new Date(t))/60000,time=`<span class="wt2${mins>=10?' late':''}">${ago(t)}</span>`;return `<div class="qc k-${type}"><button class="av" data-act="sel" data-u="${u.id}" aria-label="Abrir guarda-sol ${u.id}">${u.id}</button><div class="qm"><div class="qt"><b>${title}</b><small>${time}</small></div>${body}${acts?`<div class="qa">${acts}</div>`:''}</div></div>`}
+function qc(type,u,title,t,body,acts){const mins=(Date.now()-new Date(t))/60000,time=`<span class="wt2${mins>=10?' late':''}">${ago(t)}</span>`;return `<div class="qc k-${type}"><button class="av${u.id.length>3?' long':''}" data-act="sel" data-u="${u.id}" aria-label="Abrir guarda-sol ${u.id}">${u.id}</button><div class="qm"><div class="qt"><b>${title}</b><small>${time}</small></div>${body}${acts?`<div class="qa">${acts}</div>`:''}</div></div>`}
 const itemsUl=its=>`<ul class="its">${its.map(i=>`<li><span>${i.qty}× ${esc(i.name)}</span><span>${brl(i.qty*i.unit_price)}</span></li>`).join('')}</ul>`;
 function renderQueue(){
   const att=[],by=[[],[],[]];
@@ -956,7 +965,7 @@ function renderPop(){
   const st=status(u),my=O.filter(o=>o.u===u.id),t=totU(u),G=groupsOf(u),A=active(u);
   if(ptab==='msgs'&&unreadK(u)){const ids=u.msgs.filter(m=>m.f==='c'&&!m.seen).map(m=>m.id);u.msgs.forEach(m=>{if(m.f==='c')m.seen=true});sb.from('messages').update({seen:true}).in('id',ids).then(()=>{})}
   const ur=unreadK(u),sub=u.open?`${A.length} ${A.length===1?'pessoa':'pessoas'} · ${G.length} ${G.length===1?'conta':'contas'} · <b>${brl(t)}</b>`:'Livre';
-  $('popH').innerHTML=(ptab==='resumo'?'':`<button class="bk" data-act="ptab" data-k="resumo">‹ Voltar</button>`)+`<div class="phd"><span class="pav" style="--c:${SC[st]}">${u.id}</span><div class="pti"><h3>${ptab==='contas'?'Contas':ptab==='msgs'?'Mensagens':`Guarda-sol ${u.id}`}</h3><p>${ptab==='resumo'?sub:`Guarda-sol ${u.id} · ${sub}`}</p></div><button class="x" data-act="popx" aria-label="Fechar">×</button></div>`;
+  $('popH').innerHTML=(ptab==='resumo'?'':`<button class="bk" data-act="ptab" data-k="resumo">‹ Voltar</button>`)+`<div class="phd"><span class="pav${u.id.length>3?' long':''}" style="--c:${SC[st]}">${esc(u.id)}</span><div class="pti"><h3>${ptab==='contas'?'Contas':ptab==='msgs'?'Mensagens':`Guarda-sol ${esc(u.id)}`}${ptab==='resumo'?`<button class="ren" data-act="renU" data-u="${esc(u.id)}" aria-label="Renomear guarda-sol ${esc(u.id)}" title="Renomear"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg></button>`:''}</h3><p>${ptab==='resumo'?sub:`Guarda-sol ${u.id} · ${sub}`}</p></div><button class="x" data-act="popx" aria-label="Fechar">×</button></div>`;
   const b=$('popB'),y=b.scrollTop;let h='';
   const row=(type,title,det,act,attrs)=>`<div class="wt k-${type}"><i></i><div class="wtx"><b>${title}</b>${det?`<small>${det}</small>`:''}</div>${act?`<button class="btn xs${type==='new'||type==='call'||type==='msg'?' pri':''}" ${attrs}>${act}</button>`:''}</div>`;
   if(ptab==='resumo'){
@@ -1015,15 +1024,50 @@ $('fItem').addEventListener('submit',async e=>{e.preventDefault();const price=pa
 /* ---------- QR ---------- */
 const qrUrl=u=>BASE+'p/?g='+u.token;
 const qrSvg=(url,cell)=>{try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:cell||5,margin:1,scalable:true})}catch(e){return''}};
-function renderQR(){$('qgrid').innerHTML=U.map(u=>`<div class="qcard"><span class="qbrand">pedivem</span><b>Guarda-sol ${u.id}</b><div class="q">${qrSvg(qrUrl(u))}</div><small>Aponte a câmera para pedir</small><span class="small">${esc(K.name)}</span><div class="acts noprint"><a class="btn xs" href="${qrUrl(u)}" target="_blank" rel="noopener">Testar</a>${u.open?'':`<button class="btn xs warn" data-act="rm" data-u="${u.id}">Remover</button>`}</div></div>`).join('')||'<p class="empty">Nenhum guarda-sol ainda.</p>'}
+function renderQR(){$('qgrid').innerHTML=U.map(u=>`<div class="qcard"><span class="qbrand">pedivem</span><b>Guarda-sol ${u.id}</b><div class="q">${qrSvg(qrUrl(u))}</div><small>Aponte a câmera para pedir</small><span class="small">${esc(K.name)}</span><div class="acts noprint"><button class="btn xs" data-act="renU" data-u="${esc(u.id)}">Renomear</button><a class="btn xs" href="${qrUrl(u)}" target="_blank" rel="noopener">Testar</a>${u.open?'':`<button class="btn xs warn" data-act="rm" data-u="${u.id}">Remover</button>`}</div></div>`).join('')||'<p class="empty">Nenhum guarda-sol ainda.</p>'}
 function showQR(id){const u=uOf(id);if(!u)return;$('mbox').innerHTML=`<h2>Guarda-sol ${u.id}</h2><div class="tag"><b>Guarda-sol ${u.id}</b><div class="qr">${qrSvg(qrUrl(u))}</div><span>Aponte a câmera para pedir</span></div><p class="url">${esc(qrUrl(u))}</p><div class="acts"><a class="btn" href="${qrUrl(u)}" target="_blank" rel="noopener">Abrir como cliente</a><button class="btn pri" data-act="mclose">Pronto</button></div>`;$('modal').hidden=false}
 function openAdd(){
   $('mbox').innerHTML=`<h2>Novo guarda-sol</h2><p>Escolha a fileira. A fileira A fica mais perto do mar.</p><div class="rows">${Array.from({length:Math.min(MAXR,ROWS)},(_,r)=>{const f=MAXC-U.filter(u=>u.r===r).length;return`<button class="btn" data-act="newU" data-r="${r}"${f>0?'':' disabled'}>Fileira ${LET[r]}<small>${f>0?f+(f>1?' vagas':' vaga'):'cheia'}</small></button>`}).join('')}</div><div class="acts"><button class="btn" data-act="mclose">Cancelar</button></div>`;
   $('modal').hidden=false}
+function suggestCode(r){
+  const codes=U.map(u=>u.id);
+  if(!codes.length||codes.every(c=>/^\d+$/.test(c))){let n=codes.length?Math.max(...codes.map(Number))+1:1;while(codes.includes(String(n)))n++;return String(n)}
+  const L=LET[r],nums=codes.filter(c=>c[0]===L&&/^\d+$/.test(c.slice(1))).map(c=>+c.slice(1));let n=(nums.length?Math.max(...nums):0)+1;while(codes.includes(L+n))n++;return L+n;
+}
+const cleanCode=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,8);
+function nameForm(title,val,note,onSave){
+  $('mbox').innerHTML=`<h2>${title}</h2><form id="fUName" class="frm"><label for="uName">Nome ou número do guarda-sol<input id="uName" required maxlength="8" value="${esc(val)}" autocomplete="off" placeholder="Ex.: 12, A3, VIP 1"></label><p class="small">${note}</p><p class="err" id="uErr" hidden></p><div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri">Salvar</button></div></form>`;
+  $('modal').hidden=false;const i=$('uName');i.focus();i.select();
+  $('fUName').onsubmit=async e=>{e.preventDefault();const v=cleanCode(i.value);if(!v)return;
+    const err=t=>{$('uErr').textContent=t;$('uErr').hidden=false};
+    if(U.some(u=>u.id.toLowerCase()===v.toLowerCase()&&u.id!==val))return err('Já existe um guarda-sol com esse nome.');
+    const {error}=await onSave(v);if(error)return err(/duplicate|unique/i.test(error.message)?'Já existe um guarda-sol com esse nome.':errMsg(error));
+    $('modal').hidden=true;clearTimeout(rt);loadAll()};
+}
 async function addU(r){
   let c=0;while(U.some(u=>u.c===c&&u.r===r))c++;if(c>=MAXC){toast('Essa fileira está cheia.','chamando');return}
-  const L=LET[r],nums=U.filter(u=>u.id[0]===L).map(u=>+u.id.slice(1)||0),code=L+((nums.length?Math.max(...nums):0)+1);
-  $('modal').hidden=true;await act(sb.from('umbrellas').insert({kiosk_id:K.id,code,col:c,row:r}),`Guarda-sol ${code} adicionado`);
+  nameForm('Novo guarda-sol',suggestCode(r),`Vai para a fileira ${LET[r]}. É o nome que aparece no mapa, na fila e na plaquinha.`,v=>sb.from('umbrellas').insert({kiosk_id:K.id,code:v,col:c,row:r}).then(x=>{if(!x.error)toast(`Guarda-sol ${v} adicionado`,'livre');return x}));
+}
+function renameU(id){
+  const u=uOf(id);if(!u)return;
+  nameForm(`Renomear ${esc(u.id)}`,u.id,'O QR Code continua o mesmo, não precisa imprimir de novo.',v=>v===u.id?Promise.resolve({error:null}):sb.from('umbrellas').update({code:v}).eq('id',u.uid).then(x=>{if(!x.error){if(pop===u.id)pop=v;if(sel===u.id)sel=v;toast(`Agora é o guarda-sol ${v}`,'livre')}return x}));
+}
+function openRenum(){
+  const ord=U.slice().sort((a,b)=>a.r-b.r||a.c-b.c);
+  const prev=st=>ord.slice(0,6).map((u,i)=>st==='num'?String(i+1):st==='row'?LET[u.r]+(ord.filter(x=>x.r===u.r).indexOf(u)+1):(u.id)).join(', ')+(ord.length>6?'…':'');
+  $('mbox').innerHTML=`<h2>Renomear todos</h2><p>Escolha um padrão. A ordem segue o mapa: fileira da frente primeiro, da esquerda para a direita.</p>
+    <div class="frm" role="radiogroup"><label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="radio" name="rn" value="num" checked style="width:22px;min-height:0">Números · ${esc(prev('num'))}</label>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="radio" name="rn" value="row" style="width:22px;min-height:0">Fileira e número · ${esc(prev('row'))}</label>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700"><input type="radio" name="rn" value="start" style="width:22px;min-height:0">Números começando em <input id="rnStart" type="number" min="0" max="999" value="1" style="width:90px;min-height:40px"></label></div>
+    <p class="small">Os QR Codes continuam os mesmos. Para nomear um por um, use “Renomear” em cada guarda-sol.</p><p class="err" id="rnErr" hidden></p>
+    <div class="acts"><button class="btn" data-act="mclose">Cancelar</button><button class="btn pri" id="rnGo">Aplicar</button></div>`;
+  $('modal').hidden=false;
+  $('rnGo').onclick=async()=>{const st=$('mbox').querySelector('[name=rn]:checked').value,s0=parseInt($('rnStart').value)||0;
+    const names=ord.map((u,i)=>st==='row'?LET[u.r]+(ord.filter(x=>x.r===u.r).indexOf(u)+1):String((st==='start'?s0:1)+i));
+    $('rnGo').disabled=true;$('rnGo').textContent='Renomeando…';
+    for(const [i,u] of ord.entries()){const r=await sb.from('umbrellas').update({code:'~'+i}).eq('id',u.uid);if(r.error){$('rnErr').textContent=errMsg(r.error);$('rnErr').hidden=false;return}}
+    for(const [i,u] of ord.entries())await sb.from('umbrellas').update({code:names[i]}).eq('id',u.uid);
+    pop=sel=null;$('modal').hidden=true;toast('Guarda-sóis renomeados','livre');clearTimeout(rt);loadAll()};
 }
 
 /* ---------- assinatura e ajustes ---------- */
@@ -1412,6 +1456,8 @@ document.addEventListener('click',async e=>{
     case'rm':if(u&&!u.open){if(pop===u.id)pop=null;await act(sb.from('umbrellas').delete().eq('id',u.uid),`Guarda-sol ${u.id} removido`)}return;
     case'addU':openAdd();return;
     case'newU':addU(+b.dataset.r);return;
+    case'renU':renameU(b.dataset.u);return;
+    case'renum':openRenum();return;
     case'print':window.print();return;
     case'mclose':$('modal').hidden=true;return;
     case'edit':edit=!edit;break;
