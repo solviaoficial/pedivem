@@ -78,6 +78,8 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
 .cat{padding:8px 20px 0;scroll-margin-top:70px}
 .cat h3{font:800 18px 'Unbounded',system-ui,sans-serif;margin:16px 0 6px}
 .it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.it.wp{grid-template-columns:76px minmax(0,1fr) auto}
+.ip{width:76px;height:76px;border-radius:16px;object-fit:cover;background:var(--line);display:block}
 .it b{display:block;font-size:16px}
 .it small{color:var(--mute);display:block}
 .it .pr{font:700 15px 'Unbounded',system-ui,sans-serif;margin-top:4px;display:block}
@@ -236,7 +238,7 @@ function renderMain(){
   const cats=MENU.categories.filter(c=>c.items.length);
   app.innerHTML=`<div class="hello"><div><small>Pedindo como</small><b>${esc(S.me.name)}</b></div></div><div id="stat"></div>
     <nav class="chips" aria-label="Categorias">${cats.map((c,i)=>`<button class="chip${i?'':' on'}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</nav>
-    ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it"><div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}<span class="pr">${brl(i.price)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
+    ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it${i.photo?' wp':''}">${i.photo?`<img class="ip" src="${esc(i.photo)}" alt="" loading="lazy" width="76" height="76">`:''}<div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}<span class="pr">${brl(i.price)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
     <div class="spacer"></div>`;
   $('dock').hidden=false;
   renderQty();renderStatus();renderDock();
