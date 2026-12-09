@@ -50,6 +50,11 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
 .lead{color:var(--mute);margin:0 0 18px}
 .stack{display:grid;gap:12px}
 .err{color:#c62f32;font-weight:700;margin:0}
+.netb{position:fixed;top:0;left:0;right:0;z-index:90;background:#06262e;color:#ffd9c7;font:600 13px/1 Manrope,sans-serif;text-align:center;padding:10px 12px calc(10px);padding-top:max(10px,env(safe-area-inset-top));letter-spacing:.01em}
+.netb::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff6b35;margin-right:8px;vertical-align:1px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.netb:not([hidden])~.toast{top:calc(max(14px,env(safe-area-inset-top)) + 36px)}
+.spin{width:46px;height:46px;margin:0 auto 18px;border-radius:50%;border:4px solid rgba(6,38,46,.12);border-top-color:#ff6b35;animation:sp .9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .center{min-height:60svh;display:grid;place-items:center;text-align:center;padding:30px 24px}
 .center .big{font:800 26px/1.15 'Unbounded',system-ui,sans-serif;margin:14px 0 6px}
 .spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--sun);animation:sp 1s linear infinite;margin:auto}
@@ -158,6 +163,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
   </div>
 </div></div>
 
+<div class="netb" id="netb" hidden role="status">Sem sinal · tentando reconectar…</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -172,9 +178,17 @@ const ini=n=>esc((n||'?').trim()[0].toUpperCase());
 const TOKEN=new URLSearchParams(location.search).get('g')||'';
 const SKEY='pv:'+TOKEN;
 const app=$('app');
-let MENU=null,S=null,ME=null,cart={},picked=new Set(),catOn=null,sheet=null,poll=0,lastOrders={},seenMsgs=(()=>{try{return +(localStorage.getItem(SKEY+':seen')||0)}catch(e){return 0}})(),busy=false;
+let pendRef=(()=>{try{return localStorage.getItem(SKEY+':ref')}catch(e){return null}})();
+const clearRef=()=>{pendRef=null;try{localStorage.removeItem(SKEY+':ref')}catch(e){}};
+const saveCart=()=>{try{Object.keys(cart).length?localStorage.setItem(SKEY+':cart',JSON.stringify(cart)):localStorage.removeItem(SKEY+':cart')}catch(e){}};
+let MENU=null,S=null,ME=null,cart=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+':cart'))||{}}catch(e){return {}}})(),picked=new Set(),catOn=null,sheet=null,poll=0,lastOrders={},seenMsgs=(()=>{try{return +(localStorage.getItem(SKEY+':seen')||0)}catch(e){return 0}})(),busy=false;
 const OST={new:['Recebido','#ff7a1a',1],preparing:['Preparando','#0b4a56',2],on_way:['A caminho','#1b9a5a',3]};
-const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao'};
+const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao',muitos_pedidos:'Calma! Muitos pedidos em sequência. Espere um minutinho.',pedido_grande:'Pedido grande demais. Divida em duas vezes.',guarda_sol_cheio:'Este guarda-sol já tem gente demais conectada. Chame o garçom.',muitas_entradas:'Muita gente entrando ao mesmo tempo. Tente de novo em 1 minuto.',muitas_mensagens:'Espere um pouco antes de mandar outra mensagem.'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const isBiz=e=>!!e&&(e.code==='P0001'||/qr_invalido|quiosque_inativo|pedido_|conta_fechada|sessao_invalida|muit|guarda_sol_cheio|expirado/.test(e.message||''));
+let NET=true;
+function net(ok){if(ok===NET)return;NET=ok;const b=$('netb');if(b)b.hidden=ok;if(ok&&ME&&S)refresh().then(r=>{if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}})}
+async function rpc(fn,args,tries=4){let last;for(let i=0;i<tries;i++){try{const r=await Promise.race([sb.rpc(fn,args),sleep(15000).then(()=>({error:{message:'timeout'}}))]);if(!r.error){net(true);return r}last=r;if(isBiz(r.error)){net(true);return r}}catch(e){last={error:{message:String(e&&e.message||e)}}}if(i<tries-1)await sleep(Math.min(6000,800*2**i)+Math.random()*400)}net(false);return last}
 const errText=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return'Sem conexão. Tente de novo.'};
 
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('in');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('in'),3200);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
@@ -183,14 +197,18 @@ const saveSess=s=>{try{s?localStorage.setItem(SKEY,JSON.stringify(s)):localStora
 
 async function start(){
   if(!TOKEN){fatal('QR Code incompleto','Aponte a câmera de novo para o QR Code do seu guarda-sol.');return}
-  const {data,error}=await sb.rpc('pv_menu',{p_token:TOKEN});
-  if(error){fatal('Ops',errText(error));return}
+  const {data,error}=await rpc('pv_menu',{p_token:TOKEN},5);
+  if(error){if(isBiz(error)){fatal('Ops',errText(error));return}connecting();return}
   MENU=data;$('kname').textContent=data.kiosk.name;$('gsCode').textContent=data.umbrella;$('gsBox').hidden=false;document.title=data.kiosk.name+' · Guarda-sol '+data.umbrella;
+  {const ids=new Set(data.categories.flatMap(c=>c.items.map(i=>i.id)));for(const k in cart)if(!ids.has(k))delete cart[k]}
   if(!data.kiosk.active){fatal('Pedidos pelo celular pausados',ERR.quiosque_inativo);return}
   ME=loadSess();
-  if(ME){const ok=await refresh();if(ok){renderMain();loop();return}}
+  if(ME){const ok=await refresh();if(ok===true){renderMain();loop();return}if(ok==='closed')return;if(ok==='net'){connecting();return}}
   ME=null;saveSess(null);stepName();
 }
+function connecting(){$('dock').hidden=true;app.innerHTML=`<div class="center"><div><div class="spin" aria-hidden="true"></div><p class="big">Conectando ao quiosque…</p><p class="lead">O sinal na praia às vezes oscila. Estamos tentando de novo sozinhos.</p><button class="btn pri" id="retry" style="margin-top:18px">Tentar agora</button></div></div>`;
+  $('retry').onclick=()=>{app.innerHTML='';start()};clearTimeout(connecting._t);connecting._t=setTimeout(start,8000)}
+addEventListener('online',()=>{if(!MENU||!ME){clearTimeout(connecting._t);start()}else net(true)});
 function fatal(t,m){$('dock').hidden=true;app.innerHTML=`<div class="center"><div><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true" style="margin:auto"><path d="M2 11a10 8 0 0 1 20 0z" fill="#ff6b35"/><path d="M12 3v18" stroke="#06262e" stroke-width="2" stroke-linecap="round"/></svg><p class="big">${esc(t)}</p><p class="lead">${esc(m)}</p></div></div>`}
 
 /* ---------- entrada ---------- */
@@ -210,7 +228,7 @@ function stepShare(name){
 }
 async function join(name,groups){
   if(busy)return;busy=true;
-  const {data,error}=await sb.rpc('pv_join',{p_token:TOKEN,p_name:name,p_groups:groups});busy=false;
+  const {data,error}=await rpc('pv_join',{p_token:TOKEN,p_name:name,p_groups:groups},1);busy=false;
   if(error){toast(errText(error));return}
   ME={g:data.guest_id,s:data.secret};saveSess(ME);
   await refresh();renderMain();loop();if(data.pending)toast('Pedido enviado. Assim que confirmarem, as contas ficam juntas.');
@@ -218,15 +236,17 @@ async function join(name,groups){
 
 /* ---------- estado ---------- */
 async function refresh(){
-  const {data,error}=await sb.rpc('pv_state',{p_guest:ME.g,p_secret:ME.s});
-  if(error)return false;
+  const {data,error}=await rpc('pv_state',{p_guest:ME.g,p_secret:ME.s},2);
+  if(error)return /sessao_invalida/.test(error.message||'')?false:'net';
   if(data.me.paid||!data.tab_open){S=data;showClosed();return'closed'}
   const prev=S;S=data;
   if(S.pending_expired){sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[]});S.pending_expired=false;S.pending=null;toast('Ninguém confirmou a tempo. Você segue com uma conta só sua.')}
   if(prev&&prev.pending&&!S.pending&&prev.me.group_no!==S.me.group_no)toast('Confirmado! Agora vocês dividem a conta.');
   if(prev){
     for(const o of S.orders){const p=lastOrders[o.id];if(p&&p!==o.status)toast(`Pedido #${o.number}: ${OST[o.status][0].toLowerCase()}`)}
-    const prevIds=new Set(prev.orders.map(o=>o.id));for(const o of prev.orders)if(!S.orders.some(x=>x.id===o.id)&&lastOrders[o.id])toast(`Pedido #${o.number} entregue. Bom proveito!`);
+    const cx=new Set(S.canceled||[]),pcx=new Set(prev.canceled||[]);
+    for(const n of cx)if(!pcx.has(n))toast(`Pedido #${n} foi recusado pelo quiosque. Fale com o garçom se tiver dúvida.`);
+    for(const o of prev.orders)if(!S.orders.some(x=>x.id===o.id)&&lastOrders[o.id]&&!cx.has(o.number))toast(`Pedido #${o.number} entregue. Bom proveito!`);
   }
   lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);
   if(prev&&S.bill_taken&&!prev.bill_taken)toast('A maquininha está a caminho!');
@@ -234,7 +254,8 @@ async function refresh(){
   if(prev&&km>prev.messages.filter(m=>m.sender==='kiosk').length&&sheet!=='msgs')toast('Nova mensagem do quiosque');
   return true;
 }
-function loop(){clearInterval(poll);poll=setInterval(async()=>{if(document.hidden||!ME)return;const r=await refresh();if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}},4000)}
+function loop(){clearTimeout(poll);let fails=0;const tick=async()=>{if(!document.hidden&&ME){const r=await refresh();if(r===true){fails=0;renderStatus();renderDock();if(sheet)renderSheet()}else if(r==='net')fails++;else if(r===false){sessionLost();return}else if(r==='closed')return}poll=setTimeout(tick,fails?Math.min(20000,4000*2**fails):4000)};poll=setTimeout(tick,4000)}
+function sessionLost(){ME=null;S=null;saveSess(null);toast('Sua sessão expirou. Entre de novo, seus pedidos continuam com o quiosque.');stepName()}
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&ME&&S){const r=await refresh();if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}}});
 
 function showClosed(){
@@ -257,7 +278,7 @@ function renderMain(){
   $('dock').hidden=false;
   renderQty();renderStatus();renderDock();
 }
-function renderQty(){for(const i of allItems()){const el=$('q-'+i.id);if(!el)continue;const n=cart[i.id]||0;el.innerHTML=n?`<button class="qb" data-act="dec" data-id="${i.id}" aria-label="Tirar um ${esc(i.name)}">−</button><span class="qn">${n}</span><button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Mais um ${esc(i.name)}">+</button>`:`<button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Adicionar ${esc(i.name)}">+</button>`}
+function renderQty(){saveCart();for(const i of allItems()){const el=$('q-'+i.id);if(!el)continue;const n=cart[i.id]||0;el.innerHTML=n?`<button class="qb" data-act="dec" data-id="${i.id}" aria-label="Tirar um ${esc(i.name)}">−</button><span class="qn">${n}</span><button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Mais um ${esc(i.name)}">+</button>`:`<button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Adicionar ${esc(i.name)}">+</button>`}
   const n=cartCount();$('cartBtn').hidden=!n;$('cartN').textContent=`Ver pedido · ${n} ${n>1?'itens':'item'}`;$('cartT').textContent=brl(cartTotal())}
 function renderStatus(){
   const el=$('stat');if(!el)return;
@@ -300,7 +321,7 @@ function renderSheet(){
     seenMsgs=S.messages.filter(m=>m.sender==='kiosk').length;try{localStorage.setItem(SKEY+':seen',seenMsgs)}catch(e){}renderDock();
     B.innerHTML=S.messages.length?`<div class="thread">${S.messages.map(m=>`<div class="bub ${m.sender==='guest'?'me':'them'}">${esc(m.body)}<small>${m.sender==='kiosk'?esc(MENU.kiosk.name)+' · ':''}${hm(m.created_at)}</small></div>`).join('')}</div>`:'<p class="empty">Precisa de algo? Mande aqui: trocar um item, pedir gelo, perguntar se aceita Pix…</p>';
     if(!F.querySelector('form')){F.innerHTML=`<form class="msgf" id="fMsg"><textarea id="mx" maxlength="500" rows="1" placeholder="Escreva sua mensagem" aria-label="Mensagem"></textarea><button class="btn pri">Enviar</button></form>`;
-      $('fMsg').onsubmit=async e=>{e.preventDefault();const x=$('mx').value.trim();if(!x)return;$('mx').value='';const {error}=await sb.rpc('pv_message',{p_guest:ME.g,p_secret:ME.s,p_body:x});if(error){toast(errText(error));return}await refresh();renderSheet();$('shB').scrollTop=1e6}}
+      $('fMsg').onsubmit=async e=>{e.preventDefault();const x=$('mx').value.trim();if(!x)return;$('mx').value='';const {error}=await rpc('pv_message',{p_guest:ME.g,p_secret:ME.s,p_body:x},1);if(error){toast(errText(error));return}await refresh();renderSheet();$('shB').scrollTop=1e6}}
   }
 }
 
@@ -317,14 +338,16 @@ document.addEventListener('click',async e=>{
     case'close':closeSheet();return;
     case'clear':cart={};renderQty();closeSheet();return;
     case'send':{if(busy)return;busy=true;b.disabled=true;const items=Object.entries(cart).map(([id,qty])=>({id,qty}));
-      const {data,error}=await sb.rpc('pv_order',{p_guest:ME.g,p_secret:ME.s,p_items:items});busy=false;b.disabled=false;
-      if(error){toast(errText(error));return}cart={};closeSheet();renderQty();toast(`Pedido #${data} enviado! Já vai sair.`);await refresh();lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);renderStatus();scrollTo({top:0,behavior:'smooth'});return}
-    case'call':{if(S.waiter_open){toast('O garçom já está a caminho.');return}const {error}=await sb.rpc('pv_call',{p_guest:ME.g,p_secret:ME.s});if(error){toast(errText(error));return}toast('Garçom chamado! Já vem.');await refresh();renderDock();return}
-    case'bill':{b.disabled=true;const {error}=await sb.rpc('pv_bill',{p_guest:ME.g,p_secret:ME.s,p_all:b.dataset.all==='1'});if(error){b.disabled=false;toast(errText(error));return}toast('Conta pedida! O quiosque já foi avisado.');await refresh();renderDock();renderSheet();return}
+      if(!pendRef){pendRef=(Date.now().toString(36)+Math.random().toString(36).slice(2,10));try{localStorage.setItem(SKEY+':ref',pendRef)}catch(e){}}
+      b.textContent='Enviando…';
+      const {data,error}=await rpc('pv_order',{p_guest:ME.g,p_secret:ME.s,p_items:items,p_ref:pendRef},5);busy=false;b.disabled=false;
+      if(error){if(isBiz(error)){clearRef()}else{b.textContent='Tentar enviar de novo'}toast(isBiz(error)?errText(error):'Sem sinal agora. Seu pedido está guardado: toque em enviar de novo, ele não vai duplicar.');return}clearRef();cart={};saveCart();closeSheet();renderQty();toast(`Pedido #${data} enviado! Já vai sair.`);await refresh();lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);renderStatus();scrollTo({top:0,behavior:'smooth'});return}
+    case'call':{if(S.waiter_open){toast('O garçom já está a caminho.');return}const {error}=await rpc('pv_call',{p_guest:ME.g,p_secret:ME.s});if(error){toast(errText(error));return}toast('Garçom chamado! Já vem.');await refresh();renderDock();return}
+    case'bill':{b.disabled=true;const {error}=await rpc('pv_bill',{p_guest:ME.g,p_secret:ME.s,p_all:b.dataset.all==='1'},1);if(error){b.disabled=false;toast(errText(error));return}toast('Conta pedida! O quiosque já foi avisado.');await refresh();renderDock();renderSheet();return}
     case'regroup':{picked=new Set(S.people.filter(p=>p.group_no===S.me.group_no&&p.id!==S.me.id).map(p=>p.group_no));sheet='regroup';renderSheet();return}
-    case'cancelPend':{await sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[]});await refresh();renderStatus();return}
-    case'joinOk':case'joinNo':{const ok=a==='joinOk';const {error}=await sb.rpc('pv_answer_join',{p_guest:ME.g,p_secret:ME.s,p_other:id,p_ok:ok});if(error){toast(/expirado/.test(error.message)?'Esse pedido expirou.':errText(error))}else toast(ok?'Pronto, agora vocês dividem a conta.':'Recusado. A conta de vocês continua igual.');await refresh();renderStatus();if(sheet)renderSheet();return}
-    case'saveGroup':{const {data,error}=await sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[...picked]});if(error){toast(errText(error));return}toast(data&&data.pending?'Pedido enviado. Eles confirmam no celular deles.':'Pronto, conta atualizada.');await refresh();sheet='conta';renderSheet();renderStatus();return}
+    case'cancelPend':{await rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[]});await refresh();renderStatus();return}
+    case'joinOk':case'joinNo':{const ok=a==='joinOk';const {error}=await rpc('pv_answer_join',{p_guest:ME.g,p_secret:ME.s,p_other:id,p_ok:ok});if(error){toast(/expirado/.test(error.message)?'Esse pedido expirou.':errText(error))}else toast(ok?'Pronto, agora vocês dividem a conta.':'Recusado. A conta de vocês continua igual.');await refresh();renderStatus();if(sheet)renderSheet();return}
+    case'saveGroup':{const {data,error}=await rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[...picked]});if(error){toast(errText(error));return}toast(data&&data.pending?'Pedido enviado. Eles confirmam no celular deles.':'Pronto, conta atualizada.');await refresh();sheet='conta';renderSheet();renderStatus();return}
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet()});
