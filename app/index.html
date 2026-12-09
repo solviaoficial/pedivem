@@ -197,6 +197,8 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
 .qt{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .qt b{font-size:15px;line-height:1.3}
 .qt small{color:var(--mute);font-size:13px;white-space:nowrap}
+.wt2.late{color:#c62f32;font-weight:800}
+.wt2.late::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#e23b3e;margin-right:5px;vertical-align:1px}
 .its{margin:4px 0 0;padding:0;list-style:none;font-size:14px}
 .its li{display:flex;justify-content:space-between;gap:10px}
 .its li span:last-child{color:var(--mute);white-space:nowrap}
@@ -927,17 +929,18 @@ function renderHead(){
   set('bCam',tilt,tilt?'Vista aérea':'Inclinar');set('bEdit',edit,edit?'Concluir':'Editar');set('bSom',!som,som?'Som':'Mudo');
   $('hint').textContent=edit?'Arraste cada guarda-sol para outra casa. Verde aceita, vermelho já está ocupado.':'Toque num guarda-sol para ver o que ele está esperando.';
 }
-function qc(type,u,title,time,body,acts){return `<div class="qc k-${type}"><button class="av" data-act="sel" data-u="${u.id}" aria-label="Abrir guarda-sol ${u.id}">${u.id}</button><div class="qm"><div class="qt"><b>${title}</b><small>${time}</small></div>${body}${acts?`<div class="qa">${acts}</div>`:''}</div></div>`}
+function qc(type,u,title,t,body,acts){const mins=(Date.now()-new Date(t))/60000,time=`<span class="wt2${mins>=10?' late':''}">${ago(t)}</span>`;return `<div class="qc k-${type}"><button class="av" data-act="sel" data-u="${u.id}" aria-label="Abrir guarda-sol ${u.id}">${u.id}</button><div class="qm"><div class="qt"><b>${title}</b><small>${time}</small></div>${body}${acts?`<div class="qa">${acts}</div>`:''}</div></div>`}
 const itemsUl=its=>`<ul class="its">${its.map(i=>`<li><span>${i.qty}× ${esc(i.name)}</span><span>${brl(i.qty*i.unit_price)}</span></li>`).join('')}</ul>`;
 function renderQueue(){
   const att=[],by=[[],[],[]];
   U.forEach(u=>{
-    if(unreadK(u)){const m=u.msgs.filter(m=>m.f==='c').slice(-1)[0];att.push(qc('msg',u,`${esc(nm(u,m.p))} mandou mensagem`,ago(m.t),`<p class="quote">${esc(m.x)}</p>`,`<button class="btn sm pri" data-act="reply" data-u="${u.id}">Responder</button>`))}
-    if(u.call)att.push(qc('call',u,`${esc(nm(u,u.callP))} chamou o garçom`,ago(u.callT),'',`<button class="btn sm pri" data-act="att" data-u="${u.id}">Garçom a caminho</button>`));
-    u.bills.forEach((b,i)=>{const ps=b.ps.map(id=>pOf(u,id)).filter(Boolean);att.push(qc('bill',u,`Conta de ${esc(gName(ps))} · ${brl(totU(u,b.ps))}`,ago(b.t),'',`<button class="btn sm pri" data-act="closeb" data-u="${u.id}" data-i="${i}">Fechar esta conta</button>`))});
+    if(unreadK(u)){const un=u.msgs.filter(m=>m.f==='c'&&!m.seen),m=un[un.length-1],first=un[0];att.push([first.t,qc('msg',u,`${esc(nm(u,m.p))} mandou ${un.length>1?un.length+' mensagens':'mensagem'}`,first.t,`<p class="quote">${esc(m.x)}</p>`,`<button class="btn sm pri" data-act="reply" data-u="${u.id}">Responder</button>`)])}
+    if(u.call)att.push([u.callT,qc('call',u,`${esc(nm(u,u.callP))} chamou o garçom`,u.callT,'',`<button class="btn sm pri" data-act="att" data-u="${u.id}">Garçom a caminho</button>`)]);
+    u.bills.forEach((b,i)=>{const ps=b.ps.map(id=>pOf(u,id)).filter(Boolean);att.push([b.t,qc('bill',u,`Conta de ${esc(gName(ps))} · ${brl(totU(u,b.ps))}`,b.t,'',`<button class="btn sm pri" data-act="closeb" data-u="${u.id}" data-i="${i}">Fechar esta conta</button>`)])});
   });
-  O.slice().sort((a,b)=>new Date(a.t)-new Date(b.t)).forEach(o=>{const u=uOf(o.u);if(u)by[o.st].push(qc(['new','prep','way'][o.st],u,`Pedido #${o.n} · ${esc(nm(u,o.p))}`,ago(o.t),itemsUl(o.items),`<button class="btn sm${o.st===0?' pri':''}" data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}">${NXT[o.st][1]==='Aceitar'?'Aceitar pedido':NXT[o.st][1]==='Saiu'?'Saiu para entrega':'Marcar entregue'}</button>`))});
-  const G=[['Precisa de atenção',att,'call'],['Pedidos novos',by[0],'new'],['Na cozinha',by[1],'prep'],['A caminho',by[2],'way']],total=G.reduce((s,g)=>s+g[1].length,0);
+  O.slice().sort((a,b)=>new Date(a.t)-new Date(b.t)).forEach(o=>{const u=uOf(o.u);if(u)by[o.st].push(qc(['new','prep','way'][o.st],u,`Pedido #${o.n} · ${esc(nm(u,o.p))}`,o.t,itemsUl(o.items),`<button class="btn sm${o.st===0?' pri':''}" data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}">${NXT[o.st][1]==='Aceitar'?'Aceitar pedido':NXT[o.st][1]==='Saiu'?'Saiu para entrega':'Marcar entregue'}</button>`))});
+  att.sort((a,b)=>new Date(a[0])-new Date(b[0]));
+  const G=[['Precisa de atenção',att.map(x=>x[1]),'call'],['Pedidos novos',by[0],'new'],['Na cozinha',by[1],'prep'],['A caminho',by[2],'way']],total=G.reduce((s,g)=>s+g[1].length,0);
   let h=`<div class="fh"><h2>Fila</h2><span class="cnt">${total} ${total===1?'item':'itens'}</span></div>`;
   h+=G.filter(g=>g[1].length).map(([t,l,k])=>`<h3 class="gh"><i class="d-${k}"></i>${t}<span>${l.length}</span></h3><div class="ql">${l.join('')}</div>`).join('');
   if(!total)h+='<div class="zero"><b>Tudo em dia</b><p>Quando um cliente pedir pelo QR Code, o pedido aparece aqui com som.</p></div>';
@@ -958,11 +961,12 @@ function renderPop(){
   const row=(type,title,det,act,attrs)=>`<div class="wt k-${type}"><i></i><div class="wtx"><b>${title}</b>${det?`<small>${det}</small>`:''}</div>${act?`<button class="btn xs${type==='new'||type==='call'||type==='msg'?' pri':''}" ${attrs}>${act}</button>`:''}</div>`;
   if(ptab==='resumo'){
     const w=[];
-    if(ur){const m=u.msgs.filter(m=>m.f==='c').slice(-1)[0];w.push(row('msg',`${esc(nm(u,m.p))} mandou mensagem`,`“${esc(m.x)}”`,'Responder',`data-act="ptab" data-k="msgs"`))}
-    if(u.call)w.push(row('call',`${esc(nm(u,u.callP))} chamou o garçom`,ago(u.callT),'A caminho',`data-act="att" data-u="${u.id}"`));
-    u.bills.forEach((x,i)=>{const ps=x.ps.map(id=>pOf(u,id)).filter(Boolean);w.push(row('bill',`Conta de ${esc(gName(ps))}`,`${brl(totU(u,x.ps))} · ${ago(x.t)}`,'Fechar',`data-act="closeb" data-u="${u.id}" data-i="${i}"`))});
-    my.forEach(o=>w.push(row(['new','prep','way'][o.st],`#${o.n} · ${esc(nm(u,o.p))} · ${STN[o.st].toLowerCase()}`,o.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', '),NXT[o.st][1],`data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}"`)));
-    if(w.length)h+=`<p class="lbl">Esperando</p><div class="wl2">${w.join('')}</div>`;
+    if(ur){const un=u.msgs.filter(m=>m.f==='c'&&!m.seen),m=un[un.length-1];w.push([un[0].t,row('msg',`${esc(nm(u,m.p))} mandou mensagem`,`“${esc(m.x)}” · ${ago(un[0].t)}`,'Responder',`data-act="ptab" data-k="msgs"`)])}
+    if(u.call)w.push([u.callT,row('call',`${esc(nm(u,u.callP))} chamou o garçom`,ago(u.callT),'A caminho',`data-act="att" data-u="${u.id}"`)]);
+    u.bills.forEach((x,i)=>{const ps=x.ps.map(id=>pOf(u,id)).filter(Boolean);w.push([x.t,row('bill',`Conta de ${esc(gName(ps))}`,`${brl(totU(u,x.ps))} · ${ago(x.t)}`,'Fechar',`data-act="closeb" data-u="${u.id}" data-i="${i}"`)])});
+    my.forEach(o=>w.push([o.t,row(['new','prep','way'][o.st],`#${o.n} · ${esc(nm(u,o.p))} · ${STN[o.st].toLowerCase()}`,`${o.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')} · ${ago(o.t)}`,NXT[o.st][1],`data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}"`)]));
+    w.sort((a,b)=>new Date(a[0])-new Date(b[0]));const wl=w.map(x=>x[1]);
+    if(wl.length)h+=`<p class="lbl">Esperando · mais antigo primeiro</p><div class="wl2">${wl.join('')}</div>`;
     else h+=`<div class="calm"><span class="cdot" style="--c:${SC[st]}"></span><b>${u.open?'Tudo entregue':'Vazio'}</b><span>${u.open?'Nada pendente neste guarda-sol.':'Pronto para receber clientes.'}</span></div>`;
     if(A.length)h+=`<p class="whohere">${ICO.ppl.replace('<svg','<svg class="si"')}${G.map(g=>esc(gName(g.ps))).join(' · ')}</p>`;
     h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="ptab" data-k="msgs">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}<button class="pl" data-act="qr" data-u="${u.id}">${ICO.qr}QR</button>${edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
