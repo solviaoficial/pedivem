@@ -216,6 +216,7 @@ async function refresh(){
     const prevIds=new Set(prev.orders.map(o=>o.id));for(const o of prev.orders)if(!S.orders.some(x=>x.id===o.id)&&lastOrders[o.id])toast(`Pedido #${o.number} entregue. Bom proveito!`);
   }
   lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);
+  if(prev&&S.bill_taken&&!prev.bill_taken)toast('A maquininha está a caminho!');
   const km=S.messages.filter(m=>m.sender==='kiosk').length;
   if(prev&&km>prev.messages.filter(m=>m.sender==='kiosk').length&&sheet!=='msgs')toast('Nova mensagem do quiosque');
   return true;
@@ -268,7 +269,7 @@ function renderSheet(){
     T.textContent='Conta';const my=S.me.group_no,ps=S.people,mine=ps.filter(p=>p.group_no===my),others=ps.filter(p=>p.group_no!==my);
     const groups={};others.forEach(p=>(groups[p.group_no]=groups[p.group_no]||[]).push(p));
     const myTot=mine.reduce((s,p)=>s+ +p.total,0),all=ps.reduce((s,p)=>s+ +p.total,0);
-    B.innerHTML=(S.bill_open?'<div class="note">Conta pedida! O garçom já está vindo com a maquininha.</div>':'')+
+    B.innerHTML=(S.bill_open?(S.bill_taken?'<div class="note">A maquininha está a caminho do seu guarda-sol. É só aguardar.</div>':'<div class="note">Conta pedida! O quiosque já foi avisado e vai levar a maquininha.</div>'):'')+
       `<div class="pc mine"><div class="pch"><span>${mine.length>1?'Sua conta com '+esc(joinNames(mine.filter(p=>p.id!==S.me.id).map(p=>p.name))):'Sua conta'}</span><span>${brl(myTot)}</span></div>${mine.map(p=>`<div class="pp"><span class="n">${esc(p.name)}${p.id===S.me.id?' (você)':''}</span><span>${brl(p.total)}</span><span class="its">${p.items.length?p.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', '):'nada ainda'}</span></div>`).join('')}</div>`+
       Object.values(groups).map(g=>`<div class="pc"><div class="pch"><span>${esc(joinNames(g.map(p=>p.name)))}</span><span>${brl(g.reduce((s,p)=>s+ +p.total,0))}</span></div><small>Conta separada</small></div>`).join('')+
       (others.length?`<div class="tot"><span>Guarda-sol inteiro</span><b>${brl(all)}</b></div>`:'');
@@ -303,7 +304,7 @@ document.addEventListener('click',async e=>{
       const {data,error}=await sb.rpc('pv_order',{p_guest:ME.g,p_secret:ME.s,p_items:items});busy=false;b.disabled=false;
       if(error){toast(errText(error));return}cart={};closeSheet();renderQty();toast(`Pedido #${data} enviado! Já vai sair.`);await refresh();lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);renderStatus();scrollTo({top:0,behavior:'smooth'});return}
     case'call':{if(S.waiter_open){toast('O garçom já está a caminho.');return}const {error}=await sb.rpc('pv_call',{p_guest:ME.g,p_secret:ME.s});if(error){toast(errText(error));return}toast('Garçom chamado! Já vem.');await refresh();renderDock();return}
-    case'bill':{b.disabled=true;const {error}=await sb.rpc('pv_bill',{p_guest:ME.g,p_secret:ME.s,p_all:b.dataset.all==='1'});if(error){b.disabled=false;toast(errText(error));return}toast('Conta pedida! O garçom já vem.');await refresh();renderDock();renderSheet();return}
+    case'bill':{b.disabled=true;const {error}=await sb.rpc('pv_bill',{p_guest:ME.g,p_secret:ME.s,p_all:b.dataset.all==='1'});if(error){b.disabled=false;toast(errText(error));return}toast('Conta pedida! O quiosque já foi avisado.');await refresh();renderDock();renderSheet();return}
     case'regroup':{picked=new Set(S.people.filter(p=>p.group_no===S.me.group_no&&p.id!==S.me.id).map(p=>p.group_no));sheet='regroup';renderSheet();return}
     case'saveGroup':{const {error}=await sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[...picked]});if(error){toast(errText(error));return}toast('Pronto, conta atualizada.');await refresh();sheet='conta';renderSheet();renderStatus();return}
   }
