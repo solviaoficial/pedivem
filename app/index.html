@@ -395,13 +395,13 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
 .st b{display:block}.st small{color:var(--mute)}
 .linkbox{display:flex;gap:8px;align-items:center;background:var(--bg);border-radius:14px;padding:8px 8px 8px 14px;font-size:14px;font-weight:700;word-break:break-all}
 /* fotos */
-.mi{grid-template-columns:auto minmax(0,1fr) auto auto}
+#menuList .mi{grid-template-columns:auto minmax(0,1fr) auto auto}
 .mi .ph{width:52px;height:52px;border-radius:12px;background:var(--bg) center/cover;flex:none;display:grid;place-items:center;color:var(--mute)}
 .phbox{display:flex;gap:12px;align-items:center}
 .phprev{width:84px;height:84px;border-radius:16px;background:var(--bg) center/cover;border:1.5px dashed var(--line);flex:none;display:grid;place-items:center;color:var(--mute);font-size:12px;text-align:center}
 .phbox .btns{display:flex;gap:6px;flex-wrap:wrap}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media(max-width:560px){.mi{grid-template-columns:auto minmax(0,1fr) auto}.mi .pr{grid-column:2}.mi>div:last-child{grid-column:3;grid-row:1/3}}
+@media(max-width:560px){#menuList .mi{grid-template-columns:auto minmax(0,1fr) auto}#menuList .mi .pr{grid-column:2}#menuList .mi>div:last-child{grid-column:3;grid-row:1/3}}
 </style>
   <main class="page" id="pCozinha" hidden>
     <div class="kfull" id="kfull">
@@ -446,6 +446,60 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
   </main>
 
 <style>
+.ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;margin-bottom:18px}
+.way{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;padding:16px;border-radius:20px;border:1.5px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);font:inherit;box-shadow:var(--sh);min-height:120px}
+.way:hover{border-color:var(--sun)}
+.way.hot{background:var(--head);color:#fff;border-color:var(--head)}
+.way.hot small{color:rgba(255,255,255,.75)}
+.way b{font-size:16px;font-weight:800;line-height:1.25}
+.way small{color:var(--mute);font-size:13px;line-height:1.35}
+.way em{position:absolute;top:12px;right:12px;font-style:normal;font-size:11px;font-weight:800;background:var(--sun);color:#fff;border-radius:99px;padding:2px 8px}
+.wi{width:38px;height:38px;border-radius:12px;background:var(--bg);color:var(--deep);display:grid;place-items:center;margin-bottom:4px}
+.way.hot .wi{background:rgba(255,255,255,.12);color:#fff}
+.wi svg{width:22px;height:22px}
+@media(max-width:560px){.ways{grid-template-columns:repeat(2,minmax(0,1fr))}.way{min-height:0;padding:12px}.way small{display:none}}
+.imp{position:fixed;inset:0;z-index:40;background:rgba(5,20,25,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.ibox{background:var(--bg);border-radius:26px;width:min(880px,100%);max-height:calc(100svh - 32px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)}
+.ihd{display:flex;align-items:center;gap:12px;padding:18px 20px;background:#fff;border-bottom:1px solid var(--line)}
+.ihd h2{font:700 20px 'Unbounded',system-ui,sans-serif;margin:0;flex:1}
+.ihd .x{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:24px;cursor:pointer;color:var(--ink)}
+.ibd{padding:20px;overflow:auto;display:grid;gap:14px;align-content:start}
+.ift{padding:14px 20px;background:#fff;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.ift .grow{flex:1;color:var(--mute);font-weight:700;font-size:14px}
+@media(max-width:640px){.imp{padding:0;align-items:flex-end}.ibox{border-radius:24px 24px 0 0;max-height:94svh}.ift .btn{flex:1}}
+.drop{border:2px dashed var(--line);border-radius:20px;padding:22px;text-align:center;background:#fff;display:grid;gap:12px;justify-items:center}
+.drop.over{border-color:var(--sun);background:#fff4ee}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs div{position:relative;width:86px;height:110px;border-radius:12px;background:#fff center/cover;box-shadow:var(--sh)}
+.thumbs button{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(6,38,46,.8);color:#fff;font-size:16px;cursor:pointer}
+.busy{display:grid;justify-items:center;gap:12px;text-align:center;padding:30px 10px}
+.spin{width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--sun);animation:spn 1s linear infinite}
+@keyframes spn{to{transform:rotate(360deg)}}
+.prog{width:min(320px,100%);height:8px;border-radius:9px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--sun);width:0;transition:width .3s}
+.rec{display:grid;justify-items:center;gap:10px;padding:10px}
+.recb{width:96px;height:96px;border-radius:50%;border:0;background:var(--sun);color:#fff;cursor:pointer;display:grid;place-items:center;box-shadow:0 14px 30px -12px rgba(255,107,53,.9)}
+.recb svg{width:40px;height:40px}
+.recb.on{background:var(--call);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 16px rgba(226,59,62,.15)}}
+.rt{font:700 22px 'Unbounded',system-ui,sans-serif}
+.tip2{background:#fff;border-radius:16px;padding:12px 14px;font-size:14px;color:var(--mute)}
+.tip2 b{color:var(--ink)}
+.rv{background:#fff;border-radius:18px;box-shadow:var(--sh)}
+.rvh{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:800}
+.rvr{display:grid;grid-template-columns:28px minmax(0,1.6fr) 110px minmax(0,1fr) 36px;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.rvr:last-child{border-bottom:0}
+.rvr input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--sun)}
+.rvr input,.rvr select{min-height:40px;font-size:15px;padding:0 10px;border-radius:11px}
+.rvr .d{grid-column:2/5;min-height:36px;font-size:14px}
+.rvr.off>*:not(:first-child){opacity:.45}
+.rvr .flag{grid-column:2/5;font-size:12px;font-weight:800;color:var(--call)}
+.rvr .flag.dup{color:#946200}
+.rvr .rm{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--mute);font-size:18px}
+@media(max-width:640px){.rvr{grid-template-columns:24px minmax(0,1fr) 92px;}.rvr .cat{grid-column:2/4}.rvr .d{grid-column:2/4}.rvr .flag{grid-column:2/4}.rvr .rm{display:none}}
+.mdl h4{font:700 15px 'Unbounded',system-ui,sans-serif;margin:8px 0 0}
+</style>
+<style>
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:20px;align-items:start}
 @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
 .cat{margin-bottom:16px}
@@ -464,7 +518,16 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:10px}
 </style>
   <main class="page" id="pCardapio" hidden>
-    <div class="ph1"><h2>Cardápio</h2><button class="btn" data-act="newCat">+ Categoria</button></div>
+    <div class="ph1"><div><h2>Cardápio</h2><p class="small">Escolha como quer colocar os produtos. Em todas as opções você confere tudo antes de salvar.</p></div><button class="btn" data-act="newCat">+ Categoria</button></div>
+    <div class="ways" role="list">
+      <button class="way hot" role="listitem" data-act="imp" data-v="photo"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span><b>Foto ou PDF do cardápio</b><small>Tire foto do cardápio impresso e a IA cadastra tudo</small><em>IA</em></button>
+      <button class="way" role="listitem" data-act="imp" data-v="voice"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zm7 9a7 7 0 0 1-6 6.9V21h3v2H8v-2h3v-3.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z"/></svg></span><b>Ditar</b><small>Fale os produtos e preços. A voz vira texto no seu aparelho</small></button>
+      <button class="way" role="listitem" data-act="focusManual"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg></span><b>Escrever um por um</b><small>Nome, preço, foto e categoria no formulário</small></button>
+      <button class="way" role="listitem" data-act="imp" data-v="paste"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg></span><b>Colar uma lista</b><small>Do WhatsApp, Word, bloco de notas…</small></button>
+      <button class="way" role="listitem" data-act="imp" data-v="sheet"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v4h6V5zm8 0v4h6V5zM5 11v4h6v-4zm8 0v4h6v-4zM5 17v2h6v-2zm8 0v2h6v-2z"/></svg></span><b>Planilha</b><small>Excel, Google Planilhas (.xlsx ou .csv)</small></button>
+      <button class="way" role="listitem" data-act="imp" data-v="link"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0zM7.8 19a4 4 0 0 1-2.8-6.8l2.1-2.1 1.4 1.4-2.1 2.1a2 2 0 0 0 2.8 2.8l2.1-2.1 1.4 1.4-2.1 2.1A4 4 0 0 1 7.8 19zm8.5-5.7-1.4-1.4 2.1-2.1a2 2 0 0 0-2.8-2.8l-2.1 2.1-1.4-1.4 2.1-2.1a4 4 0 0 1 5.6 5.6z"/></svg></span><b>Link de outro cardápio</b><small>Site, cardápio digital ou página com os preços</small><em>IA</em></button>
+      <button class="way" role="listitem" data-act="imp" data-v="model"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 11a10 8 0 0 1 20 0zM11 12h2v9h-2z"/></svg></span><b>Cardápio pronto de praia</b><small>Marque os itens que você vende e ajuste os preços</small></button>
+    </div>
     <div class="two">
       <div class="card" id="menuList"></div>
       <form class="card frm" id="fItem">
@@ -525,6 +588,7 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
   </main>
 </div>
 
+<div class="imp" id="imp" hidden><div class="ibox" role="dialog" aria-modal="true" aria-labelledby="impT"><div class="ihd"><h2 id="impT"></h2><button class="x" data-act="impClose" aria-label="Fechar">×</button></div><div class="ibd" id="impB"></div><div class="ift" id="impF"></div></div></div>
 <div class="modal" id="modal" hidden><div class="box" id="mbox" role="dialog" aria-modal="true"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -1094,6 +1158,224 @@ async function uploadPhoto(){
   if(error)throw error;return sb.storage.from('menu').getPublicUrl(path).data.publicUrl;
 }
 
+
+/* ---------- importar produtos (foto, PDF, voz, texto, planilha, link, modelo) ---------- */
+const IMP={mode:null,files:[],items:[],busy:false,rec:null,chunks:[],t0:0,timer:0,text:''};
+const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Sem internet para carregar '+src.split('/').pop()));document.head.appendChild(s)});
+const TITLES={photo:'Foto ou PDF do cardápio',voice:'Ditar produtos',paste:'Colar uma lista',sheet:'Importar planilha',link:'Link de outro cardápio',model:'Cardápio pronto de praia',review:'Confira antes de salvar'};
+function impShow(title,body,foot){$('impT').textContent=title;$('impB').innerHTML=body;$('impF').innerHTML=foot||'';$('impB').scrollTop=0}
+function openImp(m){IMP.mode=m;IMP.files=[];IMP.items=[];IMP.text='';$('imp').hidden=false;document.body.style.overflow='hidden';({photo:stepPhoto,voice:stepVoice,paste:stepPaste,sheet:stepSheet,link:stepLink,model:stepModel})[m]()}
+function closeImp(){stopRec(true);$('imp').hidden=true;document.body.style.overflow=''}
+$('imp').addEventListener('click',e=>{if(e.target.id==='imp'&&!IMP.busy)closeImp()});
+const busyView=(t,sub,prog)=>`<div class="busy"><div class="spin" aria-hidden="true"></div><b>${t}</b>${sub?`<span class="small">${sub}</span>`:''}${prog?'<div class="prog"><i id="impProg"></i></div>':''}</div>`;
+async function callAI(body){
+  const {data,error}=await sb.functions.invoke('ai-menu',{body});
+  if(error){let m='A IA não respondeu. Tente de novo.';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
+  return data.items;
+}
+function aiFail(msg,back){impShow($('impT').textContent,`<div class="tip2"><b>Não deu certo.</b> ${esc(msg)}</div><p class="small">Você pode tentar de novo, ou usar outra forma: colar a lista, planilha ou escrever um por um.</p>`,`<button class="btn" data-act="i_back" data-v="${back}">Voltar</button>`)}
+
+/* foto / PDF */
+function stepPhoto(){
+  const th=IMP.files.map((f,i)=>`<div style="background-image:url('${f.url}')"><button data-act="i_rmf" data-i="${i}" aria-label="Tirar esta imagem">×</button></div>`).join('');
+  impShow(TITLES.photo,`<div class="drop" id="drop"><div class="wi" style="width:56px;height:56px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:30px;height:30px"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg></div>
+    <b>Fotografe o cardápio inteiro, de frente e com boa luz</b><span class="small">Cardápio com várias páginas? Mande uma foto de cada (até 8). Também aceita PDF.</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><label class="btn pri" for="iCam">Tirar foto</label><label class="btn" for="iFiles">Escolher fotos ou PDF</label></div>
+    <input type="file" id="iCam" accept="image/*" capture="environment" class="vh"><input type="file" id="iFiles" accept="image/*,application/pdf" multiple class="vh"></div>
+    ${th?`<div class="thumbs">${th}</div>`:''}<p class="small">As imagens vão para a IA só para ler o cardápio.</p>`,
+    `<span class="grow">${IMP.files.length?`${IMP.files.length} ${IMP.files.length>1?'páginas':'página'}`:''}</span><button class="btn pri" data-act="i_readPhotos"${IMP.files.length?'':' disabled'}>Ler com IA</button>`);
+  const add=async fl=>{for(const f of fl){if(IMP.files.length>=8)break;try{if(f.type==='application/pdf'){for(const u of await pdfPages(f,8-IMP.files.length))IMP.files.push({url:u})}else if(f.type.startsWith('image/'))IMP.files.push({url:await shrinkData(f,1600,.78)})}catch(e){toast(e.message||'Não consegui abrir esse arquivo','chamando')}}stepPhoto()};
+  $('iCam').onchange=e=>add([...e.target.files]);$('iFiles').onchange=e=>add([...e.target.files]);
+  const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');add([...e.dataTransfer.files])};
+}
+async function shrinkData(file,max,q){const img=await createImageBitmap(file),k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)}
+async function pdfPages(file,maxPages){
+  await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+  for(let p=1;p<=Math.min(pdf.numPages,maxPages);p++){const pg=await pdf.getPage(p),v1=pg.getViewport({scale:1}),sc=Math.min(2.2,1600/Math.max(v1.width,v1.height)),v=pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:cx,viewport:v}).promise;out.push(c.toDataURL('image/jpeg',.8))}
+  return out;
+}
+
+/* ditado com transcrição no aparelho (Whisper rodando no navegador) */
+let ASRW=null;
+function asrWorker(){
+  if(ASRW)return ASRW;
+  const code=`import {pipeline,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
+env.allowLocalModels=false;let asr=null;
+self.onmessage=async e=>{try{
+ if(!asr){let device='wasm';try{if(navigator.gpu&&await navigator.gpu.requestAdapter())device='webgpu'}catch(_){}
+  asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-base',{device,dtype:device==='webgpu'?{encoder_model:'fp32',decoder_model_merged:'q4'}:'q8',progress_callback:p=>self.postMessage({t:'prog',p})});}
+ self.postMessage({t:'busy'});
+ const out=await asr(e.data.audio,{language:'portuguese',task:'transcribe',chunk_length_s:30,stride_length_s:5});
+ self.postMessage({t:'done',text:(out&&out.text||'').trim()});
+}catch(err){self.postMessage({t:'err',m:String(err&&err.message||err)})}};`;
+  ASRW=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'});
+  return ASRW;
+}
+function stepVoice(){
+  impShow(TITLES.voice,`<div class="rec"><button class="recb" id="recB" data-act="i_rec" aria-label="Começar a gravar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zm7 9a7 7 0 0 1-6 6.9V21h3v2H8v-2h3v-3.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z"/></svg></button><span class="rt" id="recT">Toque para falar</span></div>
+    <div class="tip2"><b>Fale assim:</b> “Bebidas. Cerveja lata, nove reais. Água de coco, dez reais. Porções. Isca de peixe, sessenta e oito reais.”</div>
+    <p class="small">A voz é transformada em texto aqui mesmo, no seu aparelho, sem enviar o áudio para ninguém. Na primeira vez o aparelho baixa o reconhecimento de voz (cerca de 80 MB); depois fica guardado.</p>`,
+    `<button class="btn" data-act="i_back" data-v="paste">Prefiro escrever</button>`);
+}
+async function toggleRec(){
+  if(IMP.rec){stopRec(false);return}
+  let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast('Permita o uso do microfone para ditar.','chamando');return}
+  const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  IMP.chunks=[];IMP.rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});
+  IMP.rec.ondataavailable=e=>e.data.size&&IMP.chunks.push(e.data);
+  IMP.rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(!IMP.cancel)transcribe(new Blob(IMP.chunks,{type:IMP.rec?.mimeType||mt}));IMP.rec=null};
+  IMP.cancel=false;IMP.rec.start();IMP.t0=Date.now();asrWorker();
+  $('recB').classList.add('on');$('recB').setAttribute('aria-label','Parar de gravar');
+  IMP.timer=setInterval(()=>{const s=Math.floor((Date.now()-IMP.t0)/1000);const el=$('recT');if(el)el.textContent=`Gravando ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · toque para parar`;if(s>=300)stopRec(false)},250);
+}
+function stopRec(cancel){clearInterval(IMP.timer);if(IMP.rec&&IMP.rec.state!=='inactive'){IMP.cancel=cancel;IMP.rec.stop()}}
+async function transcribe(blob){
+  IMP.busy=true;impShow(TITLES.voice,busyView('Preparando o áudio…'),'');
+  let audio;
+  try{const ab=await blob.arrayBuffer(),ctx=new(window.AudioContext||window.webkitAudioContext)(),dec=await ctx.decodeAudioData(ab);ctx.close&&ctx.close();
+    const off=new OfflineAudioContext(1,Math.ceil(dec.duration*16000),16000),src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();audio=(await off.startRendering()).getChannelData(0)}
+  catch(e){IMP.busy=false;aiFail('Não consegui ler a gravação. Tente de novo.','voice');return}
+  const w=asrWorker(),files={};
+  impShow(TITLES.voice,busyView('Transformando sua voz em texto…','Na primeira vez demora um pouco mais.',true),'');
+  w.onmessage=e=>{const d=e.data;
+    if(d.t==='prog'&&d.p&&d.p.status==='progress'&&d.p.total){files[d.p.file]=[d.p.loaded,d.p.total];let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}const bar=$('impProg');if(bar)bar.style.width=(l/t*100).toFixed(0)+'%';const b=$('impB').querySelector('.busy b');if(b)b.textContent=`Baixando o reconhecimento de voz… ${(l/t*100).toFixed(0)}%`}
+    if(d.t==='busy'){const b=$('impB').querySelector('.busy b');if(b)b.textContent='Transformando sua voz em texto…';const bar=$('impProg');if(bar)bar.parentNode.remove()}
+    if(d.t==='done'){IMP.busy=false;IMP.text=d.text;stepText(true)}
+    if(d.t==='err'){IMP.busy=false;aiFail('O reconhecimento de voz não funcionou neste aparelho ('+d.m+'). Use “Colar uma lista” e o microfone do teclado do celular.','paste')}};
+  w.postMessage({audio},[audio.buffer]);
+}
+
+/* texto colado ou transcrito */
+function stepPaste(){IMP.text=IMP.text||'';stepText(false)}
+function stepText(spoken){
+  IMP.spoken=spoken;
+  impShow(spoken?'Confira o que você falou':TITLES.paste,`${spoken?'<p class="small">Corrija o que precisar antes de organizar.</p>':'<p class="small">Cole o cardápio do jeito que estiver: um produto por linha, com o preço. Títulos como “Bebidas” viram categorias.</p>'}
+    <label class="vh" for="impTxt">Texto do cardápio</label><textarea id="impTxt" rows="12" style="min-height:240px;font-size:16px" placeholder="Bebidas&#10;Cerveja lata 350 ml - R$ 9,00&#10;Água de coco 10,00&#10;&#10;Porções&#10;Isca de peixe (500 g) 68">${esc(IMP.text)}</textarea>`,
+    `${spoken?'<button class="btn" data-act="i_back" data-v="voice">Gravar de novo</button>':''}<button class="btn" data-act="i_local">Organizar sem IA</button><button class="btn pri" data-act="i_aiText">Organizar com IA</button>`);
+}
+const NUMW={zero:0,um:1,uma:1,dois:2,duas:2,'três':3,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,onze:11,doze:12,treze:13,quatorze:14,catorze:14,quinze:15,dezesseis:16,dezessete:17,dezoito:18,dezenove:19,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,setenta:70,oitenta:80,noventa:90,cem:100,cento:100,duzentos:200,trezentos:300};
+function wordsToNum(t){t=t.replace(/(\d+)\s*reais\s+e\s+(\d{1,2}|[a-zçê ]+?)\s*centavos/gi,(m,a,b)=>{const c=/^\d+$/.test(b)?+b:b.toLowerCase().split(/\s+e\s+|\s+/).reduce((x,w)=>x+(NUMW[w]||0),0);return ` ${a},${String(c).padStart(2,'0')} `});return t.replace(/\b((?:(?:zero|um|uma|dois|duas|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|quatorze|catorze|quinze|dezesseis|dezessete|dezoito|dezenove|vinte|trinta|quarenta|cinquenta|sessenta|setenta|oitenta|noventa|cem|cento|duzentos|trezentos)(?:\s+e\s+|\s+)?)+)\s*reais(?:\s+e\s+((?:\S+\s*(?:e\s+)?){1,3}?)\s*centavos)?/gi,(m,a,b)=>{const n=s=>(s||'').toLowerCase().split(/\s+e\s+|\s+/).reduce((x,w)=>x+(NUMW[w]||0),0);const v=n(a)+(b?n(b)/100:0);return v?` ${v.toFixed(2).replace('.',',')} `:m})}
+function parseLocal(raw){
+  let t=wordsToNum(raw).replace(/\r/g,'');
+  t=t.replace(/(\d(?:[.,]\d{2})?\s*(?:reais)?)\s*[,;.]\s+(?=[A-Za-zÀ-ú])/g,'$1\n').replace(/([a-zà-ú)])\.\s+(?=[A-ZÀ-Ú])/g,'$1\n');
+  const out=[];let cat='';
+  for(let line of t.split(/\n+/)){
+    line=line.replace(/[•·*▪●►]+/g,' ').replace(/\.{3,}|_{3,}/g,' ').replace(/\s+/g,' ').trim().replace(/[\s.,;:!]+$/,'');if(!line)continue;
+    const hc=line.match(/^([A-Za-zÀ-ú ]{3,24}):\s+(.+\d.*)$/);if(hc){cat=hc[1].trim().replace(/^./,c=>c.toUpperCase());line=hc[2]}
+    const NUM='(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d{1,5}(?:[.,]\\d{1,2})?)';const m=line.match(new RegExp('(?:R\\$\\s*)?'+NUM+'\\s*(?:reais|real)?\\s*$','i'))||line.match(new RegExp('R\\$\\s*'+NUM,'i'));
+    if(!m){const w=line.replace(/[:\-–]+$/,'').trim();if(w.length<=28&&!/\d/.test(w)&&w.split(' ').length<=4){cat=(w===w.toUpperCase()?w.toLowerCase():w).replace(/[.:]+$/,'').replace(/^./,c=>c.toUpperCase());continue}out.push({name:w.replace(/^./,c=>c.toUpperCase()),description:'',price:null,category:cat});continue}
+    let name=line.slice(0,m.index).replace(/R\$\s*$/i,'').replace(/[\s:\-–—=|,;.]+$/,'').trim(),desc='';
+    const dm=name.match(/^(.+?)\s*(?:\(([^)]+)\)|\s[-–—]\s(.+))$/);if(dm){name=dm[1];desc=(dm[2]||dm[3]||'').trim()}
+    if(name.length<2)continue;
+    out.push({name:name.replace(/^./,c=>c.toUpperCase()).slice(0,60),description:desc.slice(0,80),price:parsePrice(m[1]),category:cat});
+  }
+  return out;
+}
+
+/* planilha */
+function stepSheet(){
+  impShow(TITLES.sheet,`<div class="drop" id="drop"><b>Escolha a planilha (.xlsx ou .csv)</b><span class="small">Colunas: categoria, nome, descrição, preço. A ordem e os nomes podem variar, a gente reconhece.</span><label class="btn pri" for="iSheet">Escolher planilha</label><input type="file" id="iSheet" accept=".xlsx,.xls,.csv,.ods,text/csv" class="vh"></div>
+    <p class="small">Não tem planilha? <button class="switch" data-act="i_tpl" style="padding:0">Baixe o modelo</button>, preencha no Excel ou Google Planilhas e envie aqui.</p>`,'');
+  $('iSheet').onchange=async e=>{const f=e.target.files[0];if(!f)return;impShow(TITLES.sheet,busyView('Lendo a planilha…'),'');
+    try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');let wb;if(/\.csv$/i.test(f.name)||f.type==='text/csv'){const buf=await f.arrayBuffer();let txt=new TextDecoder('utf-8').decode(buf);if(txt.includes('\uFFFD'))txt=new TextDecoder('windows-1252').decode(buf);wb=XLSX.read(txt.replace(/^\uFEFF/,''),{type:'string'})}else wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      let items=[];for(const n of wb.SheetNames){items=items.concat(sheetRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''})))}
+      if(!items.length)throw new Error('Não achei produtos com nome nessa planilha.');stepReview(items)}catch(err){aiFail(err.message,'sheet')}};
+  const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');const i=$('iSheet');i.files=e.dataTransfer.files;i.onchange({target:i})};
+}
+function sheetRows(rows){
+  rows=rows.filter(r=>r.some(c=>String(c).trim()));if(!rows.length)return[];
+  const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  let hi=rows.findIndex(r=>r.some(c=>/^(nome|produto|item|descricao do produto|name)$/.test(norm(c))));
+  let col={name:0,price:-1,cat:-1,desc:-1};
+  if(hi>=0){const h=rows[hi].map(norm);col={name:h.findIndex(c=>/^(nome|produto|item|name)/.test(c)),price:h.findIndex(c=>/(preco|valor|price|r\$)/.test(c)),cat:h.findIndex(c=>/(categoria|secao|grupo|category)/.test(c)),desc:h.findIndex(c=>/(descri|detalhe|ingrediente|obs)/.test(c)&&!/^(nome|produto)/.test(c))};rows=rows.slice(hi+1)}
+  else{const r0=rows[0];col.price=r0.findIndex((c,i)=>i>0&&/^\s*(R\$\s*)?\d+([.,]\d{1,2})?\s*$/.test(String(c)))}
+  return rows.map(r=>({name:String(r[col.name]??'').trim().slice(0,60),price:col.price>=0?parsePrice(r[col.price]):null,category:col.cat>=0?String(r[col.cat]).trim().slice(0,30):'',description:col.desc>=0?String(r[col.desc]).trim().slice(0,80):''})).filter(i=>i.name.length>1).map(i=>({...i,price:isFinite(i.price)?i.price:null}));
+}
+function downloadTpl(){
+  const csv='\ufeffcategoria;nome;descricao;preco\nBebidas;Cerveja lata 350 ml;Bem gelada;9,00\nBebidas;Água de coco;Na própria fruta;10,00\nPorções;Isca de peixe;Serve 2 a 3 pessoas;68,00\n';
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='modelo-cardapio-pedivem.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* link */
+function stepLink(){
+  impShow(TITLES.link,`<label for="impUrl">Endereço do cardápio<input id="impUrl" type="url" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+    <div class="tip2">Funciona com sites e cardápios digitais que mostram os produtos como texto na página. Se não der certo (iFood e alguns apps carregam o cardápio só com o app aberto), tire prints da tela e use <b>Foto ou PDF</b>.</div>`,
+    `<button class="btn pri" data-act="i_aiLink">Ler com IA</button>`);
+  setTimeout(()=>{const i=$('impUrl');if(i)i.focus()},50);
+}
+
+/* modelo pronto de praia */
+const BEACH=[['Bebidas',[['Cerveja lata 350 ml','',9],['Cerveja long neck','',12],['Cerveja 600 ml','',18],['Água mineral 500 ml','Com ou sem gás',5],['Água de coco','Na própria fruta',10],['Refrigerante lata','',7],['Suco natural','Laranja, abacaxi ou maracujá',12],['Energético','',15],['Chá gelado','',8]]],
+ ['Drinks',[['Caipirinha de limão','Cachaça, limão e açúcar',22],['Caipiroska','Vodka e frutas',26],['Batida de coco','',22],['Gin tônica','',32],['Sex on the beach','',30],['Drink sem álcool','',18]]],
+ ['Porções',[['Isca de peixe','Serve 2 a 3 pessoas',68],['Camarão alho e óleo','',85],['Lula à dorê','',72],['Batata frita','Porção média',38],['Mandioca frita','',36],['Calabresa acebolada','',45],['Frango a passarinho','',52],['Pastel de camarão','Unidade',12],['Bolinho de bacalhau','6 unidades',42]]],
+ ['Lanches',[['Misto quente','',16],['Sanduíche natural','',18],['Hambúrguer','',28],['Espetinho de queijo coalho','',12],['Milho verde','',10]]],
+ ['Sobremesas',[['Açaí 300 ml','Com banana e granola',22],['Açaí 500 ml','Com banana e granola',30],['Picolé','',8],['Sorvete de casquinha','',10],['Salada de frutas','',15]]]];
+function stepModel(){
+  const have=new Set(MENU.items.map(i=>i.name.toLowerCase()));
+  impShow(TITLES.model,`<p class="small">Marque o que você vende e ajuste o preço. Os valores são só sugestão.</p>${BEACH.map(([c,its],ci)=>`<div class="mdl"><h4>${c}</h4><div class="rv">${its.map(([n,d,p],ii)=>`<label class="rvr" style="grid-template-columns:28px minmax(0,1fr) 110px"><input type="checkbox" data-m="${ci}-${ii}"${have.has(n.toLowerCase())?' disabled':''}><span><b>${esc(n)}</b>${d?`<br><small class="small">${esc(d)}</small>`:''}${have.has(n.toLowerCase())?'<br><small class="small">já está no cardápio</small>':''}</span><input inputmode="decimal" data-mp="${ci}-${ii}" value="${String(p).replace('.',',')},00" aria-label="Preço de ${esc(n)}"></label>`).join('')}</div></div>`).join('')}`,
+    `<span class="grow" id="mCount">Nenhum marcado</span><button class="btn pri" data-act="i_modelGo">Continuar</button>`);
+  $('impB').onchange=()=>{const n=$('impB').querySelectorAll('[data-m]:checked').length;$('mCount').textContent=n?`${n} ${n>1?'marcados':'marcado'}`:'Nenhum marcado'};
+}
+
+/* revisão comum a todas as formas */
+function stepReview(items){
+  const have=new Map(MENU.items.map(i=>[i.name.trim().toLowerCase(),i]));
+  IMP.items=items.map(i=>{const dup=have.has(i.name.trim().toLowerCase());return{...i,on:!dup&&i.price!=null,dup}});
+  const cats=[...new Set([...MENU.cats.map(c=>c.name),...IMP.items.map(i=>i.category).filter(Boolean)])];
+  IMP.cats=cats;
+  drawReview();
+}
+function drawReview(){
+  const opts=c=>`<option value="">Sem categoria</option>${IMP.cats.map(x=>`<option${x===c?' selected':''}>${esc(x)}</option>`).join('')}<option value="__new">+ Nova categoria…</option>`;
+  const n=IMP.items.filter(i=>i.on).length;
+  impShow(TITLES.review,`<div class="rv"><div class="rvh"><span>${IMP.items.length} ${IMP.items.length>1?'produtos encontrados':'produto encontrado'}</span><span style="display:flex;gap:6px"><button class="btn xs" data-act="i_all" data-v="1">Marcar todos</button><button class="btn xs" data-act="i_all" data-v="0">Desmarcar</button></span></div>
+    ${IMP.items.map((i,k)=>`<div class="rvr${i.on?'':' off'}"><input type="checkbox" data-k="${k}" data-f="on"${i.on?' checked':''} aria-label="Importar ${esc(i.name)}"><input data-k="${k}" data-f="name" value="${esc(i.name)}" aria-label="Nome"><input data-k="${k}" data-f="price" inputmode="decimal" value="${i.price==null?'':String(i.price.toFixed(2)).replace('.',',')}" placeholder="Preço" aria-label="Preço"><select class="cat" data-k="${k}" data-f="category" aria-label="Categoria">${opts(i.category)}</select><button class="rm" data-act="i_rm" data-k="${k}" aria-label="Remover da lista">×</button><input class="d" data-k="${k}" data-f="description" value="${esc(i.description||'')}" placeholder="Descrição (opcional)" aria-label="Descrição">${i.price==null?'<span class="flag">Sem preço: coloque o valor para importar</span>':i.dup?'<span class="flag dup">Já existe um produto com esse nome no cardápio</span>':''}</div>`).join('')}</div>`,
+    `<span class="grow">${n} ${n===1?'selecionado':'selecionados'}</span><button class="btn pri" data-act="i_save"${n?'':' disabled'}>Adicionar ${n||''} ao cardápio</button>`);
+  const B=$('impB');
+  B.oninput=e=>{const el=e.target,k=+el.dataset.k,f=el.dataset.f;if(!f)return;const it=IMP.items[k];
+    if(f==='price'){const p=parsePrice(el.value);it.price=isFinite(p)&&el.value.trim()?p:null}else if(f!=='on'&&f!=='category')it[f]=el.value};
+  B.onchange=e=>{const el=e.target,k=+el.dataset.k,f=el.dataset.f;if(!f)return;const it=IMP.items[k];
+    if(f==='on'){it.on=el.checked;if(it.on&&it.price==null){it.on=false;toast('Coloque o preço antes de marcar','chamando')}drawReview()}
+    else if(f==='category'){if(el.value==='__new'){const nm2=(prompt('Nome da nova categoria')||'').trim();if(nm2){if(!IMP.cats.includes(nm2))IMP.cats.push(nm2);it.category=nm2}drawReview()}else it.category=el.value}
+    else if(f==='price'){if(it.price!=null&&!it.on&&!it.dup){it.on=true;drawReview()}}};
+}
+async function saveImport(){
+  const sel=IMP.items.filter(i=>i.on&&i.name.trim()&&i.price!=null);if(!sel.length)return;
+  IMP.busy=true;impShow(TITLES.review,busyView(`Adicionando ${sel.length} produtos…`),'');
+  try{
+    const catId=new Map(MENU.cats.map(c=>[c.name.trim().toLowerCase(),c.id]));
+    const need=[...new Set(sel.map(i=>i.category.trim()).filter(c=>c&&!catId.has(c.toLowerCase())))];
+    if(need.length){const {data,error}=await sb.from('menu_categories').insert(need.map((n,j)=>({kiosk_id:K.id,name:n,position:MENU.cats.length+j}))).select('id,name');if(error)throw error;data.forEach(c=>catId.set(c.name.trim().toLowerCase(),c.id))}
+    let pos=MENU.items.length;
+    const rows=sel.map(i=>({kiosk_id:K.id,name:i.name.trim().slice(0,60),description:(i.description||'').trim().slice(0,80)||null,price:i.price,category_id:i.category?catId.get(i.category.trim().toLowerCase())||null:null,position:pos++}));
+    const {error}=await sb.from('menu_items').insert(rows);if(error)throw error;
+    IMP.busy=false;closeImp();toast(`${rows.length} produtos adicionados ao cardápio`,'livre');clearTimeout(rt);loadAll();
+  }catch(e){IMP.busy=false;aiFail(errMsg(e),'review')}
+}
+async function runAI(body,back,label){
+  IMP.busy=true;impShow($('impT').textContent,busyView(label,'Costuma levar de 10 a 40 segundos.'),'');
+  try{const items=await callAI(body);IMP.busy=false;stepReview(items)}catch(e){IMP.busy=false;aiFail(e.message,back)}
+}
+function impAct(a,b){
+  switch(a){
+    case'i_rmf':IMP.files.splice(+b.dataset.i,1);stepPhoto();return;
+    case'i_readPhotos':runAI({kind:'images',images:IMP.files.map(f=>f.url)},'photo','A IA está lendo o seu cardápio…');return;
+    case'i_rec':toggleRec();return;
+    case'i_back':({photo:stepPhoto,voice:stepVoice,paste:stepPaste,sheet:stepSheet,link:stepLink,model:stepModel,review:drawReview})[b.dataset.v]();return;
+    case'i_local':{IMP.text=$('impTxt').value;const it=parseLocal(IMP.text);if(!it.length){toast('Não achei produtos com preço nesse texto','chamando');return}stepReview(it);return}
+    case'i_aiText':{IMP.text=$('impTxt').value.trim();if(IMP.text.length<3){toast('Escreva ou cole o cardápio primeiro','chamando');return}runAI({kind:'text',text:IMP.text,spoken:!!IMP.spoken},IMP.spoken?'voice':'paste','A IA está organizando os produtos…');return}
+    case'i_aiLink':{const u=$('impUrl').value.trim();if(!/^https?:\/\/\S+\.\S+/.test(u)){toast('Cole o endereço completo, começando com https://','chamando');return}runAI({kind:'url',url:u},'link','Abrindo o link e lendo o cardápio…');return}
+    case'i_tpl':downloadTpl();return;
+    case'i_modelGo':{const its=[...$('impB').querySelectorAll('[data-m]:checked')].map(x=>{const [ci,ii]=x.dataset.m.split('-').map(Number),[c,list]=BEACH[ci],[n,d]=list[ii],p=parsePrice($('impB').querySelector(`[data-mp="${ci}-${ii}"]`).value);return{name:n,description:d,price:isFinite(p)?p:null,category:c}});if(!its.length){toast('Marque pelo menos um item','chamando');return}stepReview(its);return}
+    case'i_all':IMP.items.forEach(i=>i.on=b.dataset.v==='1'&&i.price!=null);drawReview();return;
+    case'i_rm':IMP.items.splice(+b.dataset.k,1);drawReview();return;
+    case'i_save':saveImport();return;
+  }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('imp').hidden&&!IMP.busy)closeImp()},true);
+
 /* ---------- rotas ---------- */
 const PAGES={painel:'pPainel',cozinha:'pCozinha',historico:'pHistorico',relatorios:'pRelatorios',cardapio:'pCardapio',guardasois:'pGuardasois',equipe:'pEquipe',assinatura:'pAssinatura',ajustes:'pAjustes'};
 function route(){const v=(location.hash||'').slice(1);const home=ROLE==='cozinha'?'cozinha':'painel';view=PAGES[v]&&canSee(v)?v:home;
@@ -1147,7 +1429,10 @@ document.addEventListener('click',async e=>{
     case'rmStaff':{const st=STAFF.find(x=>x.id===id);if(st&&await act(sb.from('kiosk_staff').delete().eq('id',id),`${st.name} saiu da equipe`))loadStaff(true);return}
     case'copyLink':{try{await navigator.clipboard.writeText($('stLink').textContent);toast('Link copiado','livre')}catch(e){toast('Copie o link manualmente','chamando')}return}
     case'rmPhoto':photoFile=null;photoRemove=true;showPrev(null);return;
-    default:return;
+    case'imp':openImp(b.dataset.v);return;
+    case'impClose':closeImp();return;
+    case'focusManual':fillItem(null);$('fItem').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('iName').focus(),350);return;
+    default:if(a.startsWith('i_'))return impAct(a,b);return;
   }
   renderAll();
 });
