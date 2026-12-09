@@ -724,6 +724,8 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 .netbar[hidden]{display:none}
 .bar{padding-top:env(safe-area-inset-top)}
 .k-bill{--c:#2563eb}
+.qa2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qa2 .btn{width:100%}
+.pill.no{background:#fde4e4;color:#b42326}
 .bc .btot{font:700 22px/1.1 'Unbounded',system-ui,sans-serif;letter-spacing:-.02em;margin:4px 0 6px;font-variant-numeric:tabular-nums}
 .stg{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-top:6px}
 .stg i{width:8px;height:8px;border-radius:50%;background:#2563eb;animation:lv 1.4s ease-in-out infinite}
@@ -820,7 +822,7 @@ const linesOf=(u,ids)=>u.lines.filter(l=>!ids||ids.includes(l.p));
 const totU=(u,ids)=>linesOf(u,ids).reduce((s,l)=>s+l.q*l.price,0);
 const sumItems=ls=>{const m={};ls.forEach(l=>{m[l.name]=(m[l.name]||0)+l.q});return Object.entries(m).map(([n,q])=>`${q}× ${esc(n)}`).join(', ')};
 const unreadK=u=>u.msgs.filter(m=>m.f==='c'&&!m.seen).length;
-function status(u){if(u.call)return'chamando';if(O.some(o=>o.u===u.id&&o.st===0))return'pedido';if(u.bills.length)return'conta';return u.open?'ocupado':'livre'}
+function status(u){if(u.call||(u.checks&&u.checks.length))return'chamando';if(O.some(o=>o.u===u.id&&o.st===0))return'pedido';if(u.bills.length)return'conta';return u.open?'ocupado':'livre'}
 const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 2a7 7 0 1 1-3.6 13l-.3-.2-2.4.6.6-2.3-.2-.4A7 7 0 0 1 12 5z"/></svg>',bill:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>',ppl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg>',qr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg>'};
 
 /* ---------- auth ---------- */
@@ -884,7 +886,7 @@ async function loadAll(){
     sb.from('menu_categories').select('*').eq('kiosk_id',kid).order('position'),
     sb.from('menu_items').select('*').eq('kiosk_id',kid).order('position'),
     sb.from('orders').select('id',{count:'exact',head:true}).eq('kiosk_id',kid).gte('created_at',today.toISOString()),
-    sb.from('guests').select('id,name,paid_amount,paid_at,tab_id').eq('kiosk_id',kid).eq('paid',true).gte('paid_at',today.toISOString()).order('paid_at',{ascending:false})
+    sb.from('guests').select('id,name,paid_amount,paid_at,tab_id,left_unpaid,owed').eq('kiosk_id',kid).eq('paid',true).gte('paid_at',today.toISOString()).order('paid_at',{ascending:false})
   ]);
   const tabs=tb.data||[],tids=tabs.map(t=>t.id);
   let gs=[],os=[],ms=[];
@@ -898,13 +900,14 @@ async function loadAll(){
   {const pg=st2.data||[],ptids=[...new Set(pg.map(g=>g.tab_id))];let tmap={};
    if(ptids.length){const {data:pt}=await sb.from('tabs').select('id,umbrella_id').in('id',ptids);(pt||[]).forEach(t=>tmap[t.id]=t.umbrella_id)}
    const grp={};pg.forEach(g=>{const k=g.tab_id+'|'+String(g.paid_at).slice(0,16);(grp[k]=grp[k]||{tab:g.tab_id,t:g.paid_at,ps:[]}).ps.push(g)});
-   PAID=Object.values(grp).map(x=>({uid:tmap[x.tab],names:x.ps.map(p=>p.name),total:x.ps.reduce((s,p)=>s+ +p.paid_amount,0),t:x.t})).sort((a,b)=>new Date(b.t)-new Date(a.t))}
+   PAID=Object.values(grp).map(x=>({uid:tmap[x.tab],names:x.ps.map(p=>p.name),total:x.ps.reduce((s,p)=>s+ +p.paid_amount,0),left:x.ps.some(p=>p.left_unpaid),owed:x.ps.reduce((s,p)=>s+ +(p.owed||0),0),t:x.t})).sort((a,b)=>new Date(b.t)-new Date(a.t))}
   const ums=um.data||[];
   U=ums.map(u=>{const t=tabs.find(x=>x.umbrella_id===u.id),rs=(rq.data||[]).filter(r=>t&&r.tab_id===t.id),w=rs.find(r=>r.kind==='waiter');
     return{id:u.code,uid:u.id,c:u.col,r:u.row,token:u.qr_token,tab:t?t.id:null,open:!!t,t0:t?t.opened_at:null,
       people:t?gs.filter(g=>g.tab_id===t.id).map(g=>({id:g.id,name:g.name,g:g.group_no,wa:g.wa_phone,paid:g.paid})):[],
       lines:t?os.filter(o=>o.tab_id===t.id).flatMap(o=>o.order_items.map(i=>({name:i.name,q:i.qty,price:+i.unit_price,p:i.guest_id}))):[],
       call:!!w,callId:w?.id,callP:w?.guest_id,callT:w?.created_at,
+      checks:rs.filter(r=>r.kind==='check').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,by:r.guest_id})),
       bills:rs.filter(r=>r.kind==='bill').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,taken:r.taken_at||null})),
       msgs:t?ms.filter(m=>m.tab_id===t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id,x:m.body,t:m.created_at,seen:m.seen})):[]}
   }).sort((a,b)=>a.id.localeCompare(b.id,'pt',{numeric:true}));
@@ -916,7 +919,7 @@ function subscribe(){
   if(chan)sb.removeChannel(chan);
   chan=sb.channel('k-'+K.id);
   for(const t of['orders','order_items','requests','messages','guests','tabs'])chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'kiosk_id=eq.'+K.id},p=>{
-    if(p.eventType==='INSERT'){if(t==='orders')ding('Novo pedido',880,'pedido');if(t==='requests'){if(p.new.kind==='bill')billEvent(p.new.id);else ding('Chamaram o garçom',660,'chamando')}if(t==='messages'&&p.new.sender==='guest')ding('Nova mensagem: “'+p.new.body.slice(0,40)+'”',740,'msg');if(t==='guests')ding(p.new.name+' entrou num guarda-sol',990,'ocupado')}
+    if(p.eventType==='INSERT'){if(t==='orders')ding('Novo pedido',880,'pedido');if(t==='requests'){if(p.new.kind==='bill')billEvent(p.new.id);else if(p.new.kind==='check')ding('Gente nova num guarda-sol com conta parada',600,'chamando');else ding('Chamaram o garçom',660,'chamando')}if(t==='messages'&&p.new.sender==='guest')ding('Nova mensagem: “'+p.new.body.slice(0,40)+'”',740,'msg');if(t==='guests')ding(p.new.name+' entrou num guarda-sol',990,'ocupado')}
     clearTimeout(rt);rt=setTimeout(loadAll,350)});
   chan.subscribe();
 }
@@ -1138,6 +1141,7 @@ function renderQueue(){
   const att=[],by=[[],[],[]],bills=[];
   U.forEach(u=>{
     if(unreadK(u)){const un=u.msgs.filter(m=>m.f==='c'&&!m.seen),m=un[un.length-1],first=un[0];att.push([first.t,qc('msg',u,`${esc(nm(u,m.p))} mandou ${un.length>1?un.length+' mensagens':'mensagem'}`,first.t,`<p class="quote">${esc(m.x)}</p>`,`<button class="btn sm pri" data-act="reply" data-u="${u.id}">Responder</button>`)])}
+    (u.checks||[]).forEach((c,i)=>{const old=c.ps.map(id=>pOf(u,id)).filter(Boolean);if(!old.length)return;att.push([c.t,qc('call',u,`Gente nova no guarda-sol ${esc(u.id)}`,c.t,`<p class="quote" style="font-style:normal">Chegou ${esc(nm(u,c.by))}. ${esc(gName(old))} ainda ${old.length>1?'têm':'tem'} ${brl(totU(u,c.ps))} em aberto e sem movimento há mais de 20 min. Ainda estão aí?</p>`,`<div class="qa2"><button class="btn sm" data-act="chkStay" data-u="${esc(u.id)}" data-i="${i}">Ainda estão</button><button class="btn sm pri" data-act="chkGone" data-u="${esc(u.id)}" data-i="${i}">Foram embora</button></div>`)])});
     if(u.call)att.push([u.callT,qc('call',u,`${esc(nm(u,u.callP))} chamou o garçom`,u.callT,'',`<button class="btn sm pri" data-act="att" data-u="${u.id}">Garçom a caminho</button>`)]);
     u.bills.forEach((b,i)=>{bills.push([b.t,billCard(u,b,i)])});
   });
@@ -1146,7 +1150,7 @@ function renderQueue(){
   const G=[['Pediram a conta',bills.map(x=>x[1]),'bill'],['Precisa de atenção',att.map(x=>x[1]),'call'],['Pedidos novos',by[0],'new'],['Na cozinha',by[1],'prep'],['A caminho',by[2],'way']],total=G.reduce((s,g)=>s+g[1].length,0);
   let h=`<div class="fh"><h2>Fila</h2><span class="cnt">${total} ${total===1?'item':'itens'}</span></div>`;
   h+=G.filter(g=>g[1].length).map(([t,l,k])=>`<h3 class="gh"><i class="d-${k}"></i>${t}<span>${l.length}</span></h3><div class="ql">${l.join('')}</div>`).join('');
-  if(PAID.length)h+=`<details class="paidl"${total?'':' open'}><summary><span class="gh" style="margin:0"><i class="d-way"></i>Pagas hoje</span><b>${PAID.length} · ${brl(STATS.today)}</b></summary>${PAID.map(p=>{const u=U.find(x=>x.uid===p.uid);return `<div class="pd"><span class="pdc">${esc(u?u.id:'—')}</span><span><b>${esc(gName(p.names.map(n=>({name:n}))))}</b><small>${hm(p.t)}</small></span><span class="pdv">${brl(p.total)}</span></div>`}).join('')}</details>`;
+  if(PAID.length)h+=`<details class="paidl"${total?'':' open'}><summary><span class="gh" style="margin:0"><i class="d-way"></i>Pagas hoje</span><b>${PAID.length} · ${brl(STATS.today)}</b></summary>${PAID.map(p=>{const u=U.find(x=>x.uid===p.uid);return `<div class="pd"><span class="pdc">${esc(u?u.id:'—')}</span><span><b>${esc(gName(p.names.map(n=>({name:n}))))}</b><small>${hm(p.t)}</small></span><span class="pdv">${p.left?`<span class="pill no">saiu sem pagar</span> ${brl(p.owed)}`:brl(p.total)}</span></div>`}).join('')}</details>`;
   if(!total)h+='<div class="zero"><b>Tudo em dia</b><p>Quando um cliente pedir pelo QR Code, o pedido aparece aqui com som.</p></div>';
   $('segN').textContent=total||'';const bn=$('bnN');if(bn)bn.textContent=total||'';
   const f=$('fila');if(f._h!==h){const y=f.scrollTop;f.innerHTML=h;f._h=h;f.scrollTop=y}
@@ -1166,6 +1170,7 @@ function renderPop(){
   if(ptab==='resumo'){
     const w=[];
     if(ur){const un=u.msgs.filter(m=>m.f==='c'&&!m.seen),m=un[un.length-1];w.push([un[0].t,row('msg',`${esc(nm(u,m.p))} mandou mensagem`,`“${esc(m.x)}” · ${ago(un[0].t)}`,'Responder',`data-act="ptab" data-k="msgs"`)])}
+    (u.checks||[]).forEach((c,i)=>{const old=c.ps.map(id=>pOf(u,id)).filter(Boolean);if(old.length)w.push([c.t,row('call',`Conta parada de ${esc(gName(old))}`,`Chegou ${esc(nm(u,c.by))} · ${brl(totU(u,c.ps))} em aberto`,'Foram embora',`data-act="chkGone" data-u="${esc(u.id)}" data-i="${i}"`)])});
     if(u.call)w.push([u.callT,row('call',`${esc(nm(u,u.callP))} chamou o garçom`,ago(u.callT),'A caminho',`data-act="att" data-u="${u.id}"`)]);
     u.bills.forEach((x,i)=>{const ps=x.ps.map(id=>pOf(u,id)).filter(Boolean);w.push([x.t,row('bill',`Conta de ${esc(gName(ps))} · ${brl(totU(u,x.ps))}`,x.taken?`Maquininha a caminho · pediu ${ago(x.t)}`:`Pediu ${ago(x.t)}`,x.taken?'Recebido':'Levar maquininha',x.taken?`data-act="paidb" data-u="${esc(u.id)}" data-i="${i}"`:`data-act="takeb" data-u="${esc(u.id)}" data-i="${i}"`)])});
     my.forEach(o=>w.push([o.t,row(['new','prep','way'][o.st],`#${o.n} · ${esc(nm(u,o.p))} · ${STN[o.st].toLowerCase()}`,`${o.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')} · ${ago(o.t)}`,NXT[o.st][1],`data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}"`)]));
@@ -1362,7 +1367,7 @@ async function loadHist(){
   const inp=$('hDate');if(!inp.value)inp.value=dayStr(Date.now());inp.max=dayStr(Date.now());
   const my=++histBusy,[a,b]=dayRange(inp.value);
   const [gq,oq]=await Promise.all([
-    sb.from('guests').select('id,name,paid_amount,paid_at,tab_id').eq('kiosk_id',K.id).eq('paid',true).gte('paid_at',a).lt('paid_at',b).order('paid_at',{ascending:false}),
+    sb.from('guests').select('id,name,paid_amount,paid_at,tab_id,left_unpaid,owed').eq('kiosk_id',K.id).eq('paid',true).gte('paid_at',a).lt('paid_at',b).order('paid_at',{ascending:false}),
     sb.from('orders').select('id,number,status,created_at,tab_id,guest_id,order_items(name,qty,unit_price)').eq('kiosk_id',K.id).gte('created_at',a).lt('created_at',b).order('created_at',{ascending:false})]);
   if(my!==histBusy)return;
   const gs=gq.data||[],os=oq.data||[];
@@ -1374,7 +1379,7 @@ async function loadHist(){
   const otot=o=>o.order_items.reduce((s,i)=>s+i.qty*i.unit_price,0),valid=os.filter(o=>o.status!=='canceled');
   const fat=gs.reduce((s,g)=>s+ +g.paid_amount,0);
   $('hKpis').innerHTML=[[brl(fat),'faturado em contas fechadas'],[gs.length,gs.length===1?'pessoa atendida':'pessoas atendidas'],[valid.length,valid.length===1?'pedido':'pedidos'],[brl(gs.length?fat/gs.length:0),'gasto médio por pessoa']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
-  $('hBills').innerHTML=Object.values(bills).map(ps=>`<div class="hrow"><span class="av">${esc(code[ps[0].tab_id])}</span><div><b>${esc(gName(ps))}</b><small>${hm(ps[0].paid_at)}</small></div><span class="v">${brl(ps.reduce((s,p)=>s+ +p.paid_amount,0))}</span></div>`).join('')||'<p class="empty">Nenhuma conta fechada neste dia.</p>';
+  $('hBills').innerHTML=Object.values(bills).map(ps=>{const left=ps.some(p=>p.left_unpaid);return `<div class="hrow"><span class="av">${esc(code[ps[0].tab_id])}</span><div><b>${esc(gName(ps))}${left?'<span class="pill no">saiu sem pagar</span>':''}</b><small>${hm(ps[0].paid_at)}</small></div><span class="v">${left?brl(ps.reduce((s,p)=>s+ +(p.owed||0),0))+'<small>não recebido</small>':brl(ps.reduce((s,p)=>s+ +p.paid_amount,0))}</span></div>`}).join('')||'<p class="empty">Nenhuma conta fechada neste dia.</p>';
   const SN={new:'novo',preparing:'preparando',on_way:'a caminho',delivered:'entregue',canceled:'cancelado'};
   $('hOrders').innerHTML=os.map(o=>`<div class="hrow"><span class="av">${esc(code[o.tab_id])}</span><div><b>#${o.number} · ${esc(gname[o.guest_id]||'Cliente')}<span class="pill${o.status==='delivered'?' ok':o.status==='canceled'?' no':''}">${SN[o.status]}</span></b><small>${o.order_items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small></div><span class="v">${brl(otot(o))}<small>${hm(o.created_at)}</small></span></div>`).join('')||'<p class="empty">Nenhum pedido neste dia.</p>';
 }
@@ -1706,6 +1711,12 @@ document.addEventListener('click',async e=>{
       const {error}=await sb.rpc('pv_close_guests',{p_tab:u.tab,p_guests:x.ps});if(error){b.disabled=false;toast('Não deu certo: '+errMsg(error),'chamando');return}
       celebrate(total,u.id,names);clearTimeout(rt);rt=setTimeout(loadAll,150);return}
     case'evtTake':{const e=EVQ[0];if(!e)return;const u2=U.find(x=>x.bills.some(y=>y.id===e.id));const i=u2?u2.bills.findIndex(y=>y.id===e.id):-1;closeEvt(e.id);if(i>=0){u2.bills[i].taken=new Date().toISOString();await act(sb.from('requests').update({taken_at:u2.bills[i].taken}).eq('id',e.id),'Maquininha a caminho')}return}
+    case'chkStay':{const c=u&&u.checks[+b.dataset.i];if(c)await act(sb.from('requests').update({status:'done'}).eq('id',c.id),'Certo, as contas continuam abertas');return}
+    case'chkGone':{const c=u&&u.checks[+b.dataset.i];if(!c)return;const old=c.ps.map(id=>pOf(u,id)).filter(p=>p&&!p.paid);const tot=totU(u,old.map(p=>p.id));
+      $('mbox').innerHTML=`<h2>${esc(gName(old))} foram embora</h2><p>Eles ainda tinham <b>${brl(tot)}</b> em aberto no guarda-sol ${esc(u.id)}. O que aconteceu?</p><div class="mlist"><button data-act="chkPaid" data-u="${esc(u.id)}" data-i="${b.dataset.i}"><b>Pagaram ao garçom ou no balcão</b><small>Entra no faturamento de hoje</small><span>›</span></button><button data-act="chkLeft" data-u="${esc(u.id)}" data-i="${b.dataset.i}"><b>Saíram sem pagar</b><small>Fica registrado no histórico como não pago</small><span>›</span></button></div><div class="acts"><button class="btn" data-act="mclose">Voltar</button></div>`;$('modal').hidden=false;return}
+    case'chkPaid':{const c=u&&u.checks[+b.dataset.i];if(!c)return;$('modal').hidden=true;const ids=c.ps.filter(id=>{const p=pOf(u,id);return p&&!p.paid}),tot=totU(u,ids),names=gName(ids.map(id=>pOf(u,id)));
+      const {error}=await sb.rpc('pv_close_guests',{p_tab:u.tab,p_guests:ids});if(error){toast('Não deu certo: '+errMsg(error),'chamando');return}await sb.from('requests').update({status:'done'}).eq('id',c.id);celebrate(tot,u.id,names);clearTimeout(rt);rt=setTimeout(loadAll,150);return}
+    case'chkLeft':{const c=u&&u.checks[+b.dataset.i];if(!c)return;$('modal').hidden=true;const ids=c.ps.filter(id=>{const p=pOf(u,id);return p&&!p.paid});await act(sb.rpc('pv_mark_left',{p_tab:u.tab,p_guests:ids}),'Registrado como saída sem pagamento');return}
     case'evtLater':closeEvt(EVQ[0]&&EVQ[0].id);return;
     case'qk':{const pu=uOf(pop);if(pu&&pu.tab)await act(sb.from('messages').insert({kiosk_id:K.id,tab_id:pu.tab,sender:'kiosk',body:b.dataset.v}));return}
     case'sel':select(u.id);setSeg('m');location.hash='painel';break;
