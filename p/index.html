@@ -72,6 +72,12 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
 .hello{padding:16px 20px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
 .hello b{font-size:17px}
 .hello small{color:var(--mute);display:block}
+.ban{margin:14px 20px 0;background:#fff;border-radius:20px;box-shadow:var(--sh);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-left:4px solid var(--sea)}
+.ban.ask{border-left-color:var(--sun);grid-template-columns:minmax(0,1fr)}
+.ban b{display:block}.ban small{color:var(--mute)}
+.ban .bb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn.sm{min-height:44px;font-size:14px;padding:0 14px;width:auto}
+.ban .bb .btn{width:100%}
 .status{margin:14px 20px 0;background:#fff;border-radius:20px;box-shadow:var(--sh);padding:14px 16px;display:grid;gap:10px}
 .ost{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
 .ost .dot{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font:800 12px 'Unbounded',system-ui,sans-serif}
@@ -198,7 +204,7 @@ function groupBtn(g,on){return `<button type="button" class="grp" data-act="pick
 const joinNames=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' e '+n[n.length-1];
 function stepShare(name){
   picked=new Set();
-  const draw=()=>{app.innerHTML=`<div class="stage stack"><div><h2>Oi, ${esc(name)}! Vai dividir a conta?</h2><p class="lead">Já tem gente pedindo neste guarda-sol. Marque com quem você vai pagar junto, ou siga com uma conta só sua.</p></div>${MENU.groups.map(g=>groupBtn(g,picked.has(g.group_no))).join('')}<button class="btn pri" id="goJoin">${picked.size?'Dividir com quem marquei':'Conta só minha'}</button><p class="lead" style="margin:0;font-size:14px">Dá para mudar isso depois, na Conta.</p></div>`;
+  const draw=()=>{app.innerHTML=`<div class="stage stack"><div><h2>Oi, ${esc(name)}! Você está com alguém daqui?</h2><p class="lead">Já tem gente com conta aberta neste guarda-sol. Se está com eles, marque e eles confirmam no celular deles. Se acabou de chegar, siga com uma conta só sua: você não vê nem paga nada de ninguém.</p></div>${MENU.groups.map(g=>groupBtn(g,picked.has(g.group_no))).join('')}<button class="btn pri" id="goJoin">${picked.size?'Pedir para dividir com eles':'Acabei de chegar · conta só minha'}</button><p class="lead" style="margin:0;font-size:14px">Dá para mudar isso depois, na Conta.</p></div>`;
     $('goJoin').onclick=()=>join(name,[...picked])};
   stepShare.draw=draw;draw();
 }
@@ -207,7 +213,7 @@ async function join(name,groups){
   const {data,error}=await sb.rpc('pv_join',{p_token:TOKEN,p_name:name,p_groups:groups});busy=false;
   if(error){toast(errText(error));return}
   ME={g:data.guest_id,s:data.secret};saveSess(ME);
-  await refresh();renderMain();loop();
+  await refresh();renderMain();loop();if(data.pending)toast('Pedido enviado. Assim que confirmarem, as contas ficam juntas.');
 }
 
 /* ---------- estado ---------- */
@@ -216,6 +222,8 @@ async function refresh(){
   if(error)return false;
   if(data.me.paid||!data.tab_open){S=data;showClosed();return'closed'}
   const prev=S;S=data;
+  if(S.pending_expired){sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[]});S.pending_expired=false;S.pending=null;toast('Ninguém confirmou a tempo. Você segue com uma conta só sua.')}
+  if(prev&&prev.pending&&!S.pending&&prev.me.group_no!==S.me.group_no)toast('Confirmado! Agora vocês dividem a conta.');
   if(prev){
     for(const o of S.orders){const p=lastOrders[o.id];if(p&&p!==o.status)toast(`Pedido #${o.number}: ${OST[o.status][0].toLowerCase()}`)}
     const prevIds=new Set(prev.orders.map(o=>o.id));for(const o of prev.orders)if(!S.orders.some(x=>x.id===o.id)&&lastOrders[o.id])toast(`Pedido #${o.number} entregue. Bom proveito!`);
@@ -253,7 +261,10 @@ function renderQty(){for(const i of allItems()){const el=$('q-'+i.id);if(!el)con
   const n=cartCount();$('cartBtn').hidden=!n;$('cartN').textContent=`Ver pedido · ${n} ${n>1?'itens':'item'}`;$('cartT').textContent=brl(cartTotal())}
 function renderStatus(){
   const el=$('stat');if(!el)return;
-  el.innerHTML=S.orders.length?`<div class="status">${S.orders.map(o=>{const [t,c,k]=OST[o.status];return `<div class="ost"><span class="dot" style="background:${c}">#${o.number}</span><div><b>${t}${o.by!==S.me.name?` · pedido de ${esc(o.by)}`:''}</b><small>${(o.items||[]).map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small><div class="bar3">${[1,2,3].map(x=>`<i class="${x<=k?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`:'';
+  let ban='';
+  if(S.pending)ban+=`<div class="ban"><div><b>Esperando ${esc((n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' ou '+n[n.length-1])(S.pending.names||[]))} confirmar</b><small>Enquanto isso, seus pedidos ficam na sua conta.</small></div><button class="btn sm" data-act="cancelPend">Cancelar</button></div>`;
+  for(const r of S.join_requests||[])ban+=`<div class="ban ask"><div><b>${esc(r.name)} quer dividir a conta com vocês</b><small>Só aceite se vocês estão juntos.</small></div><div class="bb"><button class="btn sm pri" data-act="joinOk" data-id="${r.id}">Aceitar</button><button class="btn sm" data-act="joinNo" data-id="${r.id}">Não conheço</button></div></div>`;
+  el.innerHTML=ban+(S.orders.length?`<div class="status">${S.orders.map(o=>{const [t,c,k]=OST[o.status];return `<div class="ost"><span class="dot" style="background:${c}">#${o.number}</span><div><b>${t}${o.by!==S.me.name?` · pedido de ${esc(o.by)}`:''}</b><small>${(o.items||[]).map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small><div class="bar3">${[1,2,3].map(x=>`<i class="${x<=k?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`:'');
 }
 function renderDock(){
   $('aCall').classList.toggle('on',S.waiter_open);$('callL').textContent=S.waiter_open?'Já vem!':'Garçom';
@@ -282,8 +293,8 @@ function renderSheet(){
   }else if(sheet==='regroup'){
     T.textContent='Dividir com quem?';
     const my=S.me.group_no,gs={};S.people.filter(p=>p.id!==S.me.id).forEach(p=>(gs[p.group_no]=gs[p.group_no]||[]).push(p.name));
-    B.innerHTML=`<p class="lead">Marque quem vai pagar junto com você.</p><div class="stack">${Object.entries(gs).map(([g,n])=>groupBtn({group_no:+g,names:n},picked.has(+g))).join('')}</div>`;
-    F.innerHTML=`<button class="btn pri" data-act="saveGroup">${picked.size?'Dividir com quem marquei':'Ficar com conta só minha'}</button>`;
+    B.innerHTML=`<p class="lead">Marque com quem você quer dividir. Alguém do grupo confirma no celular dele.</p><div class="stack">${Object.entries(gs).map(([g,n])=>groupBtn({group_no:+g,names:n},picked.has(+g))).join('')}</div>`;
+    F.innerHTML=`<button class="btn pri" data-act="saveGroup">${picked.size?'Pedir para dividir':'Ficar com conta só minha'}</button>`;
   }else if(sheet==='msgs'){
     T.textContent='Fale com o quiosque';
     seenMsgs=S.messages.filter(m=>m.sender==='kiosk').length;try{localStorage.setItem(SKEY+':seen',seenMsgs)}catch(e){}renderDock();
@@ -296,7 +307,7 @@ function renderSheet(){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   switch(a){
-    case'pick':{const g=+b.dataset.g;picked.has(g)?picked.delete(g):picked.add(g);if(sheet==='regroup')renderSheet();else stepShare.draw();return}
+    case'pick':{const g=+b.dataset.g;if(picked.has(g))picked.delete(g);else{picked.clear();picked.add(g)}if(sheet==='regroup')renderSheet();else stepShare.draw();return}
     case'inc':cart[id]=(cart[id]||0)+1;renderQty();return;
     case'dec':cart[id]=Math.max(0,(cart[id]||0)-1);if(!cart[id])delete cart[id];renderQty();return;
     case'cat':{document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));$('c-'+id).scrollIntoView({behavior:'smooth'});return}
@@ -311,7 +322,9 @@ document.addEventListener('click',async e=>{
     case'call':{if(S.waiter_open){toast('O garçom já está a caminho.');return}const {error}=await sb.rpc('pv_call',{p_guest:ME.g,p_secret:ME.s});if(error){toast(errText(error));return}toast('Garçom chamado! Já vem.');await refresh();renderDock();return}
     case'bill':{b.disabled=true;const {error}=await sb.rpc('pv_bill',{p_guest:ME.g,p_secret:ME.s,p_all:b.dataset.all==='1'});if(error){b.disabled=false;toast(errText(error));return}toast('Conta pedida! O quiosque já foi avisado.');await refresh();renderDock();renderSheet();return}
     case'regroup':{picked=new Set(S.people.filter(p=>p.group_no===S.me.group_no&&p.id!==S.me.id).map(p=>p.group_no));sheet='regroup';renderSheet();return}
-    case'saveGroup':{const {error}=await sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[...picked]});if(error){toast(errText(error));return}toast('Pronto, conta atualizada.');await refresh();sheet='conta';renderSheet();renderStatus();return}
+    case'cancelPend':{await sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[]});await refresh();renderStatus();return}
+    case'joinOk':case'joinNo':{const ok=a==='joinOk';const {error}=await sb.rpc('pv_answer_join',{p_guest:ME.g,p_secret:ME.s,p_other:id,p_ok:ok});if(error){toast(/expirado/.test(error.message)?'Esse pedido expirou.':errText(error))}else toast(ok?'Pronto, agora vocês dividem a conta.':'Recusado. A conta de vocês continua igual.');await refresh();renderStatus();if(sheet)renderSheet();return}
+    case'saveGroup':{const {data,error}=await sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[...picked]});if(error){toast(errText(error));return}toast(data&&data.pending?'Pedido enviado. Eles confirmam no celular deles.':'Pronto, conta atualizada.');await refresh();sheet='conta';renderSheet();renderStatus();return}
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet()});
