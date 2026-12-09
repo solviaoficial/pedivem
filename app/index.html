@@ -720,6 +720,9 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 }
 </style>
 <style id="contas">
+.rej{color:#b4321c!important;border:1px solid rgba(180,50,28,.25)!important;background:transparent!important}.rej.sure{background:#b4321c!important;color:#fff!important;border-color:#b4321c!important}
+.ko .rej{width:100%;margin-top:8px}
+
 .netbar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:70;background:#e23b3e;color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:99px;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);max-width:calc(100% - 24px);text-align:center}
 .netbar[hidden]{display:none}
 .bar{padding-top:env(safe-area-inset-top)}
@@ -1135,6 +1138,7 @@ function renderHead(){
   set('bCam',tilt,tilt?'Vista aérea':'Inclinar');set('bEdit',edit,edit?'Concluir':'Editar');set('bSom',!som,som?'Som':'Mudo');
   $('hint').textContent=edit?'Arraste cada guarda-sol para outra casa. Verde aceita, vermelho já está ocupado.':'Toque num guarda-sol para ver o que ele está esperando.';
 }
+const REJ={};const rejBtn=(id,l)=>{const on=REJ[id]>Date.now();return `<button class="btn sm ghost rej${on?' sure':''}" data-act="orej" data-id="${id}" data-l="${l}">${on?'Toque de novo para recusar':l}</button>`};
 function qc(type,u,title,t,body,acts){const mins=(Date.now()-new Date(t))/60000,time=`<span class="wt2${mins>=10?' late':''}">${ago(t)}</span>`;return `<div class="qc k-${type}"><button class="av${u.id.length>3?' long':''}" data-act="sel" data-u="${u.id}" aria-label="Abrir guarda-sol ${u.id}">${u.id}</button><div class="qm"><div class="qt"><b>${title}</b><small>${time}</small></div>${body}${acts?`<div class="qa">${acts}</div>`:''}</div></div>`}
 const itemsUl=its=>`<ul class="its">${its.map(i=>`<li><span>${i.qty}× ${esc(i.name)}</span><span>${brl(i.qty*i.unit_price)}</span></li>`).join('')}</ul>`;
 function renderQueue(){
@@ -1145,7 +1149,7 @@ function renderQueue(){
     if(u.call)att.push([u.callT,qc('call',u,`${esc(nm(u,u.callP))} chamou o garçom`,u.callT,'',`<button class="btn sm pri" data-act="att" data-u="${u.id}">Garçom a caminho</button>`)]);
     u.bills.forEach((b,i)=>{bills.push([b.t,billCard(u,b,i)])});
   });
-  O.slice().sort((a,b)=>new Date(a.t)-new Date(b.t)).forEach(o=>{const u=uOf(o.u);if(u)by[o.st].push(qc(['new','prep','way'][o.st],u,`Pedido #${o.n} · ${esc(nm(u,o.p))}`,o.t,itemsUl(o.items),`<button class="btn sm${o.st===0?' pri':''}" data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}">${NXT[o.st][1]==='Aceitar'?'Aceitar pedido':NXT[o.st][1]==='Saiu'?'Saiu para entrega':'Marcar entregue'}</button>`))});
+  O.slice().sort((a,b)=>new Date(a.t)-new Date(b.t)).forEach(o=>{const u=uOf(o.u);if(u)by[o.st].push(qc(['new','prep','way'][o.st],u,`Pedido #${o.n} · ${esc(nm(u,o.p))}`,o.t,itemsUl(o.items),`<button class="btn sm${o.st===0?' pri':''}" data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}">${NXT[o.st][1]==='Aceitar'?'Aceitar pedido':NXT[o.st][1]==='Saiu'?'Saiu para entrega':'Marcar entregue'}</button>${o.st===0?rejBtn(o.id,'Recusar'):''}`))});
   att.sort((a,b)=>new Date(a[0])-new Date(b[0]));bills.sort((a,b)=>new Date(a[0])-new Date(b[0]));
   const G=[['Pediram a conta',bills.map(x=>x[1]),'bill'],['Precisa de atenção',att.map(x=>x[1]),'call'],['Pedidos novos',by[0],'new'],['Na cozinha',by[1],'prep'],['A caminho',by[2],'way']],total=G.reduce((s,g)=>s+g[1].length,0);
   let h=`<div class="fh"><h2>Fila</h2><span class="cnt">${total} ${total===1?'item':'itens'}</span></div>`;
@@ -1354,7 +1358,7 @@ function setSeg(v){const w=$('pwrap');w.classList.toggle('vm',v==='m');w.classLi
 function renderKds(){
   const col=(st,title)=>{const os=O.filter(o=>o.st===st).sort((a,b)=>new Date(a.t)-new Date(b.t));
     return `<section class="kcol"><h3>${title}<span>${os.length}</span></h3><div class="kl">${os.map(o=>{const u=uOf(o.u),mins=(Date.now()-new Date(o.t))/60000,late=mins>15;
-      return `<article class="ko${st?' prep':''}${late?' late':''}"><div class="koh"><b>#${o.n}</b><span>${ago(o.t)}</span></div><div class="kwho">Guarda-sol ${esc(o.u||'?')} · ${esc(u?nm(u,o.p):'Cliente')}</div><ul class="kit">${o.items.map(i=>`<li><em>${i.qty}×</em>${esc(i.name)}</li>`).join('')}</ul><button class="btn ${st?'dark':'pri'}" data-act="kgo" data-id="${o.id}" data-v="${st?'on_way':'preparing'}">${st?'Pronto · saiu para entrega':'Começar a preparar'}</button></article>`}).join('')||'<p class="empty">Nada aqui agora.</p>'}</div></section>`};
+      return `<article class="ko${st?' prep':''}${late?' late':''}"><div class="koh"><b>#${o.n}</b><span>${ago(o.t)}</span></div><div class="kwho">Guarda-sol ${esc(o.u||'?')} · ${esc(u?nm(u,o.p):'Cliente')}</div><ul class="kit">${o.items.map(i=>`<li><em>${i.qty}×</em>${esc(i.name)}</li>`).join('')}</ul><button class="btn ${st?'dark':'pri'}" data-act="kgo" data-id="${o.id}" data-v="${st?'on_way':'preparing'}">${st?'Pronto · saiu para entrega':'Começar a preparar'}</button>${st?'':rejBtn(o.id,'Recusar pedido')}</article>`}).join('')||'<p class="empty">Nada aqui agora.</p>'}</div></section>`};
   const h=col(0,'Novos')+col(1,'Preparando');const el=$('kds');if(el._h!==h){el.innerHTML=h;el._h=h}
 }
 setInterval(()=>{if(view==='cozinha'){$('kds')._h='';renderKds()}},30000);
@@ -1704,6 +1708,8 @@ document.addEventListener('click',async e=>{
     case'toLogin':showAuth('fLogin');return;
     case'go':location.hash=b.dataset.v;return;
     case'logout':await sb.auth.signOut();return;
+    case'orej':{if(!(REJ[id]>Date.now())){REJ[id]=Date.now()+4000;document.querySelectorAll(`[data-act=orej][data-id="${id}"]`).forEach(x=>{x.classList.add('sure');x.textContent='Toque de novo para recusar'});setTimeout(()=>{delete REJ[id];document.querySelectorAll(`[data-act=orej][data-id="${id}"]`).forEach(x=>{x.classList.remove('sure');x.textContent=x.dataset.l})},4000);return}
+      delete REJ[id];      await act(sb.from('orders').update({status:'canceled',updated_at:new Date().toISOString()}).eq('id',id).eq('status','new'));toast('Pedido recusado. O cliente foi avisado no celular.');return}
     case'ost':await act(sb.from('orders').update({status:b.dataset.v,updated_at:new Date().toISOString()}).eq('id',id));return;
     case'att':if(u)await act(sb.from('requests').update({status:'done'}).eq('id',u.callId),'Garçom a caminho');return;
     case'takeb':{const x=u&&u.bills[+b.dataset.i];if(!x)return;x.taken=new Date().toISOString();closeEvt(x.id);await act(sb.from('requests').update({taken_at:x.taken}).eq('id',x.id),'Maquininha a caminho');return}
