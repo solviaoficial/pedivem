@@ -2,7 +2,20 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06262e">
+<meta name="description" content="Painel do quiosque no Pedivem: pedidos, fila, cozinha e contas em tempo real.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pedivem">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://kxffsjrgtgqhcscjfkmq.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <title>Pedivem Painel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -588,6 +601,9 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
         <button class="btn pri">Salvar</button>
       </form>
       <div class="card frm">
+        <b>Avisos neste aparelho</b><span class="small" id="ntTxt">Receba aviso de pedido novo e de conta pedida mesmo com o painel minimizado.</span>
+        <button class="btn" type="button" data-act="notif" id="ntBtn">Ativar avisos</button>
+        <b>Instalar como app</b><span class="small">No celular: abra o menu do navegador e toque em “Adicionar à tela inicial”. O Pedivem abre em tela cheia, como um aplicativo.</span>
         <b>Sua conta</b><span class="small" id="uEmail"></span>
         <button class="btn" data-act="logout">Sair</button>
       </div>
@@ -704,6 +720,9 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 }
 </style>
 <style id="contas">
+.netbar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:70;background:#e23b3e;color:#fff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:99px;box-shadow:0 10px 24px -10px rgba(0,0,0,.5);max-width:calc(100% - 24px);text-align:center}
+.netbar[hidden]{display:none}
+.bar{padding-top:env(safe-area-inset-top)}
 .k-bill{--c:#2563eb}
 .bc .btot{font:700 22px/1.1 'Unbounded',system-ui,sans-serif;letter-spacing:-.02em;margin:4px 0 6px;font-variant-numeric:tabular-nums}
 .stg{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-top:6px}
@@ -767,7 +786,6 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
 const SB_URL='https://kxffsjrgtgqhcscjfkmq.supabase.co',SB_KEY='sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV';
@@ -781,7 +799,7 @@ const ago=t=>{const d=Math.round((Date.now()-new Date(t))/60000);return d<1?'ago
 const slugify=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30).padEnd(3,'0')||'quiosque';
 const parsePrice=v=>{const n=parseFloat(String(v).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?Math.round(n*100)/100:NaN};
 
-let session=null,K=null,view='painel';
+let session=null,K=null,view='painel';const THREE_URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 let COLS=7,ROWS=3,GEN=0,ROLE='owner',STAFF=[];const MAXC=10,MAXR=5;const LET='ABCDEFGHIJ',SX=3.7,SZ=3.4,Z0=-5.3;
 let KNAME='Quiosque';
 const SL={livre:'Livre',ocupado:'Ocupado',pedido:'Pedido novo',chamando:'Chamando garçom',conta:'Pediu a conta'};
@@ -835,7 +853,7 @@ async function boot(){
   else if(ks&&ks.length){K=ks[0];const {data:me}=await sb.from('kiosk_staff').select('role').eq('kiosk_id',K.id).eq('user_id',s.user.id).maybeSingle();ROLE=me?.role||'garcom'}
   else{showAuth('fOnb');return}
   KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('uEmail').textContent=s.user.email;
-  applyRole();renderTrial();await loadAll();route();subscribe();if(!R&&ROLE!=='cozinha')init3d();
+  applyRole();renderTrial();await loadAll();route();subscribe();if(!R&&ROLE!=='cozinha'){await loadScript(THREE_URL).catch(()=>{});init3d();renderAll()}
 }
 const ALLOWED={owner:null,garcom:['painel','cozinha','historico','ajustes'],cozinha:['cozinha','ajustes']};
 const canSee=v=>!ALLOWED[ROLE]||ALLOWED[ROLE].includes(v);
@@ -917,7 +935,7 @@ function fitGrid(ums){
 }
 /* ---------- cena 3D ---------- */
 /* ---------- cena 3D ---------- */
-const T=window.THREE;let R=null;const E={};
+let T=window.THREE;let R=null;const E={};
 let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function ctex(w,h,fn,rep){const cv=document.createElement('canvas');cv.width=w;cv.height=h;fn(cv.getContext('2d'),w,h);const t=new T.CanvasTexture(cv);t.encoding=T.sRGBEncoding;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
@@ -947,6 +965,7 @@ void main(){
 }`;
 
 function init3d(){
+  T=window.THREE;
   const ld=map.querySelector('.load');
   if(!T){if(ld)ld.textContent='Não foi possível carregar o 3D. Confira a internet e recarregue.';return}
   let renderer;
@@ -1252,7 +1271,7 @@ function renderPlan(){
   const st=K.plan_status==='active'?'Assinatura ativa':K.plan_status==='trial'?(d>0?`Teste grátis: ${d} ${d>1?'dias restantes':'dia restante'}`:'Teste encerrado'):'Pagamento pendente';
   $('planBox').innerHTML=`<span class="stat">${st}</span><h3 style="margin-top:14px">Pedivem Completo</h3><div class="amt"><b>R$ 95</b><span>/mês no Pix</span></div><p style="margin:0;opacity:.8">ou R$ 110/mês no cartão de crédito</p><ul><li>Guarda-sóis e pedidos ilimitados</li><li>Painel ao vivo com fila e avisos</li><li>Conta dividida por pessoa e por grupo</li><li>QR Codes prontos para imprimir</li></ul>${K.plan_status==='active'?`<p style="margin:14px 0 0;opacity:.85">Pagando no ${K.billing_method==='card'?'cartão':'Pix'}${K.paid_until?` · pago até ${new Date(K.paid_until).toLocaleDateString('pt-BR')}`:''}.</p>`:''}${K.asaas_subscription_id?`<button class="btn pri" style="width:100%;margin-top:14px" data-act="invoice">Abrir cobrança em aberto</button><button class="btn" style="width:100%;margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" data-act="subscribe">Trocar forma de pagamento</button>`:`<button class="btn pri" style="width:100%" data-act="subscribe">Assinar agora</button>`}`;
 }
-function renderCfg(){$('cName').value=K.name;$('cCity').value=K.city||'';$('cWa').value=K.whatsapp||''}
+function renderCfg(){renderNotif();$('cName').value=K.name;$('cCity').value=K.city||'';$('cWa').value=K.whatsapp||''}
 $('fCfg').addEventListener('submit',async e=>{e.preventDefault();const rec={name:$('cName').value.trim(),city:$('cCity').value.trim(),whatsapp:$('cWa').value.trim()};
   const {error}=await sb.from('kiosks').update(rec).eq('id',K.id);if(error){$('cErr').textContent=errMsg(error);$('cErr').hidden=false;return}Object.assign(K,rec);KNAME=K.name;renderTrial();$('cErr').hidden=true;toast('Ajustes salvos','livre')});
 
@@ -1642,6 +1661,25 @@ function impAct(a,b){
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('imp').hidden&&!IMP.busy)closeImp()},true);
 
+
+/* ---------- web: app instalável, avisos, reconexão, som e tela acesa ---------- */
+function renderNotif(){const b=$('ntBtn');if(!b)return;const p=('Notification' in window)?Notification.permission:'unsupported';b.hidden=p==='granted'||p==='unsupported';$('ntTxt').textContent=p==='granted'?'Avisos ativados neste aparelho.':p==='denied'?'Os avisos foram bloqueados. Libere nas configurações do navegador.':p==='unsupported'?'Este navegador não mostra avisos.':'Receba aviso de pedido novo e de conta pedida mesmo com o painel minimizado.'}
+async function notify(title,body){
+  try{if(!('Notification' in window)||Notification.permission!=='granted')return;const opt={body,icon:'../assets/icon-192.png',badge:'../assets/icon-192.png',tag:'pv-'+title,renotify:true,vibrate:[120,60,120]};
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg)reg.showNotification(title,opt);else new Notification(title,opt)}catch(e){}
+}
+const _ding=ding;ding=function(msg,f,k){_ding(msg,f,k);if(document.hidden)notify('Pedivem',msg)};
+const _billEvent=billEvent;billEvent=async function(id){await _billEvent(id);const e=EVQ.find(x=>x.id===id);if(e&&document.hidden)notify(`Conta pedida · ${e.code}`,`${e.names} · ${brl(e.total)} · levar a maquininha`)};
+document.addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}},{once:true,capture:true});
+let lastSync=Date.now();
+async function resync(){if(!K)return;lastSync=Date.now();await loadAll();try{if(!chan||chan.state!=='joined')subscribe()}catch(e){subscribe()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>5000)resync();keepAwake()}});
+const netBar=document.createElement('div');netBar.className='netbar';netBar.setAttribute('role','status');netBar.textContent='Sem internet. Os avisos voltam assim que a conexão voltar.';netBar.hidden=navigator.onLine;document.body.appendChild(netBar);
+addEventListener('offline',()=>netBar.hidden=false);addEventListener('online',()=>{netBar.hidden=true;resync()});
+let wake=null;async function keepAwake(){try{if(view==='cozinha'&&'wakeLock' in navigator&&!document.hidden){if(!wake)wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null,{once:true})}else if(wake&&view!=='cozinha'){await wake.release();wake=null}}catch(e){}}
+addEventListener('hashchange',()=>setTimeout(keepAwake,50));
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&/\/app\/?(index\.html)?$/.test(location.pathname))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
 /* ---------- rotas ---------- */
 const PAGES={painel:'pPainel',cozinha:'pCozinha',historico:'pHistorico',relatorios:'pRelatorios',cardapio:'pCardapio',guardasois:'pGuardasois',equipe:'pEquipe',assinatura:'pAssinatura',ajustes:'pAjustes'};
 function route(){const v=(location.hash||'').slice(1);const home=ROLE==='cozinha'?'cozinha':'painel';view=PAGES[v]&&canSee(v)?v:home;
@@ -1695,6 +1733,7 @@ document.addEventListener('click',async e=>{
     case'subscribe':openSubscribe();return;
     case'invoice':{b.disabled=true;const {data,error}=await callAsaas({action:'status'});b.disabled=false;if(error||!data.invoice){toast(error||'Nenhuma cobrança em aberto agora.','livre');return}window.open(data.invoice.url,'_blank','noopener');return}
     case'seg':setSeg(b.dataset.v);return;
+    case'notif':{if(!('Notification' in window)){toast('Este navegador não aceita avisos.','chamando');return}const p=await Notification.requestPermission();renderNotif();if(p==='granted')notify('Avisos ativados','Você vai ser avisado de pedidos e contas.');return}
     case'more':{const L=[['relatorios','Relatórios','Faturamento e mais vendidos'],['guardasois','Guarda-sóis e QR','Nomes, posições e plaquinhas'],['equipe','Equipe','Garçons e cozinha'],['assinatura','Assinatura','Plano e pagamento'],['ajustes','Ajustes','Dados do quiosque e conta']].filter(x=>canSee(x[0]));
       $('mbox').innerHTML=`<h2>Mais</h2><div class="mlist">${L.map(([v,t,d])=>`<button data-act="goM" data-v="${v}"><b>${t}</b><small>${d}</small><span aria-hidden="true">›</span></button>`).join('')}</div>`;$('modal').hidden=false;return}
     case'goM':$('modal').hidden=true;location.hash=b.dataset.v;return;
