@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedivem</title>
+<meta name="description" content="Pedivem: o cliente pede pelo celular direto do guarda-sol. Sem app, sem chamar garçom, com conta dividida e avisos no WhatsApp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a confident Brazilian SaaS launch, sunny and premium
+   IDEA the order ticket travelling from the guarda-sol to the kiosk, "pediu, veio"
+   PICTURE a phone ordering on the sand while order cards fly to the kiosk panel; later an aerial beach of striped umbrellas
+   COLOUR deep ocean ground, sun orange accent, warm sand sections, sea turquoise support
+   TYPE Unbounded for display + Manrope for text
+   LAYOUT hero split poster, pinned 4-step phone story, live panel band, features, segments, price, FAQ, final call */
+:root{color-scheme:light;--ocean:#06262e;--deep:#0b4a56;--sea:#17b3b6;--sun:#ff6b35;--sun2:#ffb23f;--sand:#fff5e6;--sand2:#f6e3c4;--ink:#0b2228;--mute:#55686b;--card:#fff;--line:#eddcbf}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.6 'Manrope',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Unbounded',system-ui,sans-serif;letter-spacing:-.02em;margin:0}
+a{color:inherit}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,18px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:0 26px;border-radius:16px;border:0;font:800 16px 'Manrope',system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.btn:hover{transform:translateY(-2px)}
+.btn.sun{background:var(--sun);color:#fff;box-shadow:0 14px 30px -12px rgba(255,107,53,.7)}
+.btn.glass{background:rgba(255,255,255,.1);color:#fff;border:1.5px solid rgba(255,255,255,.28)}
+.btn.dark{background:var(--ink);color:#fff}
+.rv{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.rv.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+.enter{color:inherit;font-weight:800;text-decoration:none;margin-right:14px;white-space:nowrap}</style>
+</head>
+<body>
+
+<style>
+.nav{position:fixed;top:0;left:0;right:0;z-index:50;transition:background .3s,box-shadow .3s}
+.nav.solid{background:rgba(6,38,46,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 30px -20px rgba(0,0,0,.6)}
+.navi{display:flex;align-items:center;gap:28px;height:72px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:800 22px 'Unbounded',system-ui,sans-serif;letter-spacing:-.03em}
+.mark{width:36px;height:36px;border-radius:11px;background:var(--sun);display:grid;place-items:center}
+.links{display:flex;gap:26px;margin-left:auto}
+.links a{color:rgba(255,255,255,.85);text-decoration:none;font-weight:700;font-size:15px}
+.links a:hover{color:#fff}
+.nav .btn{min-height:44px;padding:0 18px;font-size:15px}
+@media(max-width:860px){.links{display:none}.nav .btn{margin-left:auto}}
+</style>
+<header class="nav" id="nav">
+  <div class="wrap navi">
+    <a class="logo" href="#top" aria-label="Pedivem, início"><span class="mark"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11a10 8 0 0 1 20 0z" fill="#fff"/><path d="M8 11a4 8 0 0 1 8 0z" fill="#ffd9c7"/><path d="M12 3v18" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>pedivem</a>
+    <nav class="links" aria-label="Seções"><a href="#como">Como funciona</a><a href="#painel">Painel</a><a href="#recursos">Recursos</a><a href="#preco">Preço</a><a href="#faq">Dúvidas</a></nav>
+    <a class="enter" href="app/">Entrar</a><a class="btn sun" href="#comecar">Testar grátis</a>
+  </div>
+</header>
+
+<style>
+.hero{position:relative;background:radial-gradient(1200px 600px at 85% 10%,rgba(255,178,63,.35),transparent 60%),radial-gradient(900px 600px at 10% 100%,rgba(23,179,182,.35),transparent 60%),var(--ocean);color:#fff;padding:130px 0 0;overflow:hidden}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:99px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);font-weight:700;font-size:14px}
+.tag i{width:8px;height:8px;border-radius:50%;background:var(--sun2);box-shadow:0 0 0 4px rgba(255,178,63,.25)}
+.hero h1{font-size:clamp(46px,7.4vw,96px);line-height:.98;margin:22px 0 22px}
+.hero h1 span{color:var(--sun)}
+.lead{font-size:clamp(18px,1.6vw,21px);color:rgba(255,255,255,.86);max-width:560px;margin:0 0 32px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.trust{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:28px;color:rgba(255,255,255,.75);font-size:15px;font-weight:600}
+.trust span::before{content:'✓';color:var(--sun2);margin-right:7px;font-weight:800}
+.stage{position:relative;height:640px}
+.phone{position:absolute;left:50%;top:10px;width:300px;height:610px;margin-left:-150px;border-radius:46px;background:#0b1012;padding:10px;box-shadow:0 50px 90px -30px rgba(0,0,0,.7),inset 0 0 0 2px #22292c;transform:rotate(-4deg)}
+.scr{position:relative;height:100%;border-radius:37px;overflow:hidden;background:#fffdf8;color:var(--ink)}
+.fly{position:absolute;display:flex;gap:10px;align-items:center;background:#fff;color:var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 24px 40px -18px rgba(0,0,0,.55);font-size:14px;line-height:1.3;will-change:transform}
+.fly b{display:block;font-size:14px}
+.fly small{color:var(--mute)}
+.fly .d{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;font:800 13px 'Manrope',system-ui,sans-serif;flex:none}
+.f1{left:-4%;top:90px}.f2{right:-2%;top:250px}.f3{left:2%;bottom:120px}
+.wavebot{display:block;width:100%;height:90px;margin-top:-20px}
+@media(max-width:960px){.hgrid{grid-template-columns:minmax(0,1fr)}.stage{height:600px}.f1{left:0}.f2{right:0}}
+@media(max-width:520px){.stage{height:560px}.phone{transform:scale(.88) rotate(-4deg);transform-origin:top center}.fly{font-size:13px;padding:10px 12px}.f1{top:40px}.f2{top:230px}.f3{bottom:150px}}
+/* mini app inside phones */
+.ma{position:absolute;inset:0;display:flex;flex-direction:column;font-size:13px}
+.mtop{display:flex;align-items:center;gap:8px;padding:34px 14px 10px;border-bottom:1px solid var(--line)}
+.mtop .mk{width:28px;height:28px;border-radius:9px;background:linear-gradient(120deg,#0b4a56,#17b3b6)}
+.mtop b{font:800 14px 'Unbounded',system-ui,sans-serif}
+.mtop small{margin-left:auto;font-weight:800;font-size:11px;color:var(--deep);background:#dff3f3;padding:4px 8px;border-radius:99px}
+.mb{flex:1;padding:12px 14px;display:grid;gap:10px;align-content:start}
+.mh{background:linear-gradient(125deg,#0b4a56,#17b3b6);color:#fff;border-radius:18px;padding:12px;display:flex;justify-content:space-between;align-items:flex-end}
+.mh small{display:block;opacity:.85;font-size:11px}
+.mh b{font:800 17px 'Unbounded',system-ui,sans-serif}
+.mh .v{font:800 19px 'Unbounded',system-ui,sans-serif}
+.mi{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.mi .t{width:42px;height:42px;border-radius:13px;background:var(--c)}
+.mi b{display:block;font-size:13px}
+.mi small{color:var(--mute);font-size:11px}
+.mi .p{width:30px;height:30px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-weight:800}
+.mbar{padding:10px 14px 18px;border-top:1px solid var(--line)}
+.mbtn{display:flex;justify-content:space-between;align-items:center;background:var(--sun);color:#fff;border-radius:14px;padding:12px 14px;font-weight:800}
+</style>
+<section class="hero" id="top">
+  <div class="wrap hgrid">
+    <div>
+      <span class="tag rv"><i></i>Feito para quiosques de praia</span>
+      <h1 class="rv">Pediu,<br><span>veio.</span></h1>
+      <p class="lead rv">Seu cliente escaneia o QR Code do guarda-sol e pede pelo celular. Sem baixar app, sem acenar para o garçom. O pedido cai na hora no seu painel.</p>
+      <div class="ctas rv"><a class="btn sun" href="#comecar">Testar 7 dias grátis</a><a class="btn glass" href="#como">Ver como funciona</a></div>
+      <div class="trust rv"><span>Sem app para baixar</span><span>Conta dividida</span><span>Avisos no WhatsApp</span></div>
+    </div>
+    <div class="stage" aria-hidden="true">
+      <div class="phone" id="hphone"><div class="scr"><div class="ma">
+        <div class="mtop"><span class="mk"></span><b>Maré Alta</b><small>Guarda-sol A3</small></div>
+        <div class="mb">
+          <div class="mh"><div><small>Olá, Diego</small><b>Guarda-sol A3</b></div><div style="text-align:right"><small>Conta de vocês</small><span class="v">R$ 92</span></div></div>
+          <div class="mi" style="--c:#17b3b6"><span class="t"></span><div><b>Cerveja lata</b><small>R$ 9,00</small></div><span class="p">2</span></div>
+          <div class="mi" style="--c:#17b3b6"><span class="t"></span><div><b>Água de coco</b><small>R$ 10,00</small></div><span class="p">+</span></div>
+          <div class="mi" style="--c:#ff9a4a"><span class="t"></span><div><b>Isca de peixe</b><small>R$ 68,00</small></div><span class="p">1</span></div>
+          <div class="mi" style="--c:#ff9a4a"><span class="t"></span><div><b>Batata frita</b><small>R$ 38,00</small></div><span class="p">+</span></div>
+          <div class="mi" style="--c:#c2457a"><span class="t"></span><div><b>Açaí 300 ml</b><small>R$ 22,00</small></div><span class="p">+</span></div>
+        </div>
+        <div class="mbar"><div class="mbtn"><span>Enviar pedido (3)</span><span>R$ 86,00</span></div></div>
+      </div></div></div>
+      <div class="fly f1" data-par="-.18"><span class="d" style="background:var(--sun)">A3</span><div><b>Novo pedido #148</b><small>2× Cerveja · 1× Isca de peixe</small></div></div>
+      <div class="fly f2" data-par=".12"><span class="d" style="background:#1f9d5c"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="#fff" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/></svg></span><div><b>WhatsApp · agora</b><small>Seu pedido saiu! Chega em instantes.</small></div></div>
+      <div class="fly f3" data-par="-.08"><span class="d" style="background:#2f6bf0">B6</span><div><b>Conta dividida</b><small>Ana e Bruno · R$ 92,00</small></div></div>
+    </div>
+  </div>
+  <svg class="wavebot" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C180 80 360 80 540 52S900 0 1080 18s300 50 360 44V90H0z" fill="#fff5e6"/></svg>
+</section>
+
+<style>
+.prob{padding:70px 0 40px;text-align:center}
+.prob h2{font-size:clamp(28px,4vw,46px);line-height:1.08;max-width:900px;margin:0 auto 18px}
+.prob h2 em{font-style:normal;color:var(--sun)}
+.prob p{color:var(--mute);max-width:660px;margin:0 auto}
+.pains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:44px;text-align:left}
+.pain{background:var(--card);border-radius:24px;padding:24px;box-shadow:0 20px 40px -30px rgba(6,38,46,.35)}
+.pain b{display:block;font:700 18px/1.25 'Unbounded',system-ui,sans-serif;margin:14px 0 6px}
+.pain p{margin:0;font-size:15.5px}
+.pi{width:46px;height:46px;border-radius:14px;background:#ffe7dc;color:var(--sun);display:grid;place-items:center}
+@media(max-width:860px){.pains{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="prob">
+  <div class="wrap">
+    <h2 class="rv">Na praia, o garçom está sempre <em>longe</em>. E cada aceno que ele não vê é uma venda que não acontece.</h2>
+    <p class="rv">Domingo cheio, sol forte, cliente com sede. Quem depende de chamar o garçom pede menos, espera mais e vai embora com a impressão errada.</p>
+    <div class="pains">
+      <div class="pain rv"><span class="pi"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm1 5h-2v6l5 3 1-1.7-4-2.3z"/></svg></span><b>Pedido que não sai</b><p>O cliente desiste da segunda cerveja porque não achou ninguém para pedir.</p></div>
+      <div class="pain rv"><span class="pi"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg></span><b>Comanda de papel</b><p>Item esquecido, conta errada e discussão na hora de dividir entre os amigos.</p></div>
+      <div class="pain rv"><span class="pi"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg></span><b>Equipe correndo</b><p>O garçom gasta a perna indo anotar, em vez de levar o que já foi pedido.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.how{position:relative;padding:40px 0 60px}
+.how h2{font-size:clamp(30px,4.4vw,54px);line-height:1.05;text-align:center;margin-bottom:12px}
+.how .sub{text-align:center;color:var(--mute);margin:0 auto 30px;max-width:560px}
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
+.steps{display:grid}
+.st{min-height:78vh;display:flex;flex-direction:column;justify-content:center;opacity:.28;transition:opacity .5s}
+.st.on{opacity:1}
+.st .n{font:800 15px 'Unbounded',system-ui,sans-serif;color:var(--sun);margin-bottom:12px}
+.st h3{font-size:clamp(26px,3vw,38px);line-height:1.1;margin-bottom:14px}
+.st p{color:var(--mute);margin:0;max-width:460px;font-size:18px}
+.sticky{position:sticky;top:12vh;height:76vh;display:grid;place-items:center}
+.sp{position:relative;width:300px;height:610px;border-radius:46px;background:#0b1012;padding:10px;box-shadow:0 50px 90px -40px rgba(6,38,46,.7)}
+.sp .scr{background:#fffdf8}
+.view{position:absolute;inset:0;opacity:0;transform:translateY(24px) scale(.98);transition:opacity .55s,transform .55s}
+.view.on{opacity:1;transform:none}
+.prog{position:absolute;right:-28px;top:50%;transform:translateY(-50%);display:grid;gap:10px}
+.prog i{width:6px;height:28px;border-radius:3px;background:var(--line);transition:background .4s}
+.prog i.on{background:var(--sun)}
+.qrv{display:grid;place-items:center;align-content:center;gap:16px;height:100%;padding:24px;text-align:center;background:linear-gradient(170deg,#06262e,#0b4a56);color:#fff}
+.qrbox{width:170px;height:170px;border-radius:24px;background:#fff;padding:16px;position:relative;box-shadow:0 0 0 8px rgba(255,255,255,.08)}
+.qrbox::after{content:'';position:absolute;left:10px;right:10px;height:3px;background:var(--sun);top:20%;box-shadow:0 0 14px var(--sun);animation:scan 2.2s ease-in-out infinite}
+@keyframes scan{50%{top:78%}}
+.qrv b{font:800 20px 'Unbounded',system-ui,sans-serif}
+.opt{display:flex;gap:10px;align-items:center;padding:11px;border-radius:16px;border:1.5px solid var(--line);background:#fff}
+.opt.on{border-color:var(--deep);background:#eef8f8}
+.ck{width:22px;height:22px;border-radius:7px;border:2px solid var(--line);flex:none}
+.opt.on .ck{background:var(--deep);border-color:var(--deep)}
+.avs{display:flex}.av{width:26px;height:26px;border-radius:50%;color:#fff;font:800 11px/26px 'Manrope',system-ui,sans-serif;text-align:center;border:2px solid #fff;margin-left:-7px}.avs .av:first-child{margin-left:0}
+.trk{background:#fff;border-radius:16px;padding:12px;box-shadow:0 10px 24px -16px rgba(0,0,0,.4);display:grid;gap:8px}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.bars i{height:6px;border-radius:3px;background:var(--line)}.bars i.on{background:#1f9d5c}
+.lock{height:100%;background:linear-gradient(165deg,#0b5563,#06262e 75%);color:#fff;padding:60px 14px 14px;text-align:center}
+.lock .tm{font:800 58px/1 'Unbounded',system-ui,sans-serif}
+.nt{display:flex;gap:10px;text-align:left;background:rgba(255,255,255,.93);color:var(--ink);border-radius:18px;padding:11px;margin-top:10px;font-size:12.5px;line-height:1.35}
+.nt .ai{width:30px;height:30px;border-radius:9px;background:#1f9d5c;display:grid;place-items:center;flex:none}
+@media(max-width:900px){.story{grid-template-columns:minmax(0,1fr);gap:0}.sticky{order:-1;position:sticky;top:72px;height:360px;z-index:2;padding:8px 0;background:linear-gradient(var(--sand) 85%,transparent);place-items:start center;overflow:hidden}.sp{transform:scale(.55);transform-origin:top center}.st{min-height:62vh;justify-content:center;padding:10px 0}.prog{display:none}}
+</style>
+<section class="how" id="como">
+  <div class="wrap">
+    <h2 class="rv">Do guarda-sol ao balcão<br>em quatro toques</h2>
+    <p class="sub rv">Nada para instalar. O cliente usa a câmera do próprio celular.</p>
+    <div class="story">
+      <div class="steps">
+        <article class="st" data-i="0"><span class="n">01</span><h3>Aponta a câmera para o QR do guarda-sol</h3><p>Cada guarda-sol tem a sua plaquinha. O site abre na hora e já sabe exatamente onde o cliente está sentado.</p></article>
+        <article class="st" data-i="1"><span class="n">02</span><h3>Diz o nome e escolhe com quem divide</h3><p>Sem cadastro e sem senha. Cada amigo entra pelo próprio celular e escolhe: conta separada, com o casal ou com a turma toda.</p></article>
+        <article class="st" data-i="2"><span class="n">03</span><h3>Pede e acompanha o pedido</h3><p>Cardápio com foto e preço, total da conta sempre à vista. O cliente vê quando o pedido é aceito, preparado e quando está a caminho.</p></article>
+        <article class="st" data-i="3"><span class="n">04</span><h3>Fecha o site e curte a praia</h3><p>Pedido saiu, conta fechada, recado do quiosque: tudo chega no WhatsApp do cliente, mesmo com o celular no bolso.</p></article>
+      </div>
+      <div class="sticky" aria-hidden="true">
+        <div class="sp"><div class="scr">
+          <div class="view on" data-v="0"><div class="qrv"><div class="qrbox"><svg viewBox="0 0 29 29" width="138" height="138"><path fill="#06262e" d="M0 0h7v7H0zm1 1v5h5V1zm1 1h3v3H2zM22 0h7v7h-7zm1 1v5h5V1zm1 1h3v3h-3zM0 22h7v7H0zm1 1v5h5v-5zm1 1h3v3H2zM9 0h2v2H9zm4 0h3v1h-3zm5 1h2v3h-2zM9 4h3v2H9zm5 1h2v4h-2zm-5 4h4v2H9zm9 0h2v2h-2zm4 0h3v2h-3zm4 1h2v4h-2zM0 9h3v2H0zm5 0h2v4H5zm-5 4h2v3H0zm9 0h3v1H9zm6 0h4v2h-4zm6 1h3v3h-3zm-12 3h2v3H9zm4 0h3v2h-3zm7 2h2v2h-2zm4 0h5v2h-5zM9 22h2v2H9zm4 0h2v4h-2zm4 1h4v2h-4zm6 2h2v4h-2zm-14 2h3v2H9zm8 0h4v2h-4zm9 0h3v2h-3z"/></svg></div><b>Guarda-sol A3</b><span style="opacity:.8">Aponte a câmera para pedir</span></div></div>
+          <div class="view" data-v="1"><div class="ma"><div class="mtop"><span class="mk"></span><b>Maré Alta</b><small>Guarda-sol A3</small></div><div class="mb"><b style="font:800 18px/1.15 'Unbounded',system-ui,sans-serif">Ana, Bruno e Carla já estão aqui</b><span style="color:var(--mute)">Marque quem paga junto com você.</span><div class="opt on"><span class="ck"></span><span class="avs"><span class="av" style="background:#0b4a56">A</span><span class="av" style="background:#ff8a3d">B</span></span><b>Ana e Bruno</b></div><div class="opt"><span class="ck"></span><span class="avs"><span class="av" style="background:#7b5cd6">C</span></span><b>Carla</b></div></div><div class="mbar"><div class="mbtn" style="background:var(--deep);justify-content:center">Dividir a conta</div></div></div></div>
+          <div class="view" data-v="2"><div class="ma"><div class="mtop"><span class="mk"></span><b>Maré Alta</b><small>Guarda-sol A3</small></div><div class="mb"><div class="mh"><div><small>Olá, Diego</small><b>A3</b></div><div style="text-align:right"><small>Conta de vocês</small><span class="v">R$ 110</span></div></div><div class="trk"><b>Pedido #148 · preparando</b><span style="color:var(--mute)">2× Cerveja lata</span><div class="bars"><i class="on"></i><i class="on"></i><i></i></div></div><div class="mi" style="--c:#17b3b6"><span class="t"></span><div><b>Caipirinha</b><small>R$ 22,00</small></div><span class="p">+</span></div><div class="mi" style="--c:#ff9a4a"><span class="t"></span><div><b>Camarão alho e óleo</b><small>R$ 89,00</small></div><span class="p">+</span></div></div></div></div>
+          <div class="view" data-v="3"><div class="lock"><div class="tm">15:42</div><div style="opacity:.85">domingo, 14 de dezembro</div><div class="nt"><span class="ai"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#fff" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/></svg></span><div><b>Maré Alta · WhatsApp</b><br>Pedido #148 saiu para entrega. Chega em instantes!</div></div><div class="nt"><span class="ai"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#fff" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/></svg></span><div><b>Maré Alta · WhatsApp</b><br>Pedido #148 aceito. Já estamos preparando!</div></div></div></div>
+        </div><div class="prog"><i class="on"></i><i></i><i></i><i></i></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.pan{background:var(--ocean);color:#fff;padding:90px 0;position:relative;overflow:hidden}
+.pan::before{content:'';position:absolute;inset:auto -10% -40% auto;width:700px;height:700px;background:radial-gradient(circle,rgba(23,179,182,.3),transparent 65%)}
+.pan h2{font-size:clamp(30px,4.4vw,54px);line-height:1.05;max-width:760px}
+.pan .sub{color:rgba(255,255,255,.8);max-width:620px;margin:16px 0 40px}
+.board{position:relative;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;background:#0c3640;border:1px solid rgba(255,255,255,.1);border-radius:30px;padding:16px;box-shadow:0 50px 100px -40px rgba(0,0,0,.8)}
+.beach{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/11;background:linear-gradient(180deg,#0e8ea3 0,#2ec4c6 16%,#e8f7f4 19%,#dcc28f 22%,#f0d6a0 40%,#f3dcaa 100%)}
+.um{position:absolute;width:11%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:repeating-conic-gradient(var(--c) 0 22.5deg,#fbf8f1 22.5deg 45deg);box-shadow:8px 10px 0 -2px rgba(90,60,20,.22),inset 0 0 0 2px rgba(0,0,0,.06)}
+.um.free{width:4%;background:#1f9d5c;box-shadow:0 0 0 10px rgba(31,157,92,.18),0 0 0 11px rgba(31,157,92,.5)}
+.um .lb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);font:800 11px 'Manrope',system-ui,sans-serif;padding:2px 7px;border-radius:99px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.um.free .lb{top:180%}
+.um.pulse::after{content:'';position:absolute;inset:-14%;border-radius:50%;border:3px solid var(--c);animation:pl 1.6s ease-out infinite}
+@keyframes pl{from{transform:scale(.9);opacity:1}to{transform:scale(1.5);opacity:0}}
+.kiosk{position:absolute;left:34%;right:34%;bottom:4%;height:16%;border-radius:10px;background:linear-gradient(#129aac,#0f7d8e);display:grid;place-items:center;font:800 clamp(10px,1.4vw,16px) 'Unbounded',system-ui,sans-serif;color:#fff;box-shadow:0 14px 0 -4px rgba(90,60,20,.25)}
+.bal{position:absolute;z-index:3;width:min(250px,46%);background:#fff;color:var(--ink);border-radius:16px;padding:12px;box-shadow:0 20px 40px -14px rgba(0,0,0,.5);font-size:13px;transition:opacity .4s,transform .4s}
+.bal::after{content:'';position:absolute;left:24px;top:-6px;width:12px;height:12px;background:#fff;transform:rotate(45deg)}
+.bal b{display:block;font:800 14px 'Unbounded',system-ui,sans-serif}
+.bal .r{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff1e9;border-radius:10px;padding:8px;margin-top:8px}
+.bal .r span{font-weight:800;background:var(--sun);color:#fff;border-radius:8px;padding:5px 9px;font-size:12px;white-space:nowrap}
+.queue{display:grid;gap:10px;align-content:start}
+.qh{display:flex;justify-content:space-between;align-items:center;font:800 16px 'Unbounded',system-ui,sans-serif}
+.qh span{font:800 12px 'Manrope',system-ui,sans-serif;background:rgba(255,255,255,.12);padding:4px 10px;border-radius:99px}
+.qc{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:11px;font-size:14px;animation:qin .5s ease-out}
+@keyframes qin{from{opacity:0;transform:translateY(-10px)}}
+.qc .a{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:800 13px 'Manrope',system-ui,sans-serif}
+.qc b{display:block}
+.qc small{color:rgba(255,255,255,.7)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px;font-size:14px;color:rgba(255,255,255,.8)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.demo{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+@media(max-width:900px){.board{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="pan" id="painel">
+  <div class="wrap">
+    <h2 class="rv">Sua praia inteira numa tela só</h2>
+    <p class="sub rv">Veja de cima cada guarda-sol: quem está livre, quem pediu, quem chamou e quem quer a conta. Toque e veja exatamente o que aquele guarda-sol está esperando.</p>
+    <div class="board rv" aria-hidden="true">
+      <div class="beach" id="beach">
+        <div class="kiosk">seu quiosque</div>
+        <div class="bal" id="bal" style="left:27%;top:39%"><b>Guarda-sol A3</b><span style="color:var(--mute)">3 pessoas · 2 contas · R$ 102,00</span><div class="r"><div><b style="font:800 13px 'Manrope',system-ui,sans-serif">#148 · Diego</b>2× Cerveja lata</div><span>Aceitar</span></div></div>
+      </div>
+      <div class="queue"><div class="qh">Fila do quiosque <span id="qn">4 itens</span></div><div id="q"></div></div>
+    </div>
+    <div class="legend"><span><i style="background:#1f9d5c"></i>Livre</span><span><i style="background:#9a958b"></i>Ocupado</span><span><i style="background:#ff7a1a"></i>Pedido novo</span><span><i style="background:#e5383b"></i>Chamando garçom</span><span><i style="background:#2f6bf0"></i>Pediu a conta</span></div>
+    <div class="demo rv"><a class="btn sun" href="https://solviaoficial.github.io/mare-alta-painel/" target="_blank" rel="noopener">Abrir o painel de demonstração</a><a class="btn glass" href="https://solviaoficial.github.io/mare-alta-pedidos/" target="_blank" rel="noopener">Abrir o site do cliente</a></div>
+  </div>
+</section>
+
+<style>
+.feat{padding:100px 0 60px}
+.feat h2{font-size:clamp(30px,4.4vw,54px);line-height:1.05;max-width:760px}
+.fg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:44px}
+.fc{background:var(--card);border-radius:26px;padding:26px;box-shadow:0 20px 40px -30px rgba(6,38,46,.35);transition:transform .3s}
+.fc:hover{transform:translateY(-4px)}
+.fc.big{grid-column:span 2;background:linear-gradient(135deg,#ff6b35,#ffb23f);color:#fff}
+.fc.big p{color:rgba(255,255,255,.92)}
+.fc h3{font-size:20px;line-height:1.2;margin:16px 0 8px}
+.fc p{margin:0;color:var(--mute);font-size:15.5px}
+.fi{width:48px;height:48px;border-radius:15px;background:#e3f5f5;color:var(--deep);display:grid;place-items:center}
+.fc.big .fi{background:rgba(255,255,255,.2);color:#fff}
+@media(max-width:900px){.fg{grid-template-columns:minmax(0,1fr)}.fc.big{grid-column:auto}}
+</style>
+<section class="feat" id="recursos">
+  <div class="wrap">
+    <h2 class="rv">Tudo que o quiosque precisa, nada que atrapalhe</h2>
+    <div class="fg">
+      <div class="fc big rv"><span class="fi"><svg width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg></span><h3>Conta dividida sem confusão</h3><p>Cada amigo pede do próprio celular e escolhe com quem paga. O casal junto, a turma junta ou cada um por si. Na hora de fechar, cada conta sai certinha, com o que cada pessoa pediu.</p></div>
+      <div class="fc rv"><span class="fi"><svg width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/></svg></span><h3>Avisos no WhatsApp</h3><p>Pedido aceito, saiu para entrega, conta fechada. O cliente recebe tudo sem precisar deixar o site aberto.</p></div>
+      <div class="fc rv"><span class="fi"><svg width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg></span><h3>Um QR por guarda-sol</h3><p>Adicione guarda-sóis com um toque e imprima as plaquinhas. Mudou de lugar? O QR vai junto.</p></div>
+      <div class="fc rv"><span class="fi"><svg width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0z"/></svg></span><h3>Fila com som</h3><p>Pedido novo, garçom chamado ou conta pedida chegam na fila com aviso sonoro, separados por prioridade.</p></div>
+      <div class="fc rv"><span class="fi"><svg width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg></span><h3>Preço sempre à vista</h3><p>O cliente vê o total a qualquer momento. Sem susto no fim, sem discussão com o garçom.</p></div>
+      <div class="fc rv"><span class="fi"><svg width="26" height="26" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h16v11H4zm-2 13h20v2H2z"/></svg></span><h3>Roda em qualquer tela</h3><p>Painel no tablet do balcão, no notebook ou no celular do dono. Site do cliente leve, mesmo no 4G da praia.</p></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.seg{padding:30px 0 90px;overflow:hidden}
+.seg h2{font-size:clamp(26px,3.4vw,40px);line-height:1.1;text-align:center;margin-bottom:30px}
+.mq{display:flex;gap:14px;width:max-content;animation:mq 34s linear infinite}
+.mq span{display:inline-flex;align-items:center;gap:10px;padding:16px 24px;border-radius:99px;background:var(--card);font:700 18px 'Unbounded',system-ui,sans-serif;white-space:nowrap;box-shadow:0 14px 30px -24px rgba(6,38,46,.4)}
+.mq span::before{content:'';width:12px;height:12px;border-radius:50%;background:var(--sun)}
+.mq span:nth-child(3n+2)::before{background:var(--sea)}
+.mq span:nth-child(3n)::before{background:#2f6bf0}
+@keyframes mq{to{transform:translateX(-50%)}}
+</style>
+<section class="seg" aria-label="Para quem é">
+  <h2 class="rv">Para todo lugar onde o cliente não quer levantar</h2>
+  <div class="mq"><span>Quiosques de praia</span><span>Beach clubs</span><span>Barracas de praia</span><span>Piscinas de clube</span><span>Hotéis e pousadas</span><span>Food parks</span><span>Mesas de bar</span><span>Quiosques de praia</span><span>Beach clubs</span><span>Barracas de praia</span><span>Piscinas de clube</span><span>Hotéis e pousadas</span><span>Food parks</span><span>Mesas de bar</span></div>
+</section>
+
+<style>
+.price{padding:90px 0;background:linear-gradient(180deg,var(--sand),var(--sand2))}
+.pgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:40px;align-items:center}
+.price h2{font-size:clamp(30px,4.4vw,54px);line-height:1.05}
+.price .sub{color:var(--mute);margin:16px 0 0;max-width:520px}
+.plan{background:var(--ocean);color:#fff;border-radius:32px;padding:32px;box-shadow:0 40px 80px -40px rgba(6,38,46,.8);position:relative;overflow:hidden}
+.plan::before{content:'';position:absolute;right:-80px;top:-80px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,53,.5),transparent 70%)}
+.plan .tg{display:inline-block;background:var(--sun);color:#fff;font-weight:800;font-size:13px;padding:5px 12px;border-radius:99px}
+.plan h3{font-size:24px;margin:16px 0 4px}
+.amt{display:flex;align-items:baseline;gap:6px;margin:14px 0 4px}
+.amt b{font:800 clamp(44px,6vw,60px)/1 'Unbounded',system-ui,sans-serif}
+.amt span{color:rgba(255,255,255,.75)}
+.plan .alt{margin:0;color:rgba(255,255,255,.78);font-weight:700}
+.plan ul{list-style:none;padding:0;margin:20px 0 26px;display:grid;gap:10px}
+.plan li{display:flex;gap:10px;align-items:flex-start}
+.plan li::before{content:'';flex:none;width:20px;height:20px;margin-top:3px;border-radius:50%;background:var(--sea) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L21 7.5l-1.4-1.4z'/%3E%3C/svg%3E") center/14px no-repeat}
+.plan .btn{width:100%}
+.plan small{display:block;text-align:center;margin-top:12px;color:rgba(255,255,255,.7)}
+@media(max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="price" id="preco">
+  <div class="wrap pgrid">
+    <div>
+      <h2 class="rv">Um plano. Tudo incluso.</h2>
+      <p class="sub rv">Sem taxa por pedido e sem fidelidade. Comece com 7 dias grátis, monte o cardápio, imprima os QR Codes e veja o resultado no primeiro fim de semana.</p>
+    </div>
+    <div class="plan rv">
+      <span class="tg">Preço de lançamento · primeiros quiosques</span>
+      <h3>Pedivem Completo</h3>
+      <div class="amt"><b id="price">R$ 95</b><span>/mês no Pix</span></div><p class="alt">ou R$ 110/mês no cartão de crédito</p>
+      <ul><li>Guarda-sóis e pedidos ilimitados</li><li>Mapa da praia ao vivo com fila e avisos</li><li>Conta dividida por pessoa e por grupo</li><li>Avisos para o cliente no WhatsApp</li><li>QR Codes prontos para imprimir</li><li>Suporte pelo WhatsApp</li></ul>
+      <a class="btn sun" href="#comecar">Começar 7 dias grátis</a>
+      <small>Quem entra agora mantém esse preço. Cancele quando quiser.</small>
+    </div>
+  </div>
+</section>
+
+<style>
+.faq{padding:90px 0}
+.faq h2{font-size:clamp(30px,4.4vw,50px);line-height:1.05;margin-bottom:30px}
+.fq{max-width:860px}
+details{background:var(--card);border-radius:20px;padding:4px 22px;margin-bottom:10px;box-shadow:0 14px 30px -26px rgba(6,38,46,.4)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:64px;font:700 17px/1.3 'Unbounded',system-ui,sans-serif}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'+';font:800 26px 'Manrope',system-ui,sans-serif;color:var(--sun);transition:transform .3s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin:0 0 18px;color:var(--mute)}
+</style>
+<section class="faq" id="faq">
+  <div class="wrap">
+    <h2 class="rv">Dúvidas</h2>
+    <div class="fq">
+      <details class="rv"><summary>O cliente precisa baixar algum aplicativo?</summary><p>Não. Ele aponta a câmera do celular para o QR Code do guarda-sol e o site abre na hora. Sem cadastro e sem senha, só o nome.</p></details>
+      <details class="rv"><summary>Como o cliente paga?</summary><p>Do jeito que o seu quiosque já recebe: Pix ou cartão na maquininha do garçom. O Pedivem mostra a conta certinha, por pessoa ou do guarda-sol inteiro.</p></details>
+      <details class="rv"><summary>E se a internet da praia for fraca?</summary><p>O site do cliente é leve e foi feito para abrir rápido no 4G. O painel funciona em tablet, notebook ou celular.</p></details>
+      <details class="rv"><summary>Preciso trocar meu sistema de caixa?</summary><p>Não. O Pedivem cuida dos pedidos na areia. Você continua usando o que já usa no caixa.</p></details>
+      <details class="rv"><summary>Quanto tempo leva para começar?</summary><p>Você cria a conta, cadastra o cardápio, desenha os guarda-sóis no mapa e imprime os QR Codes. Dá para começar no mesmo dia.</p></details>
+      <details class="rv"><summary>Tem fidelidade?</summary><p>Não. Você pode cancelar quando quiser, direto pelo painel.</p></details>
+    </div>
+  </div>
+</section>
+
+<style>
+.final{background:var(--ocean);color:#fff;padding:100px 0 60px;position:relative;overflow:hidden}
+.final::before{content:'';position:absolute;left:50%;top:-30%;width:900px;height:900px;margin-left:-450px;border-radius:50%;background:radial-gradient(circle,rgba(255,107,53,.35),transparent 60%)}
+.fgrid{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:50px;align-items:center}
+.final h2{font-size:clamp(36px,5.6vw,72px);line-height:1}
+.final h2 span{color:var(--sun)}
+.final p{color:rgba(255,255,255,.82);margin:18px 0 0;max-width:480px}
+form{background:#fff;color:var(--ink);border-radius:28px;padding:26px;display:grid;gap:12px;box-shadow:0 40px 80px -40px rgba(0,0,0,.8)}
+form h3{font-size:22px}
+label{font-weight:800;font-size:14px;display:grid;gap:6px}
+input{font:16px 'Manrope',system-ui,sans-serif;min-height:52px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--sand);color:var(--ink)}
+input:focus{outline:none;border-color:var(--sun)}
+.ok{display:none;text-align:center;padding:30px 10px}
+.ok b{display:block;font:800 22px 'Unbounded',system-ui,sans-serif;margin:10px 0 6px}
+form.sent .fld{display:none}form.sent .ok{display:block}
+.foot{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:80px;padding-top:24px;border-top:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.65);font-size:14px}
+@media(max-width:900px){.fgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="final" id="comecar">
+  <div class="wrap">
+    <div class="fgrid">
+      <div>
+        <h2 class="rv">Neste fim de semana, o garçom só <span>leva.</span></h2>
+        <p class="rv">Teste o Pedivem por 7 dias, sem pagar nada. A gente te ajuda a montar o cardápio e o mapa dos guarda-sóis.</p>
+      </div>
+      <form id="lead" class="rv" novalidate>
+        <div class="fld" style="display:grid;gap:12px">
+          <h3>Começar teste grátis</h3>
+          <label for="f-nome">Seu nome<input id="f-nome" name="nome" autocomplete="name" required></label>
+          <label for="f-neg">Nome do quiosque<input id="f-neg" name="negocio" required></label>
+          <label for="f-cid">Cidade<input id="f-cid" name="cidade" placeholder="Ex.: Santos" required></label>
+          <label for="f-wa">WhatsApp<input id="f-wa" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="(13) 99999-9999" required></label>
+          <button class="btn sun" type="submit">Quero testar 7 dias grátis</button>
+          <small style="color:var(--mute);text-align:center">Sem cartão de crédito para começar.</small>
+        </div>
+        <div class="ok" role="status"><svg width="56" height="56" viewBox="0 0 24 24" style="margin:auto"><path fill="#1f9d5c" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.2 13.6 6.4-6.4-1.4-1.4-5 5-2.4-2.4L7 11.8z"/></svg><b>Pediu, veio!</b><span id="okmsg">Recebemos seu pedido de teste. Vamos te chamar no WhatsApp.</span></div>
+      </form>
+    </div>
+    <footer class="foot"><span>© 2026 Pedivem</span><span>pedivem.com.br</span></footer>
+  </div>
+</section>
+
+<script>
+{
+const R=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const nav=document.getElementById('nav');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%4)*70+'ms';io.observe(el)});
+// pinned story
+const steps=[...document.querySelectorAll('.st')],views=[...document.querySelectorAll('.view')],bars=[...document.querySelectorAll('.prog i')];
+let cur=-1;
+const setStep=i=>{if(i===cur)return;cur=i;steps.forEach((s,k)=>s.classList.toggle('on',k===i));views.forEach((v,k)=>v.classList.toggle('on',k===i));bars.forEach((b,k)=>b.classList.toggle('on',k<=i))};
+setStep(0);
+const flies=[...document.querySelectorAll('[data-par]')],hp=document.getElementById('hphone');
+let ticking=false;
+const onScroll=()=>{ticking=false;const y=scrollY,vh=innerHeight;
+  nav.classList.toggle('solid',y>40);
+  let best=0,bd=1e9;steps.forEach((s,k)=>{const r=s.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-vh/2);if(d<bd){bd=d;best=k}});setStep(best);
+  if(!R&&y<vh*1.2){flies.forEach(f=>f.style.transform=`translateY(${(y*+f.dataset.par).toFixed(1)}px)`);hp.style.transform=`rotate(${(-4+y*.006).toFixed(2)}deg) translateY(${(y*.08).toFixed(1)}px)`}
+};
+addEventListener('scroll',()=>{if(!ticking){ticking=true;requestAnimationFrame(onScroll)}},{passive:true});onScroll();
+// aerial beach
+const beach=document.getElementById('beach');
+const C={occ:'#9a958b',new:'#ff7a1a',call:'#e5383b',bill:'#2f6bf0'};
+const U=[];const rows=['A','B','C'];
+rows.forEach((L,r)=>{for(let c=0;c<7;c++){if(r===2&&c>4)continue;U.push({id:L+(c+1),x:10+c*13+(r%2)*4,y:31+r*18,s:'occ'})}});
+['A2','A7','B2','B5','C1','C3','C5'].forEach(id=>U.find(u=>u.id===id).s='free');
+U.find(u=>u.id==='A3').s='new';U.find(u=>u.id==='A4').s='call';U.find(u=>u.id==='A6').s='bill';
+const draw=()=>{beach.querySelectorAll('.um').forEach(n=>n.remove());U.forEach(u=>{const d=document.createElement('div');d.className='um'+(u.s==='free'?' free':'')+(u.s==='new'||u.s==='call'?' pulse':'');d.style.left=u.x+'%';d.style.top=u.y+'%';d.style.setProperty('--c',C[u.s]||'#1f9d5c');d.innerHTML=`<span class="lb">${u.id}</span>`;beach.appendChild(d)})};
+draw();
+const qEl=document.getElementById('q'),qn=document.getElementById('qn');
+const Q=[['A3','#ff7a1a','Pedido #148 · Diego','2× Cerveja lata · 1× Isca de peixe'],['A4','#e5383b','Pedro chamou o garçom','agora'],['A6','#2f6bf0','Conta de Rafa e Bia','R$ 178,00'],['C2','#ff7a1a','Pedido #147 · Júlia','2× Açaí 300 ml']];
+const POOL=[['B4','Pedido #149 · Duda','1× Água de coco'],['C4','Pedido #150 · Lucas','3× Cerveja lata'],['B1','Pedido #151 · Lia','2× Caipirinha'],['A1','Pedido #152 · Diego','1× Batata frita'],['B6','Pedido #153 · Caio','1× Camarão alho e óleo']];
+const drawQ=()=>{qEl.innerHTML=Q.slice(0,4).map(([id,c,t,s])=>`<div class="qc"><span class="a" style="background:${c}">${id}</span><div><b>${t}</b><small>${s}</small></div></div>`).join('');qn.textContent=Q.length+' itens'};
+drawQ();let pi=0;
+if(!R)setInterval(()=>{const [id,t,s]=POOL[pi++%POOL.length];Q.unshift([id,'#ff7a1a',t,s]);if(Q.length>6)Q.pop();const u=U.find(x=>x.id===id);if(u){U.filter(x=>x.s==='new'&&x.id!=='A3').forEach(x=>x.s='occ');u.s='new'}draw();drawQ()},4200);
+// lead form
+const f=document.getElementById('lead');
+f.addEventListener('submit',e=>{e.preventDefault();const bad=[...f.querySelectorAll('input')].find(i=>!i.value.trim());if(bad){bad.focus();bad.style.borderColor='#e5383b';return}
+  const d=Object.fromEntries(new FormData(f)),btn=f.querySelector('button');btn.disabled=true;
+  fetch('https://kxffsjrgtgqhcscjfkmq.supabase.co/rest/v1/leads',{method:'POST',headers:{apikey:'sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV','Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome:d.nome.trim(),negocio:d.negocio.trim(),cidade:d.cidade.trim(),whatsapp:d.whatsapp.trim()})})
+  .then(r=>{if(!r.ok)throw 0;const ok=document.getElementById('okmsg');ok.innerHTML='';ok.append(`Obrigado, ${d.nome.split(' ')[0]}! Já pode criar a conta do ${d.negocio} e montar o cardápio agora.`);const a=document.createElement('a');a.className='btn sun';a.href='app/#signup';a.textContent='Criar minha conta';a.style.marginTop='14px';ok.after(a);f.classList.add('sent')})
+  .catch(()=>{btn.disabled=false;btn.textContent='Não enviou. Tentar de novo'})});
+}
+</script>
+</body>
+</html>
