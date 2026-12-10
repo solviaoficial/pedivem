@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pedivem · Admin</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#06262e">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4eee4;--card:#fff;--ink:#0a1f24;--mute:#5d6e70;--line:rgba(6,38,46,.1);--ocean:#06262e;--deep:#0b4a56;--sun:#ff6b35;--sea:#17b3b6;--ok:#1b9a5a;--warn:#c77d0a;--bad:#c4372a;--sh:0 1px 0 rgba(6,38,46,.04),0 24px 48px -28px rgba(6,38,46,.3)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:Unbounded,Manrope,sans-serif;letter-spacing:-.02em;margin:0;line-height:1.1}
+[hidden]{display:none!important}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:13px 18px;font-weight:800;cursor:pointer;transition:transform .15s,background .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}.btn:disabled{opacity:.55;pointer-events:none}
+.pri{background:var(--sun);color:#fff;box-shadow:0 10px 24px -12px rgba(255,107,53,.8)}
+.dark{background:var(--ocean);color:#fff}
+.soft{background:rgba(6,38,46,.06);color:var(--ink)}
+.line{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.dng{background:transparent;color:var(--bad);border:1.5px solid rgba(196,55,42,.25)}.dng.sure{background:var(--bad);color:#fff}
+.full{width:100%}
+label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:0 0 12px}
+input,select,textarea{display:block;width:100%;margin-top:6px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-size:16px;font-weight:600;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--sea);box-shadow:0 0 0 4px rgba(23,179,182,.14)}
+textarea{min-height:76px;resize:vertical}
+.err{color:var(--bad);font-weight:700;font-size:14px;margin:4px 0 12px}
+.ok{background:rgba(27,154,90,.1);color:#11673c;border-radius:12px;padding:12px 14px;font-weight:700;font-size:14px;margin:4px 0 12px}
+.small{font-size:13px;color:var(--mute)}
+
+/* login */
+.auth{min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(120% 80% at 80% -10%,#0f5c69 0%,transparent 55%),radial-gradient(90% 60% at -10% 110%,rgba(255,107,53,.35) 0%,transparent 60%),var(--ocean)}
+.acard{width:min(420px,100%);background:#fff;border-radius:26px;padding:30px 24px;box-shadow:0 40px 80px -30px rgba(0,0,0,.55)}
+.brand{display:flex;align-items:center;gap:10px;font-family:Unbounded,Manrope,sans-serif;font-weight:700;font-size:18px}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--sun);display:grid;place-items:center}
+.acard h2{font-size:24px;margin:22px 0 6px}.acard .small{margin:0 0 18px}
+.tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:rgba(255,107,53,.12);color:#c94a1c;border-radius:999px;padding:4px 10px;margin-left:auto}
+.switch{display:block;width:100%;background:none;border:0;color:var(--deep);font-weight:700;font-size:14px;padding:12px 0 0;cursor:pointer}
+
+/* app */
+.top{position:relative;background:radial-gradient(110% 90% at 100% 0%,#0f5c69 0%,transparent 60%),radial-gradient(70% 70% at 0% 100%,rgba(255,107,53,.28),transparent 70%),var(--ocean);color:#fff;padding:max(18px,env(safe-area-inset-top)) 20px 86px;overflow:hidden}
+.top::after{content:'';position:absolute;inset:auto -10% -1px -10%;height:60px;background:var(--bg);border-radius:50% 50% 0 0/100% 100% 0 0}
+.tin{max-width:1100px;margin:0 auto;position:relative;z-index:1}
+.trow{display:flex;align-items:center;gap:12px}
+.trow .brand{font-size:16px}
+.trow .tag{background:rgba(255,255,255,.12);color:#ffd9c7}
+.out{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:999px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.hi{margin:26px 0 4px;color:rgba(255,255,255,.7);font-weight:600}
+.top h1{font-size:clamp(26px,6vw,40px)}
+.top h1 span{color:var(--sun)}
+.wrap{max-width:1100px;margin:-62px auto 0;padding:0 16px 120px;position:relative;z-index:2}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.kpi{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh)}
+.kpi small{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.kpi b{display:block;font-family:Unbounded,Manrope,sans-serif;font-size:26px;margin-top:4px;letter-spacing:-.03em}
+.kpi.hl{background:var(--ocean);color:#fff}.kpi.hl small{color:rgba(255,255,255,.6)}.kpi.hl b{color:#ffd9c7}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.tools{display:flex;flex-direction:column;gap:10px;margin:22px 0 14px}
+.search{position:relative}.search input{margin:0;padding-left:44px;border-radius:16px;background:#fff;border-color:transparent;box-shadow:var(--sh)}
+.search svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;border-radius:999px;padding:9px 14px;background:#fff;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 1px 0 var(--line)}
+.chip.on{background:var(--ocean);color:#fff}
+.chip i{font-style:normal;opacity:.6;margin-left:4px}
+.list{display:grid;gap:12px}
+@media(min-width:760px){.list{grid-template-columns:1fr 1fr}}
+.kc{background:var(--card);border-radius:22px;padding:18px;box-shadow:var(--sh);cursor:pointer;border:0;text-align:left;width:100%;transition:transform .2s;position:relative;overflow:hidden}
+.kc:active{transform:scale(.985)}
+.kc .h{display:flex;align-items:flex-start;gap:12px}
+.av{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-family:Unbounded,Manrope,sans-serif;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--deep),var(--ocean))}
+.kc h3{font-size:16px;margin-top:2px}
+.kc .sub{font-size:13.5px;color:var(--mute);margin-top:3px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.pill::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.p-ok{background:rgba(27,154,90,.12);color:#13703f}.p-trial{background:rgba(23,179,182,.13);color:#0b6e70}.p-warn{background:rgba(199,125,10,.14);color:#8e5800}.p-bad{background:rgba(196,55,42,.12);color:#a12a1f}.p-mute{background:rgba(6,38,46,.07);color:var(--mute)}
+.kc .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.kc .meta{margin-left:auto;font-size:12.5px;color:var(--mute);font-weight:600}
+.bar{height:5px;border-radius:5px;background:rgba(6,38,46,.07);margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--sea),var(--sun))}
+.empty{background:var(--card);border-radius:22px;padding:36px 22px;text-align:center;box-shadow:var(--sh)}
+.empty h3{font-size:18px;margin-bottom:6px}
+.fab{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:20;max-width:520px;margin:0 auto;padding:17px;border-radius:18px;font-size:16px}
+@media(min-width:760px){.fab{left:auto;right:28px;width:auto;padding:16px 24px}}
+
+/* sheet */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(3,20,24,.5);backdrop-filter:blur(4px);opacity:0;transition:opacity .25s;pointer-events:none}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;z-index:41;left:0;right:0;bottom:0;max-height:92svh;overflow:auto;background:var(--bg);border-radius:28px 28px 0 0;transform:translateY(102%);transition:transform .35s cubic-bezier(.2,.8,.2,1);padding:0 0 max(24px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+.sheet.on{transform:none}
+@media(min-width:760px){.sheet{left:50%;right:auto;bottom:auto;top:50%;width:560px;border-radius:28px;transform:translate(-50%,-46%) scale(.98);opacity:0;transition:transform .3s,opacity .25s;pointer-events:none}.sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}}
+.sh{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 20px 12px;display:flex;align-items:center;gap:12px}
+.sh::before{content:'';position:absolute;top:7px;left:50%;width:40px;height:4px;border-radius:4px;background:rgba(6,38,46,.18);transform:translateX(-50%)}
+.sh h2{font-size:19px;margin-top:10px}
+.x{margin-left:auto;margin-top:10px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(6,38,46,.07);font-size:20px;cursor:pointer;flex:none}
+.sb{padding:4px 20px 8px}
+.box{background:var(--card);border-radius:20px;padding:18px;box-shadow:var(--sh);margin-bottom:12px}
+.box h4{margin:0 0 12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}
+.days button{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 0;font-weight:800;cursor:pointer}
+.days button.on{background:var(--ocean);border-color:var(--ocean);color:#fff}
+.adj{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.adj button{border:0;border-radius:12px;padding:12px 0;font-weight:800;cursor:pointer;background:rgba(6,38,46,.06)}
+.adj button.plus{background:rgba(23,179,182,.14);color:#0b6e70}.adj button.minus{background:rgba(196,55,42,.08);color:#a12a1f}
+.big{display:flex;align-items:baseline;gap:10px;margin:0 0 14px}
+.big b{font-family:Unbounded,Manrope,sans-serif;font-size:40px;letter-spacing:-.04em;line-height:1}
+.big span{color:var(--mute);font-weight:700}
+.toggle{display:flex;align-items:center;gap:12px;font-weight:700;font-size:14.5px;color:var(--ink);cursor:pointer;margin:2px 0 14px}
+.toggle input{width:22px;height:22px;margin:0;accent-color:var(--sun);flex:none}
+.qr{background:#fff;border-radius:22px;padding:18px;display:grid;place-items:center;margin:0 auto 14px;width:min(290px,100%);box-shadow:var(--sh)}
+.qr svg{width:100%;height:auto;display:block}
+.center{text-align:center}
+.stack{display:grid;gap:10px}
+.info{display:grid;gap:10px;font-size:14.5px}
+.info div{display:flex;justify-content:space-between;gap:12px}.info span{color:var(--mute);font-weight:600}.info b{text-align:right;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;background:var(--ocean);color:#fff;font-weight:700;font-size:14px;border-radius:14px;padding:12px 16px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);transition:transform .3s;max-width:92vw}
+.toast.on{transform:translate(-50%,0)}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.skel{height:132px;border-radius:22px;background:linear-gradient(90deg,#fff 0%,#f6f1e9 50%,#fff 100%);background-size:200% 100%;animation:sk 1.2s infinite}@keyframes sk{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<section class="auth" id="vAuth" hidden>
+  <div class="acard">
+    <div class="brand"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11a10 8 0 0 1 20 0z" fill="#fff"/><path d="M8 11a4 8 0 0 1 8 0z" fill="#ffd9c7"/><path d="M12 3v18" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>pedivem<span class="tag">Admin</span></div>
+    <form id="fLogin">
+      <h2>Área do administrador</h2>
+      <p class="small">Acesso restrito à equipe Pedivem.</p>
+      <label>E-mail<input id="lEmail" type="email" autocomplete="email" required></label>
+      <label>Senha<input id="lPass" type="password" autocomplete="current-password" required minlength="6"></label>
+      <p class="err" id="lErr" hidden></p>
+      <button class="btn pri full">Entrar</button>
+      <button type="button" class="switch" data-a="toFirst">Primeiro acesso · criar minha senha</button>
+      <button type="button" class="switch" data-a="toForgot">Esqueci minha senha</button>
+    </form>
+    <form id="fFirst" hidden>
+      <h2>Primeiro acesso</h2>
+      <p class="small">Use o e-mail de administrador. Vamos mandar um link de confirmação para ele.</p>
+      <label>E-mail<input id="fEmail" type="email" autocomplete="email" required></label>
+      <label>Crie uma senha<input id="fPass" type="password" autocomplete="new-password" required minlength="8"></label>
+      <p class="err" id="fErr" hidden></p>
+      <div class="ok" id="fOk" hidden>Pronto! Abra o link que chegou no seu e-mail para confirmar. Ele traz você de volta para cá.</div>
+      <button class="btn pri full">Criar acesso</button>
+      <button type="button" class="switch" data-a="toLogin">Já tenho senha</button>
+    </form>
+    <form id="fForgot" hidden>
+      <h2>Recuperar senha</h2>
+      <p class="small">Enviamos um link para você criar uma senha nova.</p>
+      <label>E-mail<input id="rEmail" type="email" autocomplete="email" required></label>
+      <p class="err" id="rErr" hidden></p>
+      <div class="ok" id="rOk" hidden>Link enviado. Veja seu e-mail.</div>
+      <button class="btn pri full">Enviar link</button>
+      <button type="button" class="switch" data-a="toLogin">Voltar</button>
+    </form>
+    <form id="fNew" hidden>
+      <h2>Nova senha</h2>
+      <p class="small">Escolha a senha que você vai usar para entrar.</p>
+      <label>Senha<input id="nPass" type="password" autocomplete="new-password" required minlength="8"></label>
+      <p class="err" id="nErr" hidden></p>
+      <button class="btn pri full">Salvar</button>
+    </form>
+    <div id="fDenied" hidden>
+      <h2>Sem acesso</h2>
+      <p class="small" id="dTxt">Esta conta não é de administrador.</p>
+      <button class="btn soft full" data-a="logout">Sair</button>
+    </div>
+  </div>
+</section>
+
+<main id="vApp" hidden>
+  <header class="top"><div class="tin">
+    <div class="trow"><div class="brand"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11a10 8 0 0 1 20 0z" fill="#fff"/><path d="M8 11a4 8 0 0 1 8 0z" fill="#ffd9c7"/><path d="M12 3v18" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>pedivem</div><span class="tag" style="margin-left:0">Admin</span><button class="out" style="margin-left:auto" data-a="logout">Sair</button></div>
+    <p class="hi" id="hi">Olá</p>
+    <h1>Seus <span>quiosques</span></h1>
+  </div></header>
+  <div class="wrap">
+    <div class="kpis" id="kpis"></div>
+    <div class="tools">
+      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar quiosque, dono ou cidade" aria-label="Buscar"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="list" id="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+  </div>
+  <button class="btn pri fab" data-a="new"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Cadastrar quiosque</button>
+</main>
+
+<div class="scrim" id="scrim" data-a="close"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="sh"><h2 id="shT"></h2><button class="x" data-a="close" aria-label="Fechar">×</button></div><div class="sb" id="shB"></div></section>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+const SB_URL='https://kxffsjrgtgqhcscjfkmq.supabase.co',SB_KEY='sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV';
+const LINK=(()=>{const h=location.hash||'';return{type:(h.match(/[#&]type=(\w+)/)||[])[1]||null,err:decodeURIComponent((h.match(/error_description=([^&]+)/)||[])[1]||'').replace(/\+/g,' ')||null}})();
+const sb=supabase.createClient(SB_URL,SB_KEY);
+const HERE=location.href.replace(/[#?].*$/,'');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
+const DAY=864e5;
+let KS=[],FILTER='todos',CUR=null,NEED_NEW=LINK.type==='recovery';
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
+function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;['fLogin','fFirst','fForgot','fNew','fDenied'].forEach(x=>$(x).hidden=x!==f)}
+const ERR={sem_permissao:'Sem permissão de administrador.',login_necessario:'Entre de novo.',email_invalido:'E-mail inválido.',nome_invalido:'Dê um nome ao quiosque.',nao_encontrado:'Quiosque não encontrado.'};
+function errMsg(e){const m=(e&&(e.message||e.error))||String(e||'');if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme o e-mail antes de entrar.';if(/already registered/i.test(m))return'Este e-mail já tem acesso. Entre com a senha ou recupere.';if(/rate limit/i.test(m))return'Muitas tentativas. Espere alguns minutos.';if(/^ja_tem_quiosque:/.test(m))return'Este e-mail já é dono do quiosque "'+m.split(':').slice(1).join(':')+'".';if(/not authorized/i.test(m))return'O envio de e-mail ainda não está liberado para clientes.';return ERR[m]||m}
+
+async function fn(body){
+  const {data,error}=await sb.functions.invoke('admin',{body});
+  if(error){let m=error.message;try{const j=await error.context.json();m=j.error||m}catch(e){}throw new Error(m)}
+  if(data&&data.error)throw new Error(data.error);
+  return data;
+}
+
+/* ---------- status ---------- */
+function st(k){
+  const now=Date.now(),te=new Date(k.trial_ends_at).getTime(),d=Math.ceil((te-now)/DAY);
+  if(k.plan_status==='active'&&k.active)return{key:'pagante',cls:'p-ok',txt:'Pagante · '+(k.billing_method==='card'?'cartão':'Pix'),d};
+  if(k.plan_status==='past_due')return{key:'atrasado',cls:'p-bad',txt:'Pagamento atrasado',d};
+  if(k.plan_status==='canceled')return{key:'vencido',cls:'p-mute',txt:'Cancelado',d};
+  if(k.plan_status==='trial'&&te>now)return{key:'teste',cls:d<=3?'p-warn':'p-trial',txt:d<=1?'Teste · último dia':'Teste · '+d+' dias',d};
+  return{key:'vencido',cls:'p-bad',txt:'Teste acabou',d};
+}
+const ago=t=>{if(!t)return'';const m=Math.round((Date.now()-new Date(t))/6e4);if(m<2)return'agora';if(m<60)return'há '+m+' min';const h=Math.round(m/60);if(h<24)return'há '+h+' h';const d=Math.round(h/24);return d===1?'ontem':'há '+d+' dias'};
+const ini=n=>String(n||'?').replace(/^(quiosque|barraca)\s+(d[aoe]s?\s+)?/i,'').trim().slice(0,2).toUpperCase();
+const waNum=w=>{let d=String(w||'').replace(/\D/g,'');if(d.length===10||d.length===11)d='55'+d;return d.length>=12?d:''};
+
+/* ---------- auth ---------- */
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(LINK.err&&!session){showAuth('fLogin');$('lErr').textContent=/expired|invalid/i.test(LINK.err)?'Este link expirou ou já foi usado.':LINK.err;$('lErr').hidden=false;history.replaceState(null,'',location.pathname);return}
+  if(!session){showAuth('fLogin');return}
+  if(NEED_NEW){showAuth('fNew');return}
+  const {data:isA,error}=await sb.rpc('pv_is_admin');
+  if(error||!isA){showAuth('fDenied');$('dTxt').textContent=(session.user.email||'Esta conta')+' não é de administrador.';return}
+  if(location.hash)history.replaceState(null,'',location.pathname);
+  $('vAuth').hidden=true;$('vApp').hidden=false;
+  const h=new Date().getHours();$('hi').textContent=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+', Kevyn';
+  load();
+}
+sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')NEED_NEW=true;if(ev==='SIGNED_IN')boot();if(ev==='SIGNED_OUT')showAuth('fLogin')});
+function formBusy(f,on){const b=f.querySelector('.btn');b.disabled=on}
+$('fLogin').onsubmit=async e=>{e.preventDefault();formBusy(e.target,true);$('lErr').hidden=true;const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});formBusy(e.target,false);if(error){$('lErr').textContent=errMsg(error);$('lErr').hidden=false}};
+$('fFirst').onsubmit=async e=>{e.preventDefault();formBusy(e.target,true);$('fErr').hidden=true;const {data,error}=await sb.auth.signUp({email:$('fEmail').value.trim(),password:$('fPass').value,options:{emailRedirectTo:HERE}});formBusy(e.target,false);if(error){$('fErr').textContent=errMsg(error);$('fErr').hidden=false;return}if(!data.session){$('fOk').hidden=false;e.target.querySelector('.btn').hidden=true}};
+$('fForgot').onsubmit=async e=>{e.preventDefault();formBusy(e.target,true);$('rErr').hidden=true;const {error}=await sb.auth.resetPasswordForEmail($('rEmail').value.trim(),{redirectTo:HERE});formBusy(e.target,false);if(error){$('rErr').textContent=errMsg(error);$('rErr').hidden=false;return}$('rOk').hidden=false};
+$('fNew').onsubmit=async e=>{e.preventDefault();formBusy(e.target,true);$('nErr').hidden=true;const {error}=await sb.auth.updateUser({password:$('nPass').value});formBusy(e.target,false);if(error){$('nErr').textContent=errMsg(error);$('nErr').hidden=false;return}NEED_NEW=false;history.replaceState(null,'',location.pathname);toast('Senha salva.');boot()};
+
+/* ---------- lista ---------- */
+async function load(){
+  const {data,error}=await sb.rpc('pv_admin_list');
+  if(error){$('list').innerHTML=`<div class="empty"><h3>Não carregou</h3><p class="small">${esc(errMsg(error))}</p><button class="btn soft" data-a="reload">Tentar de novo</button></div>`;return}
+  KS=data||[];render();if(CUR&&$('sheet').classList.contains('on')&&$('sheet').dataset.v==='k'){const k=KS.find(x=>x.id===CUR);if(k)openK(k.id,true)}
+}
+function render(){
+  const S=KS.map(k=>({k,s:st(k)}));
+  const paying=S.filter(x=>x.s.key==='pagante');
+  const mrr=paying.reduce((a,x)=>a+(x.k.billing_method==='card'?110:95),0);
+  const trial=S.filter(x=>x.s.key==='teste');
+  const soon=trial.filter(x=>x.s.d<=3).length;
+  $('kpis').innerHTML=`<div class="kpi hl"><small>Receita por mês</small><b>${brl(mrr)}</b></div><div class="kpi"><small>Pagantes</small><b>${paying.length}</b></div><div class="kpi"><small>Em teste</small><b>${trial.length}</b></div><div class="kpi"><small>Vencendo em 3 dias</small><b style="color:${soon?'var(--warn)':'inherit'}">${soon}</b></div>`;
+  const cnt={todos:S.length,teste:trial.length,pagante:paying.length,vencido:S.filter(x=>x.s.key==='vencido'||x.s.key==='atrasado').length,convite:S.filter(x=>!x.k.confirmed).length};
+  const names={todos:'Todos',teste:'Em teste',pagante:'Pagantes',vencido:'Vencidos',convite:'Ainda não entraram'};
+  $('chips').innerHTML=Object.keys(names).map(f=>`<button class="chip${FILTER===f?' on':''}" data-a="filter" data-f="${f}">${names[f]}<i>${cnt[f]}</i></button>`).join('');
+  const q=$('q').value.trim().toLowerCase();
+  let L=S.filter(x=>FILTER==='todos'||(FILTER==='vencido'?['vencido','atrasado'].includes(x.s.key):FILTER==='convite'?!x.k.confirmed:x.s.key===FILTER));
+  if(q)L=L.filter(x=>[x.k.name,x.k.owner_name,x.k.city,x.k.email,x.k.whatsapp].join(' ').toLowerCase().includes(q));
+  if(!KS.length){$('list').innerHTML=`<div class="empty"><h3>Nenhum quiosque ainda</h3><p class="small">Na próxima visita, toque em “Cadastrar quiosque”. Em 1 minuto o dono já está usando.</p></div>`;return}
+  if(!L.length){$('list').innerHTML=`<div class="empty"><h3>Nada por aqui</h3><p class="small">Nenhum quiosque neste filtro.</p></div>`;return}
+  $('list').innerHTML=L.map(({k,s})=>{
+    const tot=Math.max(1,Math.round((new Date(k.trial_ends_at)-new Date(k.created_at))/DAY)),left=Math.max(0,s.d);
+    return `<button class="kc" data-a="open" data-id="${k.id}">
+      <div class="h"><div class="av">${esc(ini(k.name))}</div><div style="flex:1"><h3>${esc(k.name)}</h3><div class="sub">${esc([k.owner_name,k.city].filter(Boolean).join(' · ')||k.email||'')}</div></div><span class="pill ${s.cls}">${esc(s.txt)}</span></div>
+      ${s.key==='teste'?`<div class="bar"><i style="width:${Math.min(100,Math.round(left/tot*100))}%"></i></div>`:''}
+      <div class="foot"><span class="pill ${k.confirmed?'p-ok':'p-warn'}">${k.confirmed?'Acesso ativo':'Ainda não entrou'}</span>${k.orders_7d?`<span class="pill p-mute">${k.orders_7d} pedidos em 7 dias</span>`:''}<span class="meta">${k.last_sign_in?'Entrou '+ago(k.last_sign_in):'Cadastrado '+ago(k.created_at)}</span></div>
+    </button>`}).join('');
+}
+$('q').addEventListener('input',render);
+
+/* ---------- sheet ---------- */
+function openSheet(title,html,v){$('shT').textContent=title;$('shB').innerHTML=html;$('sheet').dataset.v=v||'';$('scrim').classList.add('on');$('sheet').classList.add('on');$('sheet').scrollTop=0;document.body.style.overflow='hidden'}
+function closeSheet(){$('scrim').classList.remove('on');$('sheet').classList.remove('on');document.body.style.overflow='';CUR=null}
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+function newForm(){
+  openSheet('Cadastrar quiosque',`<form id="fK">
+    <div class="box"><h4>Quiosque</h4>
+      <label>Nome do quiosque<input name="kiosk_name" required maxlength="60" placeholder="Ex.: Quiosque Maré Alta" autocomplete="off"></label>
+      <div class="r2"><label>Cidade<select name="city"><option>Santos</option><option>São Vicente</option><option>Guarujá</option><option>Praia Grande</option><option>Bertioga</option><option>Ubatuba</option><option value="">Outra</option></select></label>
+      <label>Guarda-sóis<input name="umbrellas" type="number" inputmode="numeric" min="1" max="50" value="12"></label></div>
+    </div>
+    <div class="box"><h4>Dono</h4>
+      <label>Nome<input name="owner_name" maxlength="80" placeholder="Ex.: Seu Zé" autocomplete="off"></label>
+      <label>WhatsApp<input name="whatsapp" inputmode="tel" placeholder="(13) 99999-9999" autocomplete="off"></label>
+      <label>E-mail de acesso<input name="email" type="email" required placeholder="dono@gmail.com" autocomplete="off" autocapitalize="off"></label>
+    </div>
+    <div class="box"><h4>Tempo grátis</h4>
+      <div class="days" id="dChips">${[7,15,30,60].map(d=>`<button type="button" data-a="dpick" data-d="${d}" class="${d===15?'on':''}">${d} dias</button>`).join('')}</div>
+      <label style="margin:0">Ou digite os dias<input name="trial_days" type="number" inputmode="numeric" min="0" max="365" value="15"></label>
+    </div>
+    <div class="box"><h4>Anotação (só você vê)</h4>
+      <textarea name="note" maxlength="500" placeholder="Ex.: visita 10/12, quer testar no fim de semana, fala com o filho dele"></textarea>
+      <label class="toggle"><input type="checkbox" name="send_email">Mandar convite por e-mail também</label>
+      <p class="small" style="margin:-6px 0 0">Na visita, o mais rápido é o dono escanear o QR que aparece na próxima tela.</p>
+    </div>
+    <p class="err" id="kErr" hidden></p>
+    <button class="btn pri full" id="kGo">Cadastrar e gerar acesso</button>
+  </form>`,'new');
+  $('fK').onsubmit=async e=>{e.preventDefault();const f=e.target,b=$('kGo');$('kErr').hidden=true;b.disabled=true;b.innerHTML='<span class="spin"></span>Criando…';
+    const o=Object.fromEntries(new FormData(f));o.send_email=f.send_email.checked;o.trial_days=Number(o.trial_days)||0;o.umbrellas=Number(o.umbrellas)||10;o.action='create';
+    try{const r=await fn(o);await load();accessView(r.kiosk,r,o)}
+    catch(err){$('kErr').textContent=errMsg(err);$('kErr').hidden=false;b.disabled=false;b.textContent='Cadastrar e gerar acesso'}};
+}
+
+function accessView(k,r,o){
+  const wa=waNum(k.whatsapp||(o&&o.whatsapp));
+  const name=(k.owner_name||'').split(' ')[0];
+  const msg=`Olá${name?' '+name:''}! Seu quiosque ${k.name} já está no Pedivem. Toque no link para criar sua senha e entrar no painel:\n\n${r.link||''}`;
+  openSheet('Acesso do dono',`
+    ${r.email_sent?`<div class="ok">Convite enviado para ${esc(r.email||o?.email||'')}. Se preferir, use o QR agora.</div>`:''}
+    ${r.email_error?`<div class="ok" style="background:rgba(199,125,10,.12);color:#7a4c00">O e-mail não saiu (${esc(errMsg({message:r.email_error}))}). Use o QR ou o WhatsApp.</div>`:''}
+    ${r.link?`<div class="box center"><h4>Peça para o dono escanear com o celular dele</h4><div class="qr">${qrSvg(r.link)}</div>
+      <p class="small" style="margin:0 0 14px">Ele cria a senha e já cai no painel do <b>${esc(k.name)}</b>. O link vale uma vez só e expira em pouco tempo.</p>
+      <div class="stack">${wa?`<a class="btn dark full" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>`:''}<button class="btn line full" data-a="copy" data-t="${esc(r.link)}">Copiar link</button></div></div>`:''}
+    <button class="btn soft full" data-a="open" data-id="${k.id}">Ver quiosque</button>`,'acc');
+}
+const qrSvg=url=>{try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:6,margin:2,scalable:true})}catch(e){return'<p class="small">Não deu para gerar o QR. Use “Copiar link”.</p>'}};
+
+function openK(id,keep){
+  const k=KS.find(x=>x.id===id);if(!k)return;CUR=id;const s=st(k),sc=keep?$('sheet').scrollTop:0;
+  const end=new Date(k.trial_ends_at),paying=s.key==='pagante';
+  const wa=waNum(k.whatsapp);
+  openSheet(k.name,`
+    <div class="box">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><span class="pill ${s.cls}">${esc(s.txt)}</span><span class="pill ${k.confirmed?'p-ok':'p-warn'}">${k.confirmed?'Acesso ativo':'Ainda não entrou'}</span></div>
+      <div class="info">
+        <div><span>Dono</span><b>${esc(k.owner_name||'—')}</b></div>
+        <div><span>E-mail</span><b>${esc(k.email||'—')}</b></div>
+        <div><span>Último acesso</span><b>${k.last_sign_in?ago(k.last_sign_in):'nunca'}</b></div>
+        <div><span>Guarda-sóis</span><b>${k.umbrellas}</b></div>
+        <div><span>Pedidos (7 dias)</span><b>${k.orders_7d}</b></div>
+        <div><span>Último pedido</span><b>${k.last_order?ago(k.last_order):'—'}</b></div>
+        ${k.paid_until?`<div><span>Pago até</span><b>${new Date(k.paid_until).toLocaleDateString('pt-BR')}</b></div>`:''}
+      </div>
+      ${wa?`<a class="btn line full" style="margin-top:14px" href="https://wa.me/${wa}" target="_blank" rel="noopener">Chamar no WhatsApp</a>`:''}
+    </div>
+    <div class="box"><h4>Tempo grátis</h4>
+      ${paying?`<p class="small" style="margin:0 0 12px">Este quiosque já paga a assinatura. Mudar o teste não altera a cobrança.</p>`:''}
+      <div class="big"><b>${Math.max(0,s.d)}</b><span>${Math.max(0,s.d)===1?'dia':'dias'} · até ${end.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'})}</span></div>
+      <div class="adj">${[-7,-1,1,7,15,30].map(d=>`<button class="${d<0?'minus':'plus'}" data-a="trial" data-d="${d}">${d>0?'+':'−'}${Math.abs(d)} ${Math.abs(d)===1?'dia':'dias'}</button>`).join('')}</div>
+      <div class="r2" style="margin-top:12px;align-items:end"><label style="margin:0">Dias a partir de hoje<input id="tSet" type="number" inputmode="numeric" min="0" max="365" placeholder="Ex.: 20"></label><button class="btn dark" data-a="tset">Definir</button></div>
+      <button class="btn dng full" style="margin-top:12px" data-a="tend">Encerrar teste agora</button>
+    </div>
+    <div class="box"><h4>Acesso do dono</h4>
+      <p class="small" style="margin:0 0 12px">${k.confirmed?'Ele já criou a senha. O link abaixo serve para ele criar uma senha nova se esqueceu.':'Ele ainda não criou a senha. Mostre o QR ou mande o link.'}</p>
+      <div class="stack"><button class="btn pri full" data-a="link">${k.confirmed?'Gerar link de nova senha':'Mostrar QR de acesso'}</button><button class="btn line full" data-a="resend">Reenviar por e-mail</button></div>
+    </div>
+    <form class="box" id="fEdit"><h4>Dados</h4>
+      <label>Nome do quiosque<input name="p_name" value="${esc(k.name)}" maxlength="60" required></label>
+      <div class="r2"><label>Dono<input name="p_owner_name" value="${esc(k.owner_name||'')}" maxlength="80"></label><label>Cidade<input name="p_city" value="${esc(k.city||'')}" maxlength="60"></label></div>
+      <label>WhatsApp<input name="p_whatsapp" value="${esc(k.whatsapp||'')}" inputmode="tel" maxlength="30"></label>
+      <label>Anotação<textarea name="p_note" maxlength="500">${esc(k.note||'')}</textarea></label>
+      <button class="btn soft full">Salvar dados</button>
+    </form>
+    <p class="small center">Cadastrado em ${new Date(k.created_at).toLocaleDateString('pt-BR')}</p>`,'k');
+  if(keep)$('sheet').scrollTop=sc;
+  $('fEdit').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;const o=Object.fromEntries(new FormData(e.target));o.p_kiosk=k.id;
+    const {error}=await sb.rpc('pv_admin_update',o);b.disabled=false;if(error){toast(errMsg(error));return}toast('Dados salvos.');load()};
+}
+
+async function trial(days,mode){
+  const {error}=await sb.rpc('pv_admin_trial',{p_kiosk:CUR,p_days:days,p_mode:mode});
+  if(error){toast(errMsg(error));return}
+  toast(mode==='end'?'Teste encerrado.':mode==='set'?'Prazo definido.':(days>0?'+':'−')+Math.abs(days)+(Math.abs(days)===1?' dia':' dias')+' aplicado.');
+  await load();
+}
+
+/* ---------- ações ---------- */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  switch(a){
+    case'toFirst':showAuth('fFirst');$('fEmail').value=$('lEmail').value;return;
+    case'toForgot':showAuth('fForgot');$('rEmail').value=$('lEmail').value;return;
+    case'toLogin':showAuth('fLogin');return;
+    case'logout':await sb.auth.signOut();showAuth('fLogin');return;
+    case'reload':load();return;
+    case'filter':FILTER=b.dataset.f;render();return;
+    case'new':newForm();return;
+    case'close':closeSheet();return;
+    case'open':openK(b.dataset.id);return;
+    case'dpick':document.querySelectorAll('#dChips button').forEach(x=>x.classList.toggle('on',x===b));$('fK').trial_days.value=b.dataset.d;return;
+    case'trial':b.disabled=true;await trial(Number(b.dataset.d),'add');return;
+    case'tset':{const d=parseInt($('tSet').value);if(isNaN(d)||d<0){toast('Digite quantos dias.');return}b.disabled=true;await trial(d,'set');return}
+    case'tend':if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Toque de novo para encerrar';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Encerrar teste agora'}},3500);return}
+      b.disabled=true;await trial(0,'end');return;
+    case'link':{const k=KS.find(x=>x.id===CUR);b.disabled=true;b.innerHTML='<span class="spin"></span>Gerando…';
+      try{const r=await fn({action:'link',kiosk_id:CUR});accessView(k,r)}catch(err){toast(errMsg(err));b.disabled=false;b.textContent='Tentar de novo'}return}
+    case'resend':b.disabled=true;try{const r=await fn({action:'resend',kiosk_id:CUR});toast(r.email_error?errMsg({message:r.email_error}):'E-mail enviado.')}catch(err){toast(errMsg(err))}b.disabled=false;return;
+    case'copy':try{await navigator.clipboard.writeText(b.dataset.t);toast('Link copiado.')}catch(err){toast('Não deu para copiar.')}return;
+  }
+});
+boot();
+</script>
+</body>
+</html>
