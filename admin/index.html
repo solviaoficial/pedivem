@@ -118,6 +118,8 @@ textarea{min-height:76px;resize:vertical}
 .stack{display:grid;gap:10px}
 .info{display:grid;gap:10px;font-size:14.5px}
 .info div{display:flex;justify-content:space-between;gap:12px}.info span{color:var(--mute);font-weight:600}.info b{text-align:right;overflow-wrap:anywhere}
+.danger{border:1.5px solid rgba(196,55,42,.18)}
+.warn{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14.5px;line-height:1.5;color:#3a2a28}
 .toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;background:var(--ocean);color:#fff;font-weight:700;font-size:14px;border-radius:14px;padding:12px 16px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);transition:transform .3s;max-width:92vw}
 .toast.on{transform:translate(-50%,0)}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
@@ -210,7 +212,7 @@ let KS=[],FILTER='todos',CUR=null,NEED_NEW=LINK.type==='recovery';
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
 function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;['fLogin','fFirst','fForgot','fNew','fDenied'].forEach(x=>$(x).hidden=x!==f)}
-const ERR={sem_permissao:'Sem permissão de administrador.',login_necessario:'Entre de novo.',email_invalido:'E-mail inválido.',nome_invalido:'Dê um nome ao quiosque.',nao_encontrado:'Quiosque não encontrado.'};
+const ERR={sem_permissao:'Sem permissão de administrador.',login_necessario:'Entre de novo.',email_invalido:'E-mail inválido.',nome_invalido:'Dê um nome ao quiosque.',nao_encontrado:'Quiosque não encontrado.',confirmacao_invalida:'O nome digitado não confere.'};
 function errMsg(e){const m=(e&&(e.message||e.error))||String(e||'');if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme o e-mail antes de entrar.';if(/already registered/i.test(m))return'Este e-mail já tem acesso. Entre com a senha ou recupere.';if(/rate limit/i.test(m))return'Muitas tentativas. Espere alguns minutos.';if(/^ja_tem_quiosque:/.test(m))return'Este e-mail já é dono do quiosque "'+m.split(':').slice(1).join(':')+'".';if(/not authorized/i.test(m))return'O envio de e-mail ainda não está liberado para clientes.';return ERR[m]||m}
 
 async function fn(body){
@@ -339,7 +341,7 @@ function openK(id,keep){
   const wa=waNum(k.whatsapp);
   openSheet(k.name,`
     <div class="box">
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><span class="pill ${s.cls}">${esc(s.txt)}</span><span class="pill ${k.confirmed?'p-ok':'p-warn'}">${k.confirmed?'Acesso ativo':'Ainda não entrou'}</span></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><span class="pill ${s.cls}">${esc(s.txt)}</span><span class="pill ${k.confirmed?'p-ok':'p-warn'}">${k.confirmed?'Acesso ativo':'Ainda não entrou'}</span>${k.returning?`<span class="pill p-bad">Já excluiu a conta antes</span>`:''}</div>
       <div class="info">
         <div><span>Dono</span><b>${esc(k.owner_name||'—')}</b></div>
         <div><span>E-mail</span><b>${esc(k.email||'—')}</b></div>
@@ -369,12 +371,35 @@ function openK(id,keep){
       <label>Anotação<textarea name="p_note" maxlength="500">${esc(k.note||'')}</textarea></label>
       <button class="btn soft full">Salvar dados</button>
     </form>
+    <div class="box danger"><h4>Zona de perigo</h4>
+      <p class="small" style="margin:0 0 12px">Apaga o quiosque, cardápio, guarda-sóis, pedidos e o login do dono. Não dá para desfazer.</p>
+      <button class="btn dng full" data-a="delask">Excluir cliente</button>
+    </div>
     <p class="small center">Cadastrado em ${new Date(k.created_at).toLocaleDateString('pt-BR')}</p>`,'k');
   if(keep)$('sheet').scrollTop=sc;
   $('fEdit').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;const o=Object.fromEntries(new FormData(e.target));o.p_kiosk=k.id;
     const {error}=await sb.rpc('pv_admin_update',o);b.disabled=false;if(error){toast(errMsg(error));return}toast('Dados salvos.');load()};
 }
 
+function deleteView(k){
+  const s=st(k),paying=s.key==='pagante'||k.has_subscription,days=Math.max(0,s.d);
+  const price=k.billing_method==='card'?110:95;
+  openSheet('Excluir cliente',`
+    <div class="box">
+      <h3 style="font-size:18px;margin-bottom:10px">${esc(k.name)}</h3>
+      <ul class="warn">
+        <li>Apaga para sempre cardápio, guarda-sóis, QR Codes, pedidos e histórico.</li>
+        <li>O dono perde o acesso ao painel na hora, e os QR impressos param de funcionar.</li>
+        ${paying?`<li><b>A assinatura (${brl(price)}/mês) é cancelada no Asaas.</b> Se ele voltar, paga o preço da época, não o promocional de hoje.</li>`:''}
+        ${s.key==='teste'&&days>0?`<li><b>Ele perde os ${days} ${days===1?'dia grátis':'dias grátis'} que restam.</b> Se voltar sozinho pelo site, não ganha novo teste (você ainda pode dar dias manualmente).</li>`:''}
+      </ul>
+      <label style="margin-top:14px">Para confirmar, digite o nome do quiosque<input id="delName" autocomplete="off" placeholder="${esc(k.name)}"></label>
+      <p class="err" id="delErr" hidden></p>
+      <button class="btn full" id="delGo" data-a="delgo" style="background:var(--bad);color:#fff" disabled>Excluir para sempre</button>
+      <button class="btn soft full" style="margin-top:10px" data-a="open" data-id="${k.id}">Cancelar</button>
+    </div>`,'del');
+  $('delName').addEventListener('input',e=>{$('delGo').disabled=e.target.value.trim().toLowerCase()!==String(k.name).trim().toLowerCase()});
+}
 async function trial(days,mode){
   const {error}=await sb.rpc('pv_admin_trial',{p_kiosk:CUR,p_days:days,p_mode:mode});
   if(error){toast(errMsg(error));return}
@@ -403,6 +428,10 @@ document.addEventListener('click',async e=>{
     case'link':{const k=KS.find(x=>x.id===CUR);b.disabled=true;b.innerHTML='<span class="spin"></span>Gerando…';
       try{const r=await fn({action:'link',kiosk_id:CUR});accessView(k,r)}catch(err){toast(errMsg(err));b.disabled=false;b.textContent='Tentar de novo'}return}
     case'resend':b.disabled=true;try{const r=await fn({action:'resend',kiosk_id:CUR});toast(r.email_error?errMsg({message:r.email_error}):'E-mail enviado.')}catch(err){toast(errMsg(err))}b.disabled=false;return;
+    case'delask':{const k=KS.find(x=>x.id===CUR);if(k)deleteView(k);return}
+    case'delgo':{const k=KS.find(x=>x.id===CUR);b.disabled=true;b.innerHTML='<span class="spin"></span>Excluindo…';
+      try{const r=await fn({action:'delete',kiosk_id:CUR,confirm:$('delName').value});closeSheet();toast(r.billing==='falha_ao_cancelar'?'Cliente excluído. Atenção: cancele a assinatura no Asaas manualmente.':'Cliente excluído'+(r.billing==='assinatura_cancelada'?' e assinatura cancelada.':'.'));load()}
+      catch(err){$('delErr').textContent=errMsg(err);$('delErr').hidden=false;b.disabled=false;b.textContent='Excluir para sempre'}return}
     case'copy':try{await navigator.clipboard.writeText(b.dataset.t);toast('Link copiado.')}catch(err){toast('Não deu para copiar.')}return;
   }
 });
