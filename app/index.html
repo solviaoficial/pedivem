@@ -81,6 +81,7 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
       <p class="err" id="lErr" hidden></p>
       <button class="btn pri">Entrar</button>
       <button type="button" class="switch" data-act="toForgot">Esqueci minha senha</button>
+      <button type="button" class="switch" data-act="toFirst">Primeiro acesso · criar minha senha</button>
       <button type="button" class="switch" data-act="toSignup">Ainda não tem conta? Teste 7 dias grátis</button>
     </form>
     <form id="fPass" hidden>
@@ -92,8 +93,8 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
       <button class="btn pri">Salvar e entrar</button>
     </form>
     <form id="fForgot" hidden>
-      <h2>Recuperar senha</h2>
-      <p class="small">Enviamos um link para você criar uma senha nova.</p>
+      <h2 id="fgT">Recuperar senha</h2>
+      <p class="small" id="fgS">Enviamos um link para você criar uma senha nova.</p>
       <label for="fEmail">E-mail<input id="fEmail" type="email" autocomplete="email" required></label>
       <p class="err" id="fErr" hidden></p>
       <div class="okbox" id="fOk" hidden>Pronto! Se este e-mail tiver conta, o link chega em instantes. Veja também a caixa de spam.</div>
@@ -738,6 +739,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 }
 </style>
 <style id="contas">
+#bnav[hidden]{display:none!important}
 .rej{color:#b4321c!important;border:1px solid rgba(180,50,28,.25)!important;background:transparent!important}.rej.sure{background:#b4321c!important;color:#fff!important;border-color:#b4321c!important}
 .ko .rej{width:100%;margin-top:8px}
 
@@ -797,7 +799,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 @media (prefers-reduced-motion:reduce){.evt.in .evc,.cel.in .celc,.evg{animation:none}}
 </style>
 <div class="evt" id="evt" hidden></div><div class="cel" id="cel" hidden aria-live="polite"></div><div class="rain" id="rain" hidden aria-hidden="true"></div>
-<nav class="bnav" id="bnav" aria-label="Seções">
+<nav class="bnav" id="bnav" aria-label="Seções" hidden>
   <button data-act="go" data-v="painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 11a10 8 0 0 1 20 0zM11 12h2v9h-2z"/></svg><span>Painel</span><b id="bnN"></b></button>
   <button data-act="go" data-v="cozinha"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a5 5 0 0 1 4.9 4A4 4 0 0 1 18 15v5H6v-5a4 4 0 0 1 1.1-8A5 5 0 0 1 12 3zM8 17v1h8v-1z"/></svg><span>Cozinha</span></button>
   <button data-act="go" data-v="cardapio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 4v2h8V7zm0 4v2h8v-2z"/></svg><span>Cardápio</span></button>
@@ -848,7 +850,7 @@ function status(u){if(u.call||(u.checks&&u.checks.length))return'chamando';if(O.
 const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 2a7 7 0 1 1-3.6 13l-.3-.2-2.4.6.6-2.3-.2-.4A7 7 0 0 1 12 5z"/></svg>',bill:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>',ppl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg>',qr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg>'};
 
 /* ---------- auth ---------- */
-function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
+function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
 const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/duplicate key.*slug/i.test(m))return'slug';return m};
 $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('lErr').hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});b.disabled=false;
@@ -888,7 +890,7 @@ async function boot(){
   if(own){K=own;ROLE='owner'}
   else if(ks&&ks.length){K=ks[0];const {data:me}=await sb.from('kiosk_staff').select('role').eq('kiosk_id',K.id).eq('user_id',s.user.id).maybeSingle();ROLE=me?.role||'garcom'}
   else{showAuth('fOnb');return}
-  KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('uEmail').textContent=s.user.email;
+  KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('bnav').hidden=false;$('uEmail').textContent=s.user.email;
   applyRole();renderTrial();await loadAll();route();subscribe();if(!R&&ROLE!=='cozinha'){await loadScript(THREE_URL).catch(()=>{});init3d();renderAll()}
 }
 const ALLOWED={owner:null,garcom:['painel','cozinha','historico','ajustes'],cozinha:['cozinha','ajustes']};
@@ -1736,7 +1738,7 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.act,u=b.dataset.u?uOf(b.dataset.u):null,id=b.dataset.id;
   switch(a){
     case'toSignup':showAuth('fSignup');return;
-    case'toForgot':$('fEmail').value=$('lEmail').value;showAuth('fForgot');return;
+    case'toForgot':case'toFirst':{const first=a==='toFirst';$('fgT').textContent=first?'Primeiro acesso':'Recuperar senha';$('fgS').textContent=first?'Digite o e-mail que você passou para o Pedivem. Enviamos um link para você criar sua senha.':'Enviamos um link para você criar uma senha nova.';$('fOk').hidden=true;$('fForgot').querySelector('.btn').hidden=false;$('fEmail').value=$('lEmail').value;showAuth('fForgot');return}
     case'toLogin':showAuth('fLogin');return;
     case'go':location.hash=b.dataset.v;return;
     case'logout':await sb.auth.signOut();return;
