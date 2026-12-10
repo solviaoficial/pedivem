@@ -626,6 +626,10 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
         <b>Sua conta</b><span class="small" id="uEmail"></span>
         <button class="btn" data-act="logout">Sair</button>
       </div>
+      <div class="card frm dzone" data-owner-only>
+        <b>Excluir conta</b><span class="small">Apaga o quiosque e todos os dados dele. Não dá para desfazer.</span>
+        <button class="btn dbtn" type="button" data-act="delme">Excluir minha conta</button>
+      </div>
     </div>
   </main>
 </div>
@@ -739,6 +743,9 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 }
 </style>
 <style id="contas">
+.dzone{border:1.5px solid rgba(196,55,42,.16)}.dbtn{color:#b4321c!important;border:1.5px solid rgba(180,50,28,.3)!important;background:transparent!important}.dbtn.sol{background:#b4321c!important;color:#fff!important;border-color:#b4321c!important}.dbtn:disabled{opacity:.45}
+.dlist{margin:0 0 16px;padding-left:18px;display:grid;gap:9px;font-size:14.5px;line-height:1.5}
+#mbox label{display:block;font-weight:700;font-size:13px;margin:0 0 12px}#mbox label input{display:block;width:100%;margin-top:6px}
 #bnav[hidden]{display:none!important}
 .rej{color:#b4321c!important;border:1px solid rgba(180,50,28,.25)!important;background:transparent!important}.rej.sure{background:#b4321c!important;color:#fff!important;border-color:#b4321c!important}
 .ko .rej{width:100%;margin-top:8px}
@@ -895,6 +902,23 @@ async function boot(){
 }
 const ALLOWED={owner:null,garcom:['painel','cozinha','historico','ajustes'],cozinha:['cozinha','ajustes']};
 const canSee=v=>!ALLOWED[ROLE]||ALLOWED[ROLE].includes(v);
+function openDelete(){
+  const now=Date.now(),te=K.trial_ends_at?new Date(K.trial_ends_at).getTime():0,days=Math.max(0,Math.ceil((te-now)/864e5));
+  const paying=K.plan_status==='active',price=K.billing_method==='card'?110:95;
+  const items=[`<li>O cardápio, os guarda-sóis, os QR Codes, os pedidos e todo o histórico são <b>apagados para sempre</b>.</li>`,
+    `<li>Os QR Codes impressos nos guarda-sóis <b>param de funcionar</b> na hora.</li>`];
+  if(paying)items.push(`<li>Sua assinatura de <b>R$ ${price}/mês</b> é cancelada. Esse é o preço promocional de lançamento: <b>se você voltar no futuro, vai pagar o valor da época, que pode ser maior</b>.</li>`);
+  else if(days>0)items.push(`<li>Você ainda tem <b>${days} ${days===1?'dia grátis':'dias grátis'}</b>. Ao excluir, você <b>perde esse benefício</b>: se criar uma conta de novo, não terá outro período grátis.</li>`);
+  else items.push(`<li>Se criar uma conta de novo, não terá outro período grátis.</li>`);
+  $('mbox').innerHTML=`<h2>Excluir minha conta</h2><p>Antes de continuar, veja o que acontece:</p><ul class="dlist">${items.join('')}</ul>
+    <label for="dConf">Digite <b>EXCLUIR</b> para confirmar<input id="dConf" autocomplete="off" autocapitalize="characters"></label>
+    <label for="dPass">Sua senha<input id="dPass" type="password" autocomplete="current-password"></label>
+    <p class="err" id="dErr" hidden></p>
+    <div class="acts"><button class="btn" data-act="mclose">Manter minha conta</button><button class="btn dbtn sol" data-act="delgo" id="dGo" disabled>Excluir para sempre</button></div>`;
+  $('modal').hidden=false;
+  const chk=()=>{$('dGo').disabled=!($('dConf').value.trim().toUpperCase()==='EXCLUIR'&&$('dPass').value.length>=6)};
+  $('dConf').addEventListener('input',chk);$('dPass').addEventListener('input',chk);
+}
 function applyRole(){
   document.querySelectorAll('.tab').forEach(t=>t.hidden=!canSee(t.dataset.v));
   document.querySelectorAll('#bnav [data-v]').forEach(t=>t.hidden=!canSee(t.dataset.v));
@@ -1742,6 +1766,14 @@ document.addEventListener('click',async e=>{
     case'toLogin':showAuth('fLogin');return;
     case'go':location.hash=b.dataset.v;return;
     case'logout':await sb.auth.signOut();return;
+    case'delme':openDelete();return;
+    case'delgo':{const pw=$('dPass').value,cf=$('dConf').value;$('dErr').hidden=true;b.disabled=true;b.textContent='Excluindo…';
+      try{const {data,error}=await sb.functions.invoke('admin',{body:{action:'delete_self',password:pw,confirm:cf}});
+        let m=error?.message;if(error){try{m=(await error.context.json()).error||m}catch(e){}}else if(data?.error)m=data.error;
+        if(m){$('dErr').textContent=m==='senha_incorreta'?'Senha incorreta.':m==='confirmacao_invalida'?'Digite EXCLUIR para confirmar.':errMsg({message:m});$('dErr').hidden=false;b.disabled=false;b.textContent='Excluir para sempre';return}
+        $('mbox').innerHTML=`<h2>Conta excluída</h2><p>Seus dados foram apagados${data.billing==='assinatura_cancelada'?' e a assinatura foi cancelada':''}. Obrigado por ter usado o Pedivem.</p><div class="acts"><button class="btn pri" data-act="mclose">Fechar</button></div>`;
+        try{localStorage.clear()}catch(e){}await sb.auth.signOut().catch(()=>{});K=null;showAuth('fLogin');
+      }catch(err){$('dErr').textContent=errMsg(err);$('dErr').hidden=false;b.disabled=false;b.textContent='Excluir para sempre'}return}
     case'orej':{if(!(REJ[id]>Date.now())){REJ[id]=Date.now()+4000;document.querySelectorAll(`[data-act=orej][data-id="${id}"]`).forEach(x=>{x.classList.add('sure');x.textContent='Toque de novo para recusar'});setTimeout(()=>{delete REJ[id];document.querySelectorAll(`[data-act=orej][data-id="${id}"]`).forEach(x=>{x.classList.remove('sure');x.textContent=x.dataset.l})},4000);return}
       delete REJ[id];      await act(sb.from('orders').update({status:'canceled',updated_at:new Date().toISOString()}).eq('id',id).eq('status','new'));toast('Pedido recusado. O cliente foi avisado no celular.');return}
     case'ost':await act(sb.from('orders').update({status:b.dataset.v,updated_at:new Date().toISOString()}).eq('id',id));return;
