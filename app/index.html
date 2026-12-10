@@ -80,7 +80,25 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
       <label for="lPass">Senha<input id="lPass" type="password" autocomplete="current-password" required minlength="6"></label>
       <p class="err" id="lErr" hidden></p>
       <button class="btn pri">Entrar</button>
+      <button type="button" class="switch" data-act="toForgot">Esqueci minha senha</button>
       <button type="button" class="switch" data-act="toSignup">Ainda não tem conta? Teste 7 dias grátis</button>
+    </form>
+    <form id="fPass" hidden>
+      <h2 id="pTitle">Crie sua senha</h2>
+      <p class="small" id="pSub">Seu quiosque já está pronto. Escolha uma senha para entrar sempre que quiser.</p>
+      <label for="pPass">Senha<input id="pPass" type="password" autocomplete="new-password" required minlength="8"></label>
+      <label for="pPass2">Repita a senha<input id="pPass2" type="password" autocomplete="new-password" required minlength="8"></label>
+      <p class="err" id="pErr" hidden></p>
+      <button class="btn pri">Salvar e entrar</button>
+    </form>
+    <form id="fForgot" hidden>
+      <h2>Recuperar senha</h2>
+      <p class="small">Enviamos um link para você criar uma senha nova.</p>
+      <label for="fEmail">E-mail<input id="fEmail" type="email" autocomplete="email" required></label>
+      <p class="err" id="fErr" hidden></p>
+      <div class="okbox" id="fOk" hidden>Pronto! Se este e-mail tiver conta, o link chega em instantes. Veja também a caixa de spam.</div>
+      <button class="btn pri">Enviar link</button>
+      <button type="button" class="switch" data-act="toLogin">Voltar para entrar</button>
     </form>
     <form id="fSignup" hidden>
       <h2>Comece grátis por 7 dias</h2>
@@ -794,6 +812,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 <script>
 {
 const SB_URL='https://kxffsjrgtgqhcscjfkmq.supabase.co',SB_KEY='sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV';
+const AUTH_LINK=(()=>{const h=location.hash||'';const t=(h.match(/[#&]type=(\w+)/)||[])[1];const err=decodeURIComponent((h.match(/error_description=([^&]+)/)||[])[1]||'').replace(/\+/g,' ');return{type:t||null,err:err||null}})();
 const sb=supabase.createClient(SB_URL,SB_KEY);
 const BASE=location.href.replace(/[#?].*$/,'').replace(/app\/(index\.html)?$/,'');
 const $=id=>document.getElementById(id);
@@ -829,7 +848,7 @@ function status(u){if(u.call||(u.checks&&u.checks.length))return'chamando';if(O.
 const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 2a7 7 0 1 1-3.6 13l-.3-.2-2.4.6.6-2.3-.2-.4A7 7 0 0 1 12 5z"/></svg>',bill:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>',ppl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg>',qr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg>'};
 
 /* ---------- auth ---------- */
-function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;['fLogin','fSignup','fOnb'].forEach(x=>$(x).hidden=x!==f)}
+function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
 const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/duplicate key.*slug/i.test(m))return'slug';return m};
 $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('lErr').hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});b.disabled=false;
@@ -847,9 +866,21 @@ $('fOnb').addEventListener('submit',async e=>{e.preventDefault();const b=e.targe
     const ins=await sb.from('umbrellas').insert(rows);if(ins.error)res=ins}
   b.disabled=false;if(res.error){$('oErr').textContent=errMsg(res.error);$('oErr').hidden=false;return}boot()});
 
+let NEED_PASS=AUTH_LINK.type==='invite'||AUTH_LINK.type==='recovery';
+$('fPass').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');$('pErr').hidden=true;
+  if($('pPass').value!==$('pPass2').value){$('pErr').textContent='As duas senhas não são iguais.';$('pErr').hidden=false;return}
+  b.disabled=true;const {error}=await sb.auth.updateUser({password:$('pPass').value});b.disabled=false;
+  if(error){$('pErr').textContent=/should be different/i.test(error.message)?'Use uma senha diferente da anterior.':/weak|short|at least/i.test(error.message)?'Senha fraca. Use pelo menos 8 caracteres, com letras e números.':errMsg(error);$('pErr').hidden=false;return}
+  NEED_PASS=false;history.replaceState(null,'',location.pathname);boot()});
+$('fForgot').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('fErr').hidden=true;
+  const {error}=await sb.auth.resetPasswordForEmail($('fEmail').value.trim(),{redirectTo:BASE+'app/'});b.disabled=false;
+  if(error){$('fErr').textContent=/rate limit/i.test(error.message)?'Muitas tentativas. Espere alguns minutos.':errMsg(error);$('fErr').hidden=false;return}
+  $('fOk').hidden=false;b.hidden=true});
 async function boot(){
   const {data:{session:s}}=await sb.auth.getSession();session=s;
+  if(AUTH_LINK.err&&!s){showAuth('fLogin');$('lErr').textContent=/expired|invalid/i.test(AUTH_LINK.err)?'Este link de acesso expirou ou já foi usado. Peça um novo ao Pedivem.':AUTH_LINK.err;$('lErr').hidden=false;history.replaceState(null,'',location.pathname);return}
   if(!s){showAuth(location.hash==='#signup'?'fSignup':'fLogin');return}
+  if(NEED_PASS){if(AUTH_LINK.type==='recovery'){$('pTitle').textContent='Crie uma senha nova';$('pSub').textContent='Depois é só entrar com ela.'}showAuth('fPass');return}
   await sb.rpc('pv_accept_invites');
   const {data:ks,error}=await sb.from('kiosks').select('*').order('created_at');
   if(error){showAuth('fLogin');$('lErr').textContent=errMsg(error);$('lErr').hidden=false;return}
@@ -869,7 +900,7 @@ function applyRole(){
   $('fCfg').hidden=ROLE!=='owner';
   document.querySelectorAll('[data-owner-only]').forEach(x=>x.hidden=ROLE!=='owner');
 }
-sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_IN'&&!K)boot();if(ev==='SIGNED_OUT'){K=null;showAuth('fLogin')}});
+sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(ev==='SIGNED_IN'&&!K)boot();if(ev==='SIGNED_OUT'){K=null;showAuth('fLogin')}});
 
 function renderTrial(){
   const t=$('trial'),now=Date.now();let txt,late=false;
@@ -1705,6 +1736,7 @@ document.addEventListener('click',async e=>{
   const a=b.dataset.act,u=b.dataset.u?uOf(b.dataset.u):null,id=b.dataset.id;
   switch(a){
     case'toSignup':showAuth('fSignup');return;
+    case'toForgot':$('fEmail').value=$('lEmail').value;showAuth('fForgot');return;
     case'toLogin':showAuth('fLogin');return;
     case'go':location.hash=b.dataset.v;return;
     case'logout':await sb.auth.signOut();return;
