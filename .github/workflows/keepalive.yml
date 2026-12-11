@@ -25,7 +25,10 @@ jobs:
           done
           echo "::error::Supabase não respondeu. Veja se o projeto foi pausado."
           exit 1
-      - name: Site do cliente no ar
-        run: curl -sf -o /dev/null https://solviaoficial.github.io/pedivem/p/
-      - name: Painel no ar
-        run: curl -sf -o /dev/null https://solviaoficial.github.io/pedivem/app/
+      - name: Site no ar (VPS)
+        run: |
+          for u in / /app/ /admin/ /p/ /healthz; do
+            curl -sf -o /dev/null --retry 2 --retry-delay 10 "https://pedivem.solviaoficial.com$u" || { echo "::error::Fora do ar: https://pedivem.solviaoficial.com$u"; exit 1; }
+          done
+      - name: Reserva no GitHub Pages
+        run: curl -sf -o /dev/null https://solviaoficial.github.io/pedivem/app/ || echo "::warning::GitHub Pages fora do ar"
