@@ -477,9 +477,8 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
         <label for="stEmail">E-mail<input id="stEmail" type="email" required placeholder="email@exemplo.com"></label>
         <label for="stRole">Função<select id="stRole"><option value="garcom">Garçom</option><option value="cozinha">Cozinha</option></select></label>
         <p class="err" id="stErr" hidden></p>
-        <button class="btn pri">Adicionar</button>
-        <p class="small">Depois, mande este link para a pessoa criar a conta com o mesmo e-mail:</p>
-        <div class="linkbox"><span id="stLink"></span><button type="button" class="btn xs" data-act="copyLink">Copiar</button></div>
+        <button class="btn pri">Adicionar e convidar</button>
+        <p class="small">A pessoa recebe um e-mail do Pedivem para criar a senha. Se preferir, mostre o QR de acesso no seu celular e ela escaneia na hora.</p>
       </form>
     </div>
   </main>
@@ -743,6 +742,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 }
 </style>
 <style id="contas">
+.st .sta{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .dzone{border:1.5px solid rgba(196,55,42,.16)}.dbtn{color:#b4321c!important;border:1.5px solid rgba(180,50,28,.3)!important;background:transparent!important}.dbtn.sol{background:#b4321c!important;color:#fff!important;border-color:#b4321c!important}.dbtn:disabled{opacity:.45}
 .dlist{margin:0 0 16px;padding-left:18px;display:grid;gap:9px;font-size:14.5px;line-height:1.5}
 #mbox label{display:block;font-weight:700;font-size:13px;margin:0 0 12px}#mbox label input{display:block;width:100%;margin-top:6px}
@@ -1480,18 +1480,31 @@ function drawChart(days){
 /* ---------- equipe ---------- */
 let staffAt=0;
 async function loadStaff(force){
-  $('stLink').textContent=BASE+'app/#signup';
   if(!force&&Date.now()-staffAt<20000&&STAFF.length)return renderStaff();staffAt=Date.now();
   const {data}=await sb.from('kiosk_staff').select('*').eq('kiosk_id',K.id).order('created_at');STAFF=data||[];renderStaff();
 }
 function renderStaff(){
-  $('staffList').innerHTML=`<h3 style="font:700 18px 'Unbounded',system-ui,sans-serif;margin:0 0 4px">Sua equipe</h3>`+(STAFF.map(p=>`<div class="st"><div><b>${esc(p.name)}<span class="pill">${p.role==='cozinha'?'Cozinha':'Garçom'}</span>${p.user_id?'<span class="pill ok">ativo</span>':'<span class="pill">aguardando cadastro</span>'}</b><small>${esc(p.email)}</small></div><button class="btn xs warn" data-act="rmStaff" data-id="${p.id}">Remover</button></div>`).join('')||'<p class="empty">Ninguém ainda. Adicione garçons e cozinha para eles usarem o Pedivem no próprio celular.</p>');
+  $('staffList').innerHTML=`<h3 style="font:700 18px 'Unbounded',system-ui,sans-serif;margin:0 0 4px">Sua equipe</h3>`+(STAFF.map(p=>`<div class="st"><div><b>${esc(p.name)}<span class="pill">${p.role==='cozinha'?'Cozinha':'Garçom'}</span>${p.user_id?'<span class="pill ok">ativo</span>':'<span class="pill">convite enviado</span>'}</b><small>${esc(p.email)}</small></div><div class="sta">${p.user_id?'':`<button class="btn xs" data-act="stQR" data-id="${p.id}">QR de acesso</button><button class="btn xs" data-act="stMail" data-id="${p.id}">Reenviar e-mail</button>`}<button class="btn xs warn" data-act="rmStaff" data-id="${p.id}">Remover</button></div></div>`).join('')||'<p class="empty">Ninguém ainda. Adicione garçons e cozinha para eles usarem o Pedivem no próprio celular.</p>');
 }
 $('fStaff').addEventListener('submit',async e=>{e.preventDefault();$('stErr').hidden=true;
   const rec={kiosk_id:K.id,name:$('stName').value.trim(),email:$('stEmail').value.trim().toLowerCase(),role:$('stRole').value};
-  const {error}=await sb.from('kiosk_staff').insert(rec);
-  if(error){$('stErr').textContent=/duplicate/.test(error.message)?'Esse e-mail já está na equipe.':errMsg(error);$('stErr').hidden=false;return}
-  e.target.reset();toast(`${rec.name} adicionado. Mande o link para criar a conta.`,'livre');loadStaff(true)});
+  const b=e.target.querySelector('.btn');b.disabled=true;
+  const {data:row,error}=await sb.from('kiosk_staff').insert(rec).select().single();
+  if(error){b.disabled=false;$('stErr').textContent=/duplicate/.test(error.message)?'Esse e-mail já está na equipe.':errMsg(error);$('stErr').hidden=false;return}
+  e.target.reset();await loadStaff(true);await inviteStaff(row.id,'email');b.disabled=false});
+async function inviteStaff(id,mode){
+  const p=STAFF.find(x=>x.id===id)||{};
+  $('mbox').innerHTML=`<h2>Convidando ${esc(p.name||'')}…</h2><p class="small">Só um instante.</p>`;$('modal').hidden=false;
+  let r,err;
+  try{const {data,error}=await sb.functions.invoke('admin',{body:{action:'invite_staff',staff_id:id,mode}});
+    if(error){try{err=(await error.context.json()).error}catch(e){err=error.message}}else if(data?.error)err=data.error;else r=data}catch(e){err=String(e)}
+  if(err){$('mbox').innerHTML=`<h2>Não deu para convidar</h2><p>${esc(err==='sem_permissao'?'Só o dono do quiosque pode convidar a equipe.':errMsg({message:err}))}</p><div class="acts"><button class="btn pri" data-act="mclose">Fechar</button></div>`;return}
+  const role=p.role==='cozinha'?'cozinha':'garçom';
+  if(r.existing){$('mbox').innerHTML=`<h2>${esc(p.name)} já tem conta</h2><p>Esse e-mail já usa o Pedivem. Agora ele faz parte da sua equipe: é só entrar com a senha de sempre em <b>${esc(BASE)}app/</b>.</p><div class="acts"><button class="btn pri" data-act="mclose">Pronto</button></div>`;loadStaff(true);return}
+  if(r.email_sent){$('mbox').innerHTML=`<h2>Convite enviado</h2><p>Mandamos um e-mail para <b>${esc(r.email)}</b>. ${esc(p.name)} toca no botão, cria a senha e já entra como ${role}.</p><p class="small">Não chegou? Peça para olhar no spam, ou mostre o QR de acesso no seu celular.</p><div class="acts"><button class="btn" data-act="stQR" data-id="${id}">Mostrar QR</button><button class="btn pri" data-act="mclose">Pronto</button></div>`;return}
+  const wa=`Oi ${p.name}! Você entrou na equipe do ${K.name} no Pedivem. Toque no link para criar sua senha:\n\n${r.link}`;
+  $('mbox').innerHTML=`<h2>Acesso de ${esc(p.name)}</h2><p>Peça para ${esc(p.name)} escanear com o celular. Ele cria a senha e já entra como ${role}.</p><div class="tag"><div class="qr">${qrSvg(r.link,4)}</div><span>Vale uma vez e expira em pouco tempo</span></div><div class="acts"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener">Enviar no WhatsApp</a><button class="btn pri" data-act="mclose">Pronto</button></div>`;
+}
 
 /* ---------- fotos do cardápio ---------- */
 let photoFile=null,photoRemove=false;
@@ -1824,7 +1837,8 @@ document.addEventListener('click',async e=>{
     case'kgo':await act(sb.from('orders').update({status:b.dataset.v,updated_at:new Date().toISOString()}).eq('id',id));return;
     case'rng':RNG=+b.dataset.v;document.querySelectorAll('[data-act="rng"]').forEach(x=>x.setAttribute('aria-pressed',x===b));loadReport(true);return;
     case'rmStaff':{const st=STAFF.find(x=>x.id===id);if(st&&await act(sb.from('kiosk_staff').delete().eq('id',id),`${st.name} saiu da equipe`))loadStaff(true);return}
-    case'copyLink':{try{await navigator.clipboard.writeText($('stLink').textContent);toast('Link copiado','livre')}catch(e){toast('Copie o link manualmente','chamando')}return}
+    case'stQR':inviteStaff(id,'link');return;
+    case'stMail':inviteStaff(id,'email');return;
     case'rmPhoto':photoFile=null;photoRemove=true;showPrev(null);return;
     case'imp':openImp(b.dataset.v);return;
     case'impClose':closeImp();return;
