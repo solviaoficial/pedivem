@@ -120,7 +120,14 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
       <p class="err" id="oErr" hidden></p>
       <button class="btn pri">Criar meu quiosque</button>
       <p class="small">Já deixamos um cardápio de exemplo para você ajustar. Os nomes dos guarda-sóis você troca quando quiser, um por um.</p>
+      <p class="small who">Conectado como <b class="whoEm"></b>. <button type="button" class="switch inl" data-act="otherAcc">Entrar com outra conta</button></p>
     </form>
+    <div id="fAdmAcc" hidden>
+      <h2>Conta de administrador</h2>
+      <p class="small">Você está conectado como <b class="whoEm"></b>, a conta que gerencia o Pedivem. O painel do quiosque é para os donos e a equipe.</p>
+      <a class="btn pri" href="../admin/" style="display:flex;justify-content:center;text-decoration:none">Abrir o Admin</a>
+      <button type="button" class="switch" data-act="otherAcc">Entrar com a conta de um quiosque</button>
+    </div>
   </div>
 </section>
 
@@ -742,6 +749,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 }
 </style>
 <style id="contas">
+.who{margin-top:14px;padding-top:14px;border-top:1px solid rgba(6,38,46,.1)}.switch.inl{display:inline;padding:0;width:auto;font-size:inherit}
 .st .sta{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .dzone{border:1.5px solid rgba(196,55,42,.16)}.dbtn{color:#b4321c!important;border:1.5px solid rgba(180,50,28,.3)!important;background:transparent!important}.dbtn.sol{background:#b4321c!important;color:#fff!important;border-color:#b4321c!important}.dbtn:disabled{opacity:.45}
 .dlist{margin:0 0 16px;padding-left:18px;display:grid;gap:9px;font-size:14.5px;line-height:1.5}
@@ -857,7 +865,7 @@ function status(u){if(u.call||(u.checks&&u.checks.length))return'chamando';if(O.
 const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 2a7 7 0 1 1-3.6 13l-.3-.2-2.4.6.6-2.3-.2-.4A7 7 0 0 1 12 5z"/></svg>',bill:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>',ppl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg>',qr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg>'};
 
 /* ---------- auth ---------- */
-function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
+function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot','fAdmAcc'].forEach(x=>$(x).hidden=x!==f)}
 const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/duplicate key.*slug/i.test(m))return'slug';return m};
 $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('lErr').hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});b.disabled=false;
@@ -896,7 +904,9 @@ async function boot(){
   const own=(ks||[]).find(k=>k.owner_id===s.user.id);
   if(own){K=own;ROLE='owner'}
   else if(ks&&ks.length){K=ks[0];const {data:me}=await sb.from('kiosk_staff').select('role').eq('kiosk_id',K.id).eq('user_id',s.user.id).maybeSingle();ROLE=me?.role||'garcom'}
-  else{showAuth('fOnb');return}
+  else{document.querySelectorAll('.whoEm').forEach(e=>e.textContent=s.user.email||'');
+    let isAdm=false;try{isAdm=(await sb.rpc('pv_is_admin')).data===true}catch(e){}
+    showAuth(isAdm?'fAdmAcc':'fOnb');return}
   KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('bnav').hidden=false;$('uEmail').textContent=s.user.email;
   applyRole();renderTrial();await loadAll();route();subscribe();if(!R&&ROLE!=='cozinha'){await loadScript(THREE_URL).catch(()=>{});init3d();renderAll()}
 }
@@ -1780,6 +1790,7 @@ document.addEventListener('click',async e=>{
     case'go':location.hash=b.dataset.v;return;
     case'logout':await sb.auth.signOut();return;
     case'delme':openDelete();return;
+    case'otherAcc':await sb.auth.signOut();K=null;showAuth('fLogin');return;
     case'delgo':{const pw=$('dPass').value,cf=$('dConf').value;$('dErr').hidden=true;b.disabled=true;b.textContent='Excluindo…';
       try{const {data,error}=await sb.functions.invoke('admin',{body:{action:'delete_self',password:pw,confirm:cf}});
         let m=error?.message;if(error){try{m=(await error.context.json()).error||m}catch(e){}}else if(data?.error)m=data.error;
