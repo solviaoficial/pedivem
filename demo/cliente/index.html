@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06262e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://kxffsjrgtgqhcscjfkmq.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<title>Pedivem · Demonstração do cliente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE friendly beach waiter in your pocket: short, warm, zero jargon
+   IDEA order from your guarda-sol without waving at anyone
+   PICTURE ocean header with the umbrella code, menu on warm sand
+   COLOUR ocean #06262e header, sand #fff5e6 page, sun #ff6b35 actions, sea #17b3b6 accents
+   TYPE Unbounded for titles and prices + Manrope for text
+   LAYOUT single phone column, sticky category chips, floating cart bar, bottom sheets */
+:root{color-scheme:light;--bg:#fff5e6;--ink:#0b2228;--mute:#5b6b6d;--card:#fff;--line:#eddcbf;--head:#06262e;--deep:#0b4a56;--sun:#ff6b35;--sea:#17b3b6;--ok:#1b9a5a;--sh:0 1px 2px rgba(6,38,46,.05),0 10px 26px -14px rgba(6,38,46,.3)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Manrope',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font-family:inherit}
+svg{display:block}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:800 16px/1.1 'Manrope',system-ui,sans-serif;cursor:pointer;width:100%}
+.btn.pri{background:var(--sun);color:#fff;border-color:transparent;box-shadow:0 10px 24px -12px rgba(255,107,53,.8)}
+.btn.dark{background:var(--head);color:#fff;border-color:transparent}
+.btn:disabled{opacity:.55}
+input,textarea{font-size:16px;min-height:54px;padding:0 16px;border-radius:16px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%}
+textarea{padding:12px 16px;min-height:60px;resize:none}
+input:focus,textarea:focus{outline:none;border-color:var(--sun)}
+.wrap{max-width:560px;margin:0 auto}
+.top{background:radial-gradient(500px 260px at 90% -20%,rgba(255,178,63,.4),transparent 60%),radial-gradient(400px 260px at 0 120%,rgba(23,179,182,.45),transparent 60%),var(--head);color:#fff;padding:18px 20px 22px;padding-top:max(18px,env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:8px;font:800 15px 'Unbounded',system-ui,sans-serif;letter-spacing:-.02em;opacity:.9}
+.mark{width:26px;height:26px;border-radius:8px;background:var(--sun);display:grid;place-items:center}
+.where{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:16px}
+.where h1{font:800 26px/1.1 'Unbounded',system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+.where p{margin:4px 0 0;color:rgba(255,255,255,.78);font-weight:600}
+.gs{flex:none;text-align:center;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:8px 14px}
+.gs small{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.gs b{font:800 24px/1.1 'Unbounded',system-ui,sans-serif;color:#ffd2bf}
+.stage{padding:22px 20px 40px}
+.stage h2{font:800 24px/1.15 'Unbounded',system-ui,sans-serif;margin:0 0 8px;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 18px}
+.stack{display:grid;gap:12px}
+.err{color:#c62f32;font-weight:700;margin:0}
+.netb{position:fixed;top:0;left:0;right:0;z-index:90;background:#06262e;color:#ffd9c7;font:600 13px/1 Manrope,sans-serif;text-align:center;padding:10px 12px calc(10px);padding-top:max(10px,env(safe-area-inset-top));letter-spacing:.01em}
+.netb::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff6b35;margin-right:8px;vertical-align:1px;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.netb:not([hidden])~.toast{top:calc(max(14px,env(safe-area-inset-top)) + 36px)}
+.spin{width:46px;height:46px;margin:0 auto 18px;border-radius:50%;border:4px solid rgba(6,38,46,.12);border-top-color:#ff6b35;animation:sp .9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.keep{display:flex;gap:12px;align-items:flex-start;margin:0 20px 14px;padding:14px 14px 14px 16px;border-radius:18px;background:#06262e;color:#e9f3f2}
+.keep svg{flex:none;color:#ff6b35;margin-top:2px}.keep p{margin:0;font-size:13.5px;line-height:1.45;color:rgba(233,243,242,.82)}.keep b{color:#fff;display:block;margin-bottom:2px}
+.keep button{flex:none;align-self:center;border:0;border-radius:999px;padding:9px 13px;background:rgba(255,255,255,.1);color:#fff;font:700 13px Manrope,sans-serif}
+.center{min-height:60svh;display:grid;place-items:center;text-align:center;padding:30px 24px}
+.center .big{font:800 26px/1.15 'Unbounded',system-ui,sans-serif;margin:14px 0 6px}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--sun);animation:sp 1s linear infinite;margin:auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* grupos */
+.grp{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:2px solid var(--line);background:#fff;cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit;min-height:64px}
+.grp .ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);flex:none;display:grid;place-items:center;color:#fff}
+.grp[aria-pressed="true"]{border-color:var(--sun);background:#fff1ea}
+.grp[aria-pressed="true"] .ck{background:var(--sun);border-color:var(--sun)}
+.grp b{display:block}
+.grp small{color:var(--mute)}
+.ava{display:flex}
+.ava i{width:34px;height:34px;border-radius:50%;background:var(--sea);color:#fff;display:grid;place-items:center;font:800 13px 'Manrope',system-ui,sans-serif;font-style:normal;border:2px solid #fff;margin-left:-8px}
+.ava i:first-child{margin-left:0}
+/* menu */
+.chips{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:12px 20px;scrollbar-width:none;border-bottom:1px solid var(--line)}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:0 16px;min-height:40px;font:800 14px 'Manrope',system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--head);color:#fff;border-color:var(--head)}
+.hello{padding:16px 20px 0;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.hello b{font-size:17px}
+.hello small{color:var(--mute);display:block}
+.ban{margin:14px 20px 0;background:#fff;border-radius:20px;box-shadow:var(--sh);padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-left:4px solid var(--sea)}
+.ban.ask{border-left-color:var(--sun);grid-template-columns:minmax(0,1fr)}
+.ban b{display:block}.ban small{color:var(--mute)}
+.ban .bb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn.sm{min-height:44px;font-size:14px;padding:0 14px;width:auto}
+.ban .bb .btn{width:100%}
+.status{margin:14px 20px 0;background:#fff;border-radius:20px;box-shadow:var(--sh);padding:14px 16px;display:grid;gap:10px}
+.ost{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
+.ost .dot{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font:800 12px 'Unbounded',system-ui,sans-serif}
+.ost b{display:block}
+.ost small{color:var(--mute)}
+.bar3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px}
+.bar3 i{height:5px;border-radius:9px;background:var(--line)}
+.bar3 i.on{background:var(--sun)}
+.cat{padding:8px 20px 0;scroll-margin-top:70px}
+.cat h3{font:800 18px 'Unbounded',system-ui,sans-serif;margin:16px 0 6px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.it.wp{grid-template-columns:76px minmax(0,1fr) auto}
+.ip{width:76px;height:76px;border-radius:16px;object-fit:cover;background:var(--line);display:block}
+.it b{display:block;font-size:16px}
+.it small{color:var(--mute);display:block}
+.it .pr{font:700 15px 'Unbounded',system-ui,sans-serif;margin-top:4px;display:block}
+.qty{display:flex;align-items:center;gap:6px}
+.qb{width:44px;height:44px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:800 22px/1 'Manrope',system-ui,sans-serif;color:var(--ink);cursor:pointer;display:grid;place-items:center}
+.qb.add{background:var(--sun);border-color:var(--sun);color:#fff}
+.qn{min-width:22px;text-align:center;font-weight:800}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.dock .wrap{display:grid;gap:8px}
+.cartb{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;padding:0 20px;border-radius:18px;border:0;background:var(--sun);color:#fff;font:800 16px 'Manrope',system-ui,sans-serif;box-shadow:0 14px 30px -14px rgba(255,107,53,.9);cursor:pointer;width:100%}
+.cartb span:last-child{font-family:'Unbounded',system-ui,sans-serif}
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ab{display:grid;justify-items:center;gap:2px;min-height:58px;padding:8px 4px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);font:800 13px 'Manrope',system-ui,sans-serif;cursor:pointer;position:relative;box-shadow:var(--sh)}
+.ab svg{width:22px;height:22px;color:var(--deep)}
+.ab.on{background:#fff1ea;border-color:var(--sun)}
+.ab .nb{position:absolute;top:6px;right:calc(50% - 22px);min-width:18px;height:18px;border-radius:9px;background:var(--sun);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 4px}
+.spacer{height:170px}
+/* sheets */
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(6,38,46,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .2s}
+.scrim.in{opacity:1}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88svh;border-radius:26px 26px 0 0;display:flex;flex-direction:column;transform:translateY(30px);transition:transform .25s}
+.scrim.in .sheet{transform:none}
+.sh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:18px 20px 10px}
+.sh h2{font:800 20px 'Unbounded',system-ui,sans-serif;margin:0}
+.x{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:#fff;font-size:24px;cursor:pointer;color:var(--ink)}
+.sb{overflow:auto;padding:4px 20px 16px}
+.sf{padding:12px 20px;padding-bottom:max(14px,env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;gap:8px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tot{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 4px;font-weight:800}
+.tot b{font:800 24px 'Unbounded',system-ui,sans-serif}
+.pc{background:#fff;border-radius:18px;padding:14px 16px;margin-bottom:10px;box-shadow:var(--sh)}
+.pc.mine{outline:2px solid var(--sun)}
+.pch{display:flex;justify-content:space-between;gap:10px;font-weight:800}
+.pc small{color:var(--mute);display:block}
+.pp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding-top:8px;font-size:15px}
+.pp .n{font-weight:700}
+.pp .its{grid-column:1/-1;color:var(--mute);font-size:14px}
+.note{background:#e8f6ee;border-radius:16px;padding:12px 14px;font-weight:700;margin:6px 0 12px}
+.thread{display:flex;flex-direction:column;gap:8px;padding:6px 0}
+.bub{max-width:82%;padding:10px 14px;border-radius:18px;background:#fff;box-shadow:var(--sh);font-size:15px}
+.bub.me{align-self:flex-end;background:var(--deep);color:#fff;border-bottom-right-radius:6px}
+.bub.them{border-bottom-left-radius:6px}
+.bub small{display:block;font-size:11px;opacity:.65;margin-top:2px}
+.msgf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.msgf .btn{width:auto}
+.toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));z-index:60;transform:translate(-50%,-140%);transition:transform .3s;background:var(--head);color:#fff;padding:12px 18px;border-radius:16px;font-weight:700;box-shadow:0 14px 30px -12px rgba(0,0,0,.4);max-width:calc(100% - 28px)}
+.toast.in{transform:translate(-50%,0)}
+.empty{color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11a10 8 0 0 1 20 0z" fill="#fff"/><path d="M12 3v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span>pedivem</div>
+  <div class="where"><div><h1 id="kname">Carregando…</h1><p id="ksub">Peça direto do seu guarda-sol</p></div><div class="gs" id="gsBox" hidden><small>Guarda-sol</small><b id="gsCode"></b></div></div>
+</div></header>
+
+<main class="wrap" id="app"><div class="center"><div class="spin" aria-label="Carregando"></div></div></main>
+
+<div class="dock" id="dock" hidden><div class="wrap">
+  <button class="cartb" id="cartBtn" data-act="cart" hidden><span id="cartN"></span><span id="cartT"></span></button>
+  <div class="acts">
+    <button class="ab" id="aConta" data-act="conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>Conta</button>
+    <button class="ab" id="aCall" data-act="call"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a2 2 0 0 1 2 2v.3A7 7 0 0 1 19 11v5l2 2v1H3v-1l2-2v-5a7 7 0 0 1 5-6.7V4a2 2 0 0 1 2-2zm-2 18h4a2 2 0 0 1-4 0z"/></svg><span id="callL">Garçom</span></button>
+    <button class="ab" id="aMsg" data-act="msgs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v12H9l-5 4z"/></svg>Mensagem<span class="nb" id="msgN" hidden></span></button>
+  </div>
+</div></div>
+
+<div class="netb" id="netb" hidden role="status">Sem sinal · tentando reconectar…</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div id="scan" class="scan" aria-hidden="true">
+  <div class="cam"><div class="sand"></div>
+    <div class="plate"><span class="pb">pedivem</span><b>Guarda-sol 12</b><svg viewBox="-1 -1 23 23" class="sqr" aria-hidden="true"><rect x="-1" y="-1" width="23" height="23" fill="#fff"/><g fill="#06262e"><rect x="0" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/><rect x="0" y="8" width="1" height="1"/><rect x="0" y="11" width="1" height="1"/><rect x="0" y="12" width="1" height="1"/><rect x="0" y="14" width="1" height="1"/><rect x="0" y="15" width="1" height="1"/><rect x="0" y="16" width="1" height="1"/><rect x="0" y="17" width="1" height="1"/><rect x="0" y="18" width="1" height="1"/><rect x="0" y="19" width="1" height="1"/><rect x="0" y="20" width="1" height="1"/><rect x="1" y="0" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="1" y="8" width="1" height="1"/><rect x="1" y="9" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="1" y="20" width="1" height="1"/><rect x="2" y="0" width="1" height="1"/><rect x="2" y="2" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="2" y="4" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="2" y="11" width="1" height="1"/><rect x="2" y="12" width="1" height="1"/><rect x="2" y="14" width="1" height="1"/><rect x="2" y="16" width="1" height="1"/><rect x="2" y="17" width="1" height="1"/><rect x="2" y="18" width="1" height="1"/><rect x="2" y="20" width="1" height="1"/><rect x="3" y="0" width="1" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="3" y="4" width="1" height="1"/><rect x="3" y="6" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/><rect x="3" y="14" width="1" height="1"/><rect x="3" y="16" width="1" height="1"/><rect x="3" y="17" width="1" height="1"/><rect x="3" y="18" width="1" height="1"/><rect x="3" y="20" width="1" height="1"/><rect x="4" y="0" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="4" y="3" width="1" height="1"/><rect x="4" y="4" width="1" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="4" y="12" width="1" height="1"/><rect x="4" y="14" width="1" height="1"/><rect x="4" y="16" width="1" height="1"/><rect x="4" y="17" width="1" height="1"/><rect x="4" y="18" width="1" height="1"/><rect x="4" y="20" width="1" height="1"/><rect x="5" y="0" width="1" height="1"/><rect x="5" y="6" width="1" height="1"/><rect x="5" y="10" width="1" height="1"/><rect x="5" y="14" width="1" height="1"/><rect x="5" y="20" width="1" height="1"/><rect x="6" y="0" width="1" height="1"/><rect x="6" y="1" width="1" height="1"/><rect x="6" y="2" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/><rect x="6" y="4" width="1" height="1"/><rect x="6" y="5" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="6" y="9" width="1" height="1"/><rect x="6" y="10" width="1" height="1"/><rect x="6" y="11" width="1" height="1"/><rect x="6" y="14" width="1" height="1"/><rect x="6" y="15" width="1" height="1"/><rect x="6" y="16" width="1" height="1"/><rect x="6" y="17" width="1" height="1"/><rect x="6" y="18" width="1" height="1"/><rect x="6" y="19" width="1" height="1"/><rect x="6" y="20" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="7" y="10" width="1" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="8" y="0" width="1" height="1"/><rect x="8" y="1" width="1" height="1"/><rect x="8" y="3" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="8" y="10" width="1" height="1"/><rect x="8" y="11" width="1" height="1"/><rect x="8" y="14" width="1" height="1"/><rect x="8" y="15" width="1" height="1"/><rect x="8" y="16" width="1" height="1"/><rect x="8" y="20" width="1" height="1"/><rect x="9" y="1" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="9" y="9" width="1" height="1"/><rect x="9" y="11" width="1" height="1"/><rect x="9" y="12" width="1" height="1"/><rect x="9" y="13" width="1" height="1"/><rect x="9" y="15" width="1" height="1"/><rect x="9" y="16" width="1" height="1"/><rect x="9" y="17" width="1" height="1"/><rect x="9" y="18" width="1" height="1"/><rect x="9" y="19" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/><rect x="10" y="4" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="10" y="8" width="1" height="1"/><rect x="10" y="9" width="1" height="1"/><rect x="10" y="11" width="1" height="1"/><rect x="10" y="12" width="1" height="1"/><rect x="10" y="13" width="1" height="1"/><rect x="10" y="14" width="1" height="1"/><rect x="10" y="19" width="1" height="1"/><rect x="10" y="20" width="1" height="1"/><rect x="11" y="3" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="11" y="10" width="1" height="1"/><rect x="11" y="11" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="11" y="18" width="1" height="1"/><rect x="11" y="19" width="1" height="1"/><rect x="11" y="20" width="1" height="1"/><rect x="12" y="2" width="1" height="1"/><rect x="12" y="4" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="12" y="13" width="1" height="1"/><rect x="12" y="18" width="1" height="1"/><rect x="12" y="19" width="1" height="1"/><rect x="13" y="9" width="1" height="1"/><rect x="13" y="17" width="1" height="1"/><rect x="13" y="18" width="1" height="1"/><rect x="13" y="19" width="1" height="1"/><rect x="13" y="20" width="1" height="1"/><rect x="14" y="0" width="1" height="1"/><rect x="14" y="1" width="1" height="1"/><rect x="14" y="2" width="1" height="1"/><rect x="14" y="3" width="1" height="1"/><rect x="14" y="4" width="1" height="1"/><rect x="14" y="5" width="1" height="1"/><rect x="14" y="6" width="1" height="1"/><rect x="14" y="12" width="1" height="1"/><rect x="14" y="15" width="1" height="1"/><rect x="14" y="16" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="14" y="18" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="15" y="0" width="1" height="1"/><rect x="15" y="6" width="1" height="1"/><rect x="15" y="8" width="1" height="1"/><rect x="15" y="9" width="1" height="1"/><rect x="15" y="14" width="1" height="1"/><rect x="15" y="15" width="1" height="1"/><rect x="15" y="17" width="1" height="1"/><rect x="15" y="18" width="1" height="1"/><rect x="15" y="20" width="1" height="1"/><rect x="16" y="0" width="1" height="1"/><rect x="16" y="2" width="1" height="1"/><rect x="16" y="3" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="16" y="6" width="1" height="1"/><rect x="16" y="8" width="1" height="1"/><rect x="16" y="9" width="1" height="1"/><rect x="16" y="11" width="1" height="1"/><rect x="16" y="12" width="1" height="1"/><rect x="16" y="13" width="1" height="1"/><rect x="16" y="14" width="1" height="1"/><rect x="16" y="15" width="1" height="1"/><rect x="16" y="16" width="1" height="1"/><rect x="16" y="20" width="1" height="1"/><rect x="17" y="0" width="1" height="1"/><rect x="17" y="2" width="1" height="1"/><rect x="17" y="3" width="1" height="1"/><rect x="17" y="4" width="1" height="1"/><rect x="17" y="6" width="1" height="1"/><rect x="17" y="8" width="1" height="1"/><rect x="17" y="11" width="1" height="1"/><rect x="17" y="12" width="1" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="17" y="18" width="1" height="1"/><rect x="18" y="0" width="1" height="1"/><rect x="18" y="2" width="1" height="1"/><rect x="18" y="3" width="1" height="1"/><rect x="18" y="4" width="1" height="1"/><rect x="18" y="6" width="1" height="1"/><rect x="18" y="11" width="1" height="1"/><rect x="18" y="13" width="1" height="1"/><rect x="18" y="15" width="1" height="1"/><rect x="18" y="16" width="1" height="1"/><rect x="18" y="17" width="1" height="1"/><rect x="18" y="18" width="1" height="1"/><rect x="18" y="20" width="1" height="1"/><rect x="19" y="0" width="1" height="1"/><rect x="19" y="6" width="1" height="1"/><rect x="19" y="8" width="1" height="1"/><rect x="19" y="10" width="1" height="1"/><rect x="19" y="13" width="1" height="1"/><rect x="19" y="16" width="1" height="1"/><rect x="19" y="17" width="1" height="1"/><rect x="20" y="0" width="1" height="1"/><rect x="20" y="1" width="1" height="1"/><rect x="20" y="2" width="1" height="1"/><rect x="20" y="3" width="1" height="1"/><rect x="20" y="4" width="1" height="1"/><rect x="20" y="5" width="1" height="1"/><rect x="20" y="6" width="1" height="1"/><rect x="20" y="9" width="1" height="1"/><rect x="20" y="11" width="1" height="1"/><rect x="20" y="12" width="1" height="1"/><rect x="20" y="13" width="1" height="1"/><rect x="20" y="14" width="1" height="1"/><rect x="20" y="15" width="1" height="1"/><rect x="20" y="17" width="1" height="1"/><rect x="20" y="18" width="1" height="1"/><rect x="20" y="19" width="1" height="1"/></g></svg><small>Aponte a câmera para pedir</small></div>
+    <div class="vf"><i></i><i></i><i></i><i></i><span class="beam"></span></div>
+    <button class="hit" id="scanHit"><span class="lk"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg></span><span><b>Quiosque Maré Alta</b><small>solviaoficial.github.io/pedivem</small></span></button>
+  </div>
+</div>
+<style>
+.scan{position:fixed;inset:0;z-index:100;background:#000;display:grid;place-items:center;transition:opacity .5s}
+.scan.out{opacity:0;pointer-events:none}
+.cam{position:relative;width:min(100%,560px);height:100%;overflow:hidden;background:radial-gradient(120% 70% at 50% 110%,#e9d7b4,#c9b38c 60%,#8fb8c2)}
+.cam .sand{position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(#d9c39a,#e8d6b0);filter:blur(1px)}
+.plate{position:absolute;left:50%;top:50%;width:230px;transform:translate(-50%,-50%) rotate(-4deg) scale(.92);background:#fff;border:3px solid #06262e;border-radius:22px;padding:16px;display:grid;justify-items:center;gap:8px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);animation:zoom 2.2s ease-in forwards;filter:blur(1.5px)}
+@keyframes zoom{60%{filter:blur(0)}100%{filter:blur(0);transform:translate(-50%,-50%) rotate(0) scale(1.08)}}
+.plate .pb{font:800 13px 'Unbounded',sans-serif;color:#ff6b35}
+.plate b{font:800 22px 'Unbounded',sans-serif;color:#06262e}
+.plate small{font:700 12px 'Manrope',sans-serif;color:#5b6b6d}
+.sqr{width:150px;height:150px}
+.vf{position:absolute;left:50%;top:50%;width:260px;height:260px;transform:translate(-50%,-50%)}
+.vf i{position:absolute;width:42px;height:42px;border:4px solid #ffd400;border-radius:6px}
+.vf i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.vf i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.vf i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.vf i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.beam{position:absolute;left:8px;right:8px;height:2px;background:#ffd400;box-shadow:0 0 12px #ffd400;animation:beam 1.1s ease-in-out infinite alternate}
+@keyframes beam{from{top:10%}to{top:90%}}
+.hit{position:absolute;left:50%;bottom:max(36px,env(safe-area-inset-bottom));transform:translate(-50%,30px);opacity:0;display:flex;align-items:center;gap:10px;padding:10px 16px 10px 10px;border:0;border-radius:18px;background:rgba(30,30,30,.82);backdrop-filter:blur(12px);color:#fff;text-align:left;cursor:pointer;transition:all .4s cubic-bezier(.2,1.3,.4,1);font:inherit;width:max-content;max-width:90%}
+.hit.on{transform:translate(-50%,0);opacity:1}
+.hit .lk{width:38px;height:38px;border-radius:11px;background:#ffd400;color:#000;display:grid;place-items:center}
+.hit b{display:block;font-size:15px}.hit small{display:block;font-size:12px;opacity:.75}
+@media (prefers-reduced-motion:reduce){.plate,.beam{animation:none}}
+</style>
+<script>
+(function(){const sc=document.getElementById('scan'),hit=document.getElementById('scanHit');let done=false;
+ const go=()=>{if(done)return;done=true;sc.classList.add('out');setTimeout(()=>sc.remove(),550);window.__go&&window.__go()};
+ setTimeout(()=>{hit.classList.add('on');document.querySelector('.vf').style.opacity='.35'},1900);
+ hit.onclick=go;setTimeout(go,4200);})();
+</script>
+<header class="top"><div class="wrap">
+  <div class="brand"><span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11a10 8 0 0 1 20 0z" fill="#fff"/><path d="M12 3v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span>pedivem</div>
+  <div class="where"><div><h1 id="kname">Carregando…</h1><p id="ksub">Peça direto do seu guarda-sol</p></div><div class="gs" id="gsBox" hidden><small>Guarda-sol</small><b id="gsCode"></b></div></div>
+</div></header>
+
+<main class="wrap" id="app"><div class="center"><div class="spin" aria-label="Carregando"></div></div></main>
+
+<div class="dock" id="dock" hidden><div class="wrap">
+  <button class="cartb" id="cartBtn" data-act="cart" hidden><span id="cartN"></span><span id="cartT"></span></button>
+  <div class="acts">
+    <button class="ab" id="aConta" data-act="conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>Conta</button>
+    <button class="ab" id="aCall" data-act="call"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a2 2 0 0 1 2 2v.3A7 7 0 0 1 19 11v5l2 2v1H3v-1l2-2v-5a7 7 0 0 1 5-6.7V4a2 2 0 0 1 2-2zm-2 18h4a2 2 0 0 1-4 0z"/></svg><span id="callL">Garçom</span></button>
+    <button class="ab" id="aMsg" data-act="msgs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v12H9l-5 4z"/></svg>Mensagem<span class="nb" id="msgN" hidden></span></button>
+  </div>
+</div></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const MENU={kiosk:{name:'Quiosque Maré Alta',slug:'mare-alta',active:true},umbrella:'12',
+ categories:[
+  {id:'c1',name:'Bebidas',items:[{id:'m1',name:'Cerveja lata 350 ml',description:'Bem gelada',price:9},{id:'m2',name:'Água de coco',description:'Na própria fruta',price:10},{id:'m3',name:'Refrigerante lata',description:'Coca, Guaraná ou Fanta',price:7},{id:'m4',name:'Água mineral 500 ml',description:'Com ou sem gás',price:5}]},
+  {id:'c2',name:'Drinks',items:[{id:'m5',name:'Caipirinha de limão',description:'Cachaça, limão e açúcar',price:22},{id:'m6',name:'Caipiroska de morango',description:'Vodka e morango',price:26}]},
+  {id:'c3',name:'Porções',items:[{id:'m7',name:'Isca de peixe',description:'Serve 2 a 3 pessoas',price:68},{id:'m8',name:'Camarão alho e óleo',description:'500 g',price:85},{id:'m9',name:'Batata frita',description:'Porção média',price:38}]},
+  {id:'c4',name:'Sobremesas',items:[{id:'m11',name:'Açaí 300 ml',description:'Com banana e granola',price:22},{id:'m12',name:'Picolé',description:'Frutas ou chocolate',price:8}]}],
+ groups:[{group_no:1,names:['Ana','Bruno']}]};
+const IT=Object.fromEntries(MENU.categories.flatMap(c=>c.items).map(i=>[i.id,i]));
+let seq=150;
+const P=[{id:'ana',name:'Ana',group_no:1,items:[{name:'Cerveja lata 350 ml',qty:2,price:9},{name:'Isca de peixe',qty:1,price:68}]},{id:'bruno',name:'Bruno',group_no:1,items:[{name:'Cerveja lata 350 ml',qty:2,price:9}]}];
+const ST={pend:null,pendExp:false,me:null,orders:[],bill:false,taken:false,waiter:false,msgs:[],paid:false,paidAmount:0};
+const tot=p=>p.items.reduce((s,i)=>s+i.qty*i.price,0);
+const kioskSay=(t,ms)=>setTimeout(()=>ST.msgs.push({sender:'kiosk',body:t,created_at:new Date().toISOString()}),ms);
+const state=()=>{const me=ST.me;const people=P.filter(p=>!(ST.paid&&p.group_no===me.group_no));
+ return{me:{id:me.id,name:me.name,group_no:me.group_no,paid:ST.paid,paid_amount:ST.paidAmount},umbrella:'12',tab_open:true,
+  people:people.map(p=>({id:p.id,name:p.name,group_no:p.group_no,total:tot(p),items:p.group_no===me.group_no?p.items.map(i=>({name:i.name,qty:i.qty,price:i.price})):[]})),
+  orders:ST.orders.filter(o=>o.status!=='delivered'&&(o.group===me.group_no)).map(o=>({id:o.id,number:o.number,status:o.status,created_at:o.t,by:o.by,items:o.items})),
+  pending:ST.pend?{group_no:1,names:['Ana','Bruno']}:null,pending_expired:ST.pendExp,join_requests:[],bill_open:ST.bill,bill_taken:ST.taken,waiter_open:ST.waiter,messages:ST.msgs.slice()}};
+const R={
+ pv_menu:async()=>({data:MENU,error:null}),
+ pv_join:async a=>{ST.me={id:'eu',name:a.p_name,group_no:2,items:[]};P.push(ST.me);const pend=(a.p_groups||[]).includes(1);if(pend){ST.pend=1;setTimeout(()=>{if(ST.pend){ST.pend=null;ST.pendExp=true}},15000)}return{data:{guest_id:'eu',secret:'s',pending:pend},error:null}},
+ pv_state:async()=>({data:state(),error:null}),
+ pv_regroup:async a=>{ST.pendExp=false;if((a.p_groups||[]).includes(1)){ST.pend=1;setTimeout(()=>{if(ST.pend){ST.pend=null;ST.pendExp=true}},15000);return{data:{pending:true},error:null}}ST.pend=null;ST.me.group_no=2;return{data:{pending:false},error:null}},
+ pv_answer_join:async()=>({data:null,error:null}),
+ pv_order:async a=>{const items=a.p_items.map(x=>({name:IT[x.id].name,qty:x.qty,price:IT[x.id].price}));items.forEach(i=>ST.me.items.push(i));
+   const o={id:'o'+(++seq),number:seq,status:'new',t:new Date().toISOString(),by:ST.me.name,group:ST.me.group_no,items:items.map(i=>({name:i.name,qty:i.qty}))};ST.orders.push(o);
+   setTimeout(()=>o.status='preparing',7000);setTimeout(()=>{o.status='on_way';kioskSay('Seu pedido já está saindo!',0)},20000);setTimeout(()=>o.status='delivered',34000);
+   return{data:o.number,error:null}},
+ pv_call:async()=>{ST.waiter=true;setTimeout(()=>{ST.waiter=false;kioskSay('Já vou até aí! 👋',0)},9000);return{data:null,error:null}},
+ pv_bill:async()=>{ST.bill=true;setTimeout(()=>ST.taken=true,6000);setTimeout(()=>{ST.paidAmount=P.filter(p=>p.group_no===ST.me.group_no).reduce((s,p)=>s+tot(p),0);ST.paid=true},20000);return{data:null,error:null}},
+ pv_message:async a=>{ST.msgs.push({sender:'guest',body:a.p_body,created_at:new Date().toISOString()});kioskSay('Claro! Já levo para você.',4000);return{data:null,error:null}},
+ pv_set_wa:async()=>({data:null,error:null})};
+window.supabase={createClient:()=>({rpc:async(n,a)=>{await wait(250);return R[n]?R[n](a):{data:null,error:null}}})};
+})();
+
+</script>
+<script>
+{
+const sb=supabase.createClient('https://kxffsjrgtgqhcscjfkmq.supabase.co','sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV',{auth:{persistSession:false}});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const ini=n=>esc((n||'?').trim()[0].toUpperCase());
+const TOKEN='demo-guarda-sol-12';
+const SKEY='pv:'+TOKEN;
+const app=$('app');
+let pendRef=(()=>{try{return localStorage.getItem(SKEY+':ref')}catch(e){return null}})();
+const clearRef=()=>{pendRef=null;try{localStorage.removeItem(SKEY+':ref')}catch(e){}};
+const saveCart=()=>{try{Object.keys(cart).length?localStorage.setItem(SKEY+':cart',JSON.stringify(cart)):localStorage.removeItem(SKEY+':cart')}catch(e){}};
+const tipOff=()=>{try{return localStorage.getItem(SKEY+':tip')==='1'}catch(e){return false}};
+let MENU=null,S=null,ME=null,cart=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+':cart'))||{}}catch(e){return {}}})(),picked=new Set(),catOn=null,sheet=null,poll=0,lastOrders={},seenMsgs=(()=>{try{return +(localStorage.getItem(SKEY+':seen')||0)}catch(e){return 0}})(),busy=false;
+const OST={new:['Recebido','#ff7a1a',1],preparing:['Preparando','#0b4a56',2],on_way:['A caminho','#1b9a5a',3]};
+const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao',muitos_pedidos:'Calma! Muitos pedidos em sequência. Espere um minutinho.',pedido_grande:'Pedido grande demais. Divida em duas vezes.',guarda_sol_cheio:'Este guarda-sol já tem gente demais conectada. Chame o garçom.',muitas_entradas:'Muita gente entrando ao mesmo tempo. Tente de novo em 1 minuto.',muitas_mensagens:'Espere um pouco antes de mandar outra mensagem.'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const isBiz=e=>!!e&&(e.code==='P0001'||/qr_invalido|quiosque_inativo|pedido_|conta_fechada|sessao_invalida|muit|guarda_sol_cheio|expirado/.test(e.message||''));
+let NET=true;
+function net(ok){if(ok===NET)return;NET=ok;const b=$('netb');if(b)b.hidden=ok;if(ok&&ME&&S)refresh().then(r=>{if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}})}
+async function rpc(fn,args,tries=4){let last;for(let i=0;i<tries;i++){try{const r=await Promise.race([sb.rpc(fn,args),sleep(15000).then(()=>({error:{message:'timeout'}}))]);if(!r.error){net(true);return r}last=r;if(isBiz(r.error)){net(true);return r}}catch(e){last={error:{message:String(e&&e.message||e)}}}if(i<tries-1)await sleep(Math.min(6000,800*2**i)+Math.random()*400)}net(false);return last}
+const errText=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return'Sem conexão. Tente de novo.'};
+
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('in');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('in'),3200);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+const loadSess=()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch(e){return null}};
+const saveSess=s=>{try{s?localStorage.setItem(SKEY,JSON.stringify(s)):localStorage.removeItem(SKEY)}catch(e){}};
+
+async function start(){
+  if(!TOKEN){fatal('QR Code incompleto','Aponte a câmera de novo para o QR Code do seu guarda-sol.');return}
+  const {data,error}=await rpc('pv_menu',{p_token:TOKEN},5);
+  if(error){if(isBiz(error)){fatal('Ops',errText(error));return}connecting();return}
+  MENU=data;$('kname').textContent=data.kiosk.name;$('gsCode').textContent=data.umbrella;$('gsBox').hidden=false;document.title=data.kiosk.name+' · Guarda-sol '+data.umbrella;
+  {const ids=new Set(data.categories.flatMap(c=>c.items.map(i=>i.id)));for(const k in cart)if(!ids.has(k))delete cart[k]}
+  if(!data.kiosk.active){fatal('Pedidos pelo celular pausados',ERR.quiosque_inativo);return}
+  ME=loadSess();
+  if(ME){const ok=await refresh();if(ok===true){renderMain();loop();return}if(ok==='closed')return;if(ok==='net'){connecting();return}}
+  ME=null;saveSess(null);stepName();
+}
+function connecting(){$('dock').hidden=true;app.innerHTML=`<div class="center"><div><div class="spin" aria-hidden="true"></div><p class="big">Conectando ao quiosque…</p><p class="lead">O sinal na praia às vezes oscila. Estamos tentando de novo sozinhos.</p><button class="btn pri" id="retry" style="margin-top:18px">Tentar agora</button></div></div>`;
+  $('retry').onclick=()=>{app.innerHTML='';start()};clearTimeout(connecting._t);connecting._t=setTimeout(start,8000)}
+addEventListener('online',()=>{if(!MENU||!ME){clearTimeout(connecting._t);start()}else net(true)});
+function fatal(t,m){$('dock').hidden=true;app.innerHTML=`<div class="center"><div><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true" style="margin:auto"><path d="M2 11a10 8 0 0 1 20 0z" fill="#ff6b35"/><path d="M12 3v18" stroke="#06262e" stroke-width="2" stroke-linecap="round"/></svg><p class="big">${esc(t)}</p><p class="lead">${esc(m)}</p></div></div>`}
+
+/* ---------- entrada ---------- */
+function stepName(){
+  $('dock').hidden=true;
+  app.innerHTML=`<form class="stage stack" id="fName"><div><h2>Bem-vindo! Como você se chama?</h2><p class="lead">Só o primeiro nome. É assim que o garçom vai te achar.</p></div><label for="nm" class="sr" hidden>Seu nome</label><input id="nm" maxlength="20" autocomplete="given-name" placeholder="Seu nome" required aria-label="Seu nome"><button class="btn pri">Continuar</button></form>`;
+  $('nm').focus();
+  $('fName').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return;MENU.groups.length?stepShare(n):join(n,[])};
+}
+function groupBtn(g,on){return `<button type="button" class="grp" data-act="pick" data-g="${g.group_no}" aria-pressed="${on}"><span class="ck">${on?'✓':''}</span><span class="ava">${g.names.slice(0,3).map(n=>`<i>${ini(n)}</i>`).join('')}</span><span><b>${esc(joinNames(g.names))}</b><small>${g.names.length>1?'já dividem uma conta':'conta própria'}</small></span></button>`}
+const joinNames=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' e '+n[n.length-1];
+function stepShare(name){
+  picked=new Set();
+  const draw=()=>{app.innerHTML=`<div class="stage stack"><div><h2>Oi, ${esc(name)}! Você está com alguém daqui?</h2><p class="lead">Já tem gente com conta aberta neste guarda-sol. Se está com eles, marque e eles confirmam no celular deles. Se acabou de chegar, siga com uma conta só sua: você não vê nem paga nada de ninguém.</p></div>${MENU.groups.map(g=>groupBtn(g,picked.has(g.group_no))).join('')}<button class="btn pri" id="goJoin">${picked.size?'Pedir para dividir com eles':'Acabei de chegar · conta só minha'}</button><p class="lead" style="margin:0;font-size:14px">Dá para mudar isso depois, na Conta.</p></div>`;
+    $('goJoin').onclick=()=>join(name,[...picked])};
+  stepShare.draw=draw;draw();
+}
+async function join(name,groups){
+  if(busy)return;busy=true;
+  const {data,error}=await rpc('pv_join',{p_token:TOKEN,p_name:name,p_groups:groups},1);busy=false;
+  if(error){toast(errText(error));return}
+  ME={g:data.guest_id,s:data.secret};saveSess(ME);
+  await refresh();renderMain();loop();if(data.pending)toast('Pedido enviado. Assim que confirmarem, as contas ficam juntas.');
+}
+
+/* ---------- estado ---------- */
+async function refresh(){
+  const {data,error}=await rpc('pv_state',{p_guest:ME.g,p_secret:ME.s},2);
+  if(error)return /sessao_invalida/.test(error.message||'')?false:'net';
+  if(data.me.paid||!data.tab_open){S=data;showClosed();return'closed'}
+  const prev=S;S=data;
+  if(S.pending_expired){sb.rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[]});S.pending_expired=false;S.pending=null;toast('Ninguém confirmou a tempo. Você segue com uma conta só sua.')}
+  if(prev&&prev.pending&&!S.pending&&prev.me.group_no!==S.me.group_no)toast('Confirmado! Agora vocês dividem a conta.');
+  if(prev){
+    for(const o of S.orders){const p=lastOrders[o.id];if(p&&p!==o.status)toast(`Pedido #${o.number}: ${OST[o.status][0].toLowerCase()}`)}
+    const cx=new Set(S.canceled||[]),pcx=new Set(prev.canceled||[]);
+    for(const n of cx)if(!pcx.has(n))toast(`Pedido #${n} foi recusado pelo quiosque. Fale com o garçom se tiver dúvida.`);
+    for(const o of prev.orders)if(!S.orders.some(x=>x.id===o.id)&&lastOrders[o.id]&&!cx.has(o.number))toast(`Pedido #${o.number} entregue. Bom proveito!`);
+  }
+  lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);
+  if(prev&&S.bill_taken&&!prev.bill_taken)toast('A maquininha está a caminho!');
+  const km=S.messages.filter(m=>m.sender==='kiosk').length;
+  if(prev&&km>prev.messages.filter(m=>m.sender==='kiosk').length&&sheet!=='msgs')toast('Nova mensagem do quiosque');
+  return true;
+}
+function loop(){clearTimeout(poll);let fails=0;const tick=async()=>{if(!document.hidden&&ME){const r=await refresh();if(r===true){fails=0;renderStatus();renderDock();if(sheet)renderSheet()}else if(r==='net')fails++;else if(r===false){sessionLost();return}else if(r==='closed')return}poll=setTimeout(tick,fails?Math.min(20000,4000*2**fails):4000)};poll=setTimeout(tick,4000)}
+function sessionLost(){ME=null;S=null;saveSess(null);toast('Sua sessão expirou. Entre de novo, seus pedidos continuam com o quiosque.');stepName()}
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&ME&&S){const r=await refresh();if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}}});
+
+function showClosed(){
+  clearInterval(poll);closeSheet();$('dock').hidden=true;
+  const v=S&&S.me.paid_amount;
+  app.innerHTML=`<div class="center"><div><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true" style="margin:auto"><circle cx="12" cy="12" r="11" fill="#1b9a5a"/><path d="m7 12 3.5 3.5L17 9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><p class="big">Conta fechada</p><p class="lead">${v!=null?`Você pagou ${brl(v)}. `:''}Obrigado e aproveite a praia!</p><button class="btn pri" id="again">Abrir uma nova comanda</button></div></div>`;
+  $('again').onclick=()=>{ME=null;S=null;saveSess(null);cart={};location.reload()};
+}
+
+/* ---------- cardápio ---------- */
+const allItems=()=>MENU.categories.flatMap(c=>c.items);
+const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
+const cartTotal=()=>allItems().reduce((s,i)=>s+(cart[i.id]||0)*i.price,0);
+function renderMain(){
+  const cats=MENU.categories.filter(c=>c.items.length);
+  app.innerHTML=`<div class="hello"><div><small>Pedindo como</small><b>${esc(S.me.name)}</b></div></div>${tipOff()?'':`<div class="keep" id="keep"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z M9 12l2 2 4-4"/></svg><p><b>Sua conta fica salva neste celular.</b> Pode sair para tirar foto ou responder mensagem. Para voltar, abra este mesmo navegador ou escaneie o QR de novo. Evite aba anônima.</p><button data-act="keepOk" aria-label="Entendi">Entendi</button></div>`}<div id="stat"></div>
+    <nav class="chips" aria-label="Categorias">${cats.map((c,i)=>`<button class="chip${i?'':' on'}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</nav>
+    ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it${i.photo?' wp':''}">${i.photo?`<img class="ip" src="${esc(i.photo)}" alt="" loading="lazy" width="76" height="76">`:''}<div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}<span class="pr">${brl(i.price)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
+    <div class="spacer"></div>`;
+  $('dock').hidden=false;
+  renderQty();renderStatus();renderDock();
+}
+function renderQty(){saveCart();for(const i of allItems()){const el=$('q-'+i.id);if(!el)continue;const n=cart[i.id]||0;el.innerHTML=n?`<button class="qb" data-act="dec" data-id="${i.id}" aria-label="Tirar um ${esc(i.name)}">−</button><span class="qn">${n}</span><button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Mais um ${esc(i.name)}">+</button>`:`<button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Adicionar ${esc(i.name)}">+</button>`}
+  const n=cartCount();$('cartBtn').hidden=!n;$('cartN').textContent=`Ver pedido · ${n} ${n>1?'itens':'item'}`;$('cartT').textContent=brl(cartTotal())}
+function renderStatus(){
+  const el=$('stat');if(!el)return;
+  let ban='';
+  if(S.pending)ban+=`<div class="ban"><div><b>Esperando ${esc((n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' ou '+n[n.length-1])(S.pending.names||[]))} confirmar</b><small>Enquanto isso, seus pedidos ficam na sua conta.</small></div><button class="btn sm" data-act="cancelPend">Cancelar</button></div>`;
+  for(const r of S.join_requests||[])ban+=`<div class="ban ask"><div><b>${esc(r.name)} quer dividir a conta com vocês</b><small>Só aceite se vocês estão juntos.</small></div><div class="bb"><button class="btn sm pri" data-act="joinOk" data-id="${r.id}">Aceitar</button><button class="btn sm" data-act="joinNo" data-id="${r.id}">Não conheço</button></div></div>`;
+  el.innerHTML=ban+(S.orders.length?`<div class="status">${S.orders.map(o=>{const [t,c,k]=OST[o.status];return `<div class="ost"><span class="dot" style="background:${c}">#${o.number}</span><div><b>${t}${o.by!==S.me.name?` · pedido de ${esc(o.by)}`:''}</b><small>${(o.items||[]).map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small><div class="bar3">${[1,2,3].map(x=>`<i class="${x<=k?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`:'');
+}
+function renderDock(){
+  $('aCall').classList.toggle('on',S.waiter_open);$('callL').textContent=S.waiter_open?'Já vem!':'Garçom';
+  $('aConta').classList.toggle('on',S.bill_open);
+  const k=S.messages.filter(m=>m.sender==='kiosk').length,un=Math.max(0,k-seenMsgs);$('msgN').hidden=!un;$('msgN').textContent=un;
+}
+
+/* ---------- folhas ---------- */
+function openSheet(k){sheet=k;let sc=document.querySelector('.scrim');if(!sc){sc=document.createElement('div');sc.className='scrim';sc.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><div class="sh"><h2 id="shT"></h2><button class="x" data-act="close" aria-label="Fechar">×</button></div><div class="sb" id="shB"></div><div class="sf" id="shF"></div></div>';sc.addEventListener('click',e=>{if(e.target===sc)closeSheet()});document.body.appendChild(sc);requestAnimationFrame(()=>sc.classList.add('in'))}renderSheet();if(k==='msgs'){const b=$('shB');b.scrollTop=b.scrollHeight}}
+function closeSheet(){sheet=null;const sc=document.querySelector('.scrim');if(sc){sc.classList.remove('in');setTimeout(()=>sc.remove(),200)}}
+function renderSheet(){
+  const T=$('shT'),B=$('shB'),F=$('shF');if(!T)return;
+  if(sheet==='cart'){
+    T.textContent='Seu pedido';const its=allItems().filter(i=>cart[i.id]);
+    B.innerHTML=its.length?its.map(i=>`<div class="line"><span>${cart[i.id]}× ${esc(i.name)}</span><span>${brl(cart[i.id]*i.price)}</span></div>`).join('')+`<div class="tot"><span>Total</span><b>${brl(cartTotal())}</b></div><p class="lead" style="font-size:14px">Vai para a sua conta. Você paga só no fim.</p>`:'<p class="empty">Nada no carrinho ainda.</p>';
+    F.innerHTML=its.length?`<button class="btn pri" data-act="send">Enviar pedido</button><button class="btn" data-act="clear">Limpar</button>`:'';
+  }else if(sheet==='conta'){
+    T.textContent='Conta';const my=S.me.group_no,ps=S.people,mine=ps.filter(p=>p.group_no===my),others=ps.filter(p=>p.group_no!==my);
+    const groups={};others.forEach(p=>(groups[p.group_no]=groups[p.group_no]||[]).push(p));
+    const myTot=mine.reduce((s,p)=>s+ +p.total,0),all=ps.reduce((s,p)=>s+ +p.total,0);
+    B.innerHTML=(S.bill_open?(S.bill_taken?'<div class="note">A maquininha está a caminho do seu guarda-sol. É só aguardar.</div>':'<div class="note">Conta pedida! O quiosque já foi avisado e vai levar a maquininha.</div>'):'')+
+      `<div class="pc mine"><div class="pch"><span>${mine.length>1?'Sua conta com '+esc(joinNames(mine.filter(p=>p.id!==S.me.id).map(p=>p.name))):'Sua conta'}</span><span>${brl(myTot)}</span></div>${mine.map(p=>`<div class="pp"><span class="n">${esc(p.name)}${p.id===S.me.id?' (você)':''}</span><span>${brl(p.total)}</span><span class="its">${p.items.length?p.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', '):'nada ainda'}</span></div>`).join('')}</div>`+
+      Object.values(groups).map(g=>`<div class="pc"><div class="pch"><span>${esc(joinNames(g.map(p=>p.name)))}</span><span>${brl(g.reduce((s,p)=>s+ +p.total,0))}</span></div><small>Conta separada</small></div>`).join('')+
+      (others.length?`<div class="tot"><span>Guarda-sol inteiro</span><b>${brl(all)}</b></div>`:'');
+    F.innerHTML=`<button class="btn pri" data-act="bill" data-all="0"${S.bill_open?' disabled':''}>${S.bill_open?'Conta já pedida':mine.length>1?'Pedir a conta do nosso grupo':'Pedir a minha conta'}</button>${others.length?`<button class="btn" data-act="bill" data-all="1"${S.bill_open?' disabled':''}>Pedir a conta do guarda-sol inteiro</button><button class="btn" data-act="regroup">Mudar com quem eu divido</button>`:''}`;
+  }else if(sheet==='regroup'){
+    T.textContent='Dividir com quem?';
+    const my=S.me.group_no,gs={};S.people.filter(p=>p.id!==S.me.id).forEach(p=>(gs[p.group_no]=gs[p.group_no]||[]).push(p.name));
+    B.innerHTML=`<p class="lead">Marque com quem você quer dividir. Alguém do grupo confirma no celular dele.</p><div class="stack">${Object.entries(gs).map(([g,n])=>groupBtn({group_no:+g,names:n},picked.has(+g))).join('')}</div>`;
+    F.innerHTML=`<button class="btn pri" data-act="saveGroup">${picked.size?'Pedir para dividir':'Ficar com conta só minha'}</button>`;
+  }else if(sheet==='msgs'){
+    T.textContent='Fale com o quiosque';
+    seenMsgs=S.messages.filter(m=>m.sender==='kiosk').length;try{localStorage.setItem(SKEY+':seen',seenMsgs)}catch(e){}renderDock();
+    B.innerHTML=S.messages.length?`<div class="thread">${S.messages.map(m=>`<div class="bub ${m.sender==='guest'?'me':'them'}">${esc(m.body)}<small>${m.sender==='kiosk'?esc(MENU.kiosk.name)+' · ':''}${hm(m.created_at)}</small></div>`).join('')}</div>`:'<p class="empty">Precisa de algo? Mande aqui: trocar um item, pedir gelo, perguntar se aceita Pix…</p>';
+    if(!F.querySelector('form')){F.innerHTML=`<form class="msgf" id="fMsg"><textarea id="mx" maxlength="500" rows="1" placeholder="Escreva sua mensagem" aria-label="Mensagem"></textarea><button class="btn pri">Enviar</button></form>`;
+      $('fMsg').onsubmit=async e=>{e.preventDefault();const x=$('mx').value.trim();if(!x)return;$('mx').value='';const {error}=await rpc('pv_message',{p_guest:ME.g,p_secret:ME.s,p_body:x},1);if(error){toast(errText(error));return}await refresh();renderSheet();$('shB').scrollTop=1e6}}
+  }
+}
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
+  switch(a){
+    case'pick':{const g=+b.dataset.g;if(picked.has(g))picked.delete(g);else{picked.clear();picked.add(g)}if(sheet==='regroup')renderSheet();else stepShare.draw();return}
+    case'inc':cart[id]=(cart[id]||0)+1;renderQty();return;
+    case'dec':cart[id]=Math.max(0,(cart[id]||0)-1);if(!cart[id])delete cart[id];renderQty();return;
+    case'cat':{document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));$('c-'+id).scrollIntoView({behavior:'smooth'});return}
+    case'cart':openSheet('cart');return;
+    case'conta':openSheet('conta');return;
+    case'msgs':openSheet('msgs');return;
+    case'close':closeSheet();return;
+    case'keepOk':{try{localStorage.setItem(SKEY+':tip','1')}catch(e){}const k=$('keep');if(k)k.remove();return}
+    case'clear':cart={};renderQty();closeSheet();return;
+    case'send':{if(busy)return;busy=true;b.disabled=true;const items=Object.entries(cart).map(([id,qty])=>({id,qty}));
+      if(!pendRef){pendRef=(Date.now().toString(36)+Math.random().toString(36).slice(2,10));try{localStorage.setItem(SKEY+':ref',pendRef)}catch(e){}}
+      b.textContent='Enviando…';
+      const {data,error}=await rpc('pv_order',{p_guest:ME.g,p_secret:ME.s,p_items:items,p_ref:pendRef},5);busy=false;b.disabled=false;
+      if(error){if(isBiz(error)){clearRef()}else{b.textContent='Tentar enviar de novo'}toast(isBiz(error)?errText(error):'Sem sinal agora. Seu pedido está guardado: toque em enviar de novo, ele não vai duplicar.');return}clearRef();cart={};saveCart();closeSheet();renderQty();toast(`Pedido #${data} enviado! Já vai sair.`);await refresh();lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);renderStatus();scrollTo({top:0,behavior:'smooth'});return}
+    case'call':{if(S.waiter_open){toast('O garçom já está a caminho.');return}const {error}=await rpc('pv_call',{p_guest:ME.g,p_secret:ME.s});if(error){toast(errText(error));return}toast('Garçom chamado! Já vem.');await refresh();renderDock();return}
+    case'bill':{b.disabled=true;const {error}=await rpc('pv_bill',{p_guest:ME.g,p_secret:ME.s,p_all:b.dataset.all==='1'},1);if(error){b.disabled=false;toast(errText(error));return}toast('Conta pedida! O quiosque já foi avisado.');await refresh();renderDock();renderSheet();return}
+    case'regroup':{picked=new Set(S.people.filter(p=>p.group_no===S.me.group_no&&p.id!==S.me.id).map(p=>p.group_no));sheet='regroup';renderSheet();return}
+    case'cancelPend':{await rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[]});await refresh();renderStatus();return}
+    case'joinOk':case'joinNo':{const ok=a==='joinOk';const {error}=await rpc('pv_answer_join',{p_guest:ME.g,p_secret:ME.s,p_other:id,p_ok:ok});if(error){toast(/expirado/.test(error.message)?'Esse pedido expirou.':errText(error))}else toast(ok?'Pronto, agora vocês dividem a conta.':'Recusado. A conta de vocês continua igual.');await refresh();renderStatus();if(sheet)renderSheet();return}
+    case'saveGroup':{const {data,error}=await rpc('pv_regroup',{p_guest:ME.g,p_secret:ME.s,p_groups:[...picked]});if(error){toast(errText(error));return}toast(data&&data.pending?'Pedido enviado. Eles confirmam no celular deles.':'Pronto, conta atualizada.');await refresh();sheet='conta';renderSheet();renderStatus();return}
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet()});
+window.__go=start;
+}
+</script>
+</body>
+</html>
