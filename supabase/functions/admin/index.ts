@@ -2,12 +2,15 @@
 // POST JSON com Authorization: Bearer <jwt do admin>
 //   {action:"create", email, owner_name, kiosk_name, city, whatsapp, trial_days, umbrellas, note, send_email}
 //   {action:"link", kiosk_id}     -> link de acesso de uso único (para mostrar em QR ou mandar no WhatsApp)
-//   {action:"resend", kiosk_id}   -> reenvia o convite por e-mail (precisa de SMTP próprio para e-mails fora da equipe)
+//   {action:"resend", kiosk_id}   -> reenvia o convite por e-mail
+//   {action:"delete", kiosk_id, confirm}            -> admin exclui o cliente (cancela assinatura e apaga tudo)
+//   {action:"delete_self", password, confirm:"EXCLUIR"} -> o próprio dono exclui a conta dele
+//   {action:"invite_staff", staff_id, mode:"email"|"link"}  -> o dono convida garçom/cozinha
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const SITE = Deno.env.get("PEDIVEM_APP_URL") ?? "https://solviaoficial.github.io/pedivem/app/";
+const SITE = Deno.env.get("PEDIVEM_APP_URL") ?? "https://pedivem.solviaoficial.com/app/";
 function serviceKey() {
   try { const j = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); const v = j.default ?? Object.values(j)[0]; if (v) return String(v); } catch { /* chave antiga */ }
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -22,11 +25,16 @@ const CORS = {
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, max = 120) => String(v ?? "").trim().slice(0, max);
 
-async function requireAdmin(req: Request) {
+async function requireUser(req: Request) {
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!jwt) throw new Error("login_necessario");
   const { data: { user }, error } = await svc.auth.getUser(jwt);
   if (error || !user) throw new Error("login_necessario");
+  return user;
+}
+
+async function requireAdmin(req: Request) {
+  const user = await requireUser(req);
   if (!user.email_confirmed_at) throw new Error("sem_permissao");
   const { data } = await svc.from("platform_admins").select("email").ilike("email", user.email ?? "").maybeSingle();
   if (!data) throw new Error("sem_permissao");
@@ -51,16 +59,89 @@ async function accessLink(user: { email?: string; email_confirmed_at?: string | 
   return { link: data.properties?.action_link, type };
 }
 
-async function sendInvite(email: string, name: string) {
-  const { error } = await svc.auth.admin.inviteUserByEmail(email, { redirectTo: SITE, data: { name } });
+async function sendInvite(email: string, name: string, extra: Record<string, unknown> = {}) {
+  const { error } = await svc.auth.admin.inviteUserByEmail(email, { redirectTo: SITE, data: { name, ...extra } });
   return error ? (/not authorized|rate limit/i.test(error.message) ? error.message : error.message) : null;
+}
+
+const ASAAS_KEY = Deno.env.get("ASAAS_API_KEY") ?? "";
+const ASAAS_BASE = Deno.env.get("ASAAS_BASE") ?? (ASAAS_KEY.startsWith("$aact_prod_") ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3");
+
+// apaga o quiosque inteiro: cancela a assinatura, remove fotos, dados e o login do dono
+async function wipeKiosk(kioskId: string, byAdmin: boolean) {
+  const { data: info, error } = await svc.rpc("pv_delete_record", { p_kiosk: kioskId, p_by_admin: byAdmin });
+  if (error) throw error;
+  let billing = "sem_assinatura";
+  if (info.subscription_id && ASAAS_KEY) {
+    const r = await fetch(`${ASAAS_BASE}/subscriptions/${info.subscription_id}`, { method: "DELETE", headers: { access_token: ASAAS_KEY } });
+    billing = r.ok || r.status === 404 ? "assinatura_cancelada" : "falha_ao_cancelar";
+  }
+  try {
+    const st = svc.storage.from("menu");
+    const { data: files } = await st.list(kioskId, { limit: 1000 });
+    if (files?.length) await st.remove(files.map((f) => `${kioskId}/${f.name}`));
+  } catch { /* sem fotos */ }
+  const del = await svc.from("kiosks").delete().eq("id", kioskId);
+  if (del.error) throw del.error;
+  // o login do dono só é apagado se ele não for administrador e não tiver outro quiosque
+  if (!info.owner_is_admin) {
+    const { count } = await svc.from("kiosks").select("id", { count: "exact", head: true }).eq("owner_id", info.owner_id);
+    if (!count) await svc.auth.admin.deleteUser(info.owner_id);
+  }
+  return { billing, name: info.name };
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
-    await requireAdmin(req);
     const b = await req.json().catch(() => ({}));
+
+    if (b.action === "delete_self") {
+      const user = await requireUser(req);
+      if (String(b.confirm ?? "").trim().toUpperCase() !== "EXCLUIR") throw new Error("confirmacao_invalida");
+      // confere a senha de novo antes de apagar
+      const check = createClient(SB_URL, ANON || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || serviceKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error: pe } = await check.auth.signInWithPassword({ email: user.email!, password: String(b.password ?? "") });
+      if (pe) throw new Error("senha_incorreta");
+      const { data: k } = await svc.from("kiosks").select("id").eq("owner_id", user.id).maybeSingle();
+      if (!k) throw new Error("nao_encontrado");
+      const r = await wipeKiosk(k.id, false);
+      return json({ ok: true, ...r });
+    }
+
+    if (b.action === "invite_staff") {
+      const user = await requireUser(req);
+      const { data: st } = await svc.from("kiosk_staff").select("id,email,name,role,user_id,kiosk_id").eq("id", b.staff_id).maybeSingle();
+      if (!st) throw new Error("nao_encontrado");
+      const { data: kk } = await svc.from("kiosks").select("owner_id,name").eq("id", st.kiosk_id).maybeSingle();
+      if (!kk || kk.owner_id !== user.id) throw new Error("sem_permissao");
+      const email = String(st.email).toLowerCase();
+      const meta = { kiosk: kk.name, role: st.role === "cozinha" ? "cozinha" : "garçom" };
+      const u = await userByEmail(email);
+      if (u?.email_confirmed_at) {
+        // a pessoa já tem conta no Pedivem: só liga à equipe, ela entra com a senha dela
+        await svc.from("kiosk_staff").update({ user_id: u.id }).eq("id", st.id);
+        return json({ ok: true, existing: true, email });
+      }
+      if (b.mode !== "link") {
+        const err = await sendInvite(email, st.name, meta);
+        if (!err) return json({ ok: true, email_sent: true, email });
+        if (!/not authorized|rate limit|smtp|sending/i.test(err)) throw new Error(err);
+      }
+      const r = await svc.auth.admin.generateLink({ type: "invite", email, options: { redirectTo: SITE, data: { name: st.name, ...meta } } } as any);
+      if (r.error) throw r.error;
+      return json({ ok: true, link: r.data.properties?.action_link, email, email_sent: false });
+    }
+
+    await requireAdmin(req);
+
+    if (b.action === "delete") {
+      const { data: k } = await svc.from("kiosks").select("id,name").eq("id", b.kiosk_id).maybeSingle();
+      if (!k) throw new Error("nao_encontrado");
+      if (String(b.confirm ?? "").trim().toLowerCase() !== String(k.name).trim().toLowerCase()) throw new Error("confirmacao_invalida");
+      const r = await wipeKiosk(k.id, true);
+      return json({ ok: true, ...r });
+    }
 
     if (b.action === "create") {
       const email = clean(b.email, 160).toLowerCase();
@@ -112,6 +193,6 @@ Deno.serve(async (req) => {
     return json({ error: "acao_invalida" }, 400);
   } catch (e) {
     const m = (e as Error)?.message ?? String(e);
-    return json({ error: m }, /login_necessario|sem_permissao/.test(m) ? 403 : 400);
+    return json({ error: m }, /login_necessario|sem_permissao|senha_incorreta/.test(m) ? 403 : 400);
   }
 });
