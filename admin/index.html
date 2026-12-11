@@ -120,6 +120,7 @@ textarea{min-height:76px;resize:vertical}
 .info div{display:flex;justify-content:space-between;gap:12px}.info span{color:var(--mute);font-weight:600}.info b{text-align:right;overflow-wrap:anywhere}
 .danger{border:1.5px solid rgba(196,55,42,.18)}
 .warn{margin:0;padding-left:18px;display:grid;gap:8px;font-size:14.5px;line-height:1.5;color:#3a2a28}
+.pwwrap{position:relative;display:block}.pwwrap input{padding-right:48px!important}.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin-top:3px;width:38px;height:38px;display:grid;place-items:center;border:0;background:transparent;color:#5d6e70;cursor:pointer;border-radius:10px;padding:0}.pweye:hover{color:#06262e;background:rgba(6,38,46,.06)}
 .toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;background:var(--ocean);color:#fff;font-weight:700;font-size:14px;border-radius:14px;padding:12px 16px;box-shadow:0 18px 40px -18px rgba(0,0,0,.6);transition:transform .3s;max-width:92vw}
 .toast.on{transform:translate(-50%,0)}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
@@ -202,7 +203,7 @@ textarea{min-height:76px;resize:vertical}
 <script>
 const SB_URL='https://kxffsjrgtgqhcscjfkmq.supabase.co',SB_KEY='sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV';
 const LINK=(()=>{const h=location.hash||'';return{type:(h.match(/[#&]type=(\w+)/)||[])[1]||null,err:decodeURIComponent((h.match(/error_description=([^&]+)/)||[])[1]||'').replace(/\+/g,' ')||null}})();
-const sb=supabase.createClient(SB_URL,SB_KEY);
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'pedivem-admin-auth'}});
 const HERE=location.href.replace(/[#?].*$/,'');
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -436,6 +437,19 @@ document.addEventListener('click',async e=>{
   }
 });
 boot();
+</script>
+<script>
+/* mostrar/ocultar senha em todos os campos de senha */
+(function(){
+  const eye='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const off='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+  function add(root){(root.querySelectorAll?root:document).querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{
+    i.dataset.eye='1';const w=document.createElement('span');w.className='pwwrap';i.parentNode.insertBefore(w,i);w.appendChild(i);
+    const b=document.createElement('button');b.type='button';b.className='pweye';b.innerHTML=eye;b.setAttribute('aria-label','Mostrar senha');
+    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const show=i.type==='password';i.type=show?'text':'password';b.innerHTML=show?off:eye;b.setAttribute('aria-label',show?'Ocultar senha':'Mostrar senha');i.focus({preventScroll:true})});
+    w.appendChild(b)})}
+  add(document);new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(n=>n.nodeType===1&&add(n)))).observe(document.body,{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>
