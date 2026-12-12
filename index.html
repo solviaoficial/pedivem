@@ -442,7 +442,16 @@ const U=[];const rows=['A','B','C'];
 rows.forEach((L,r)=>{for(let c=0;c<7;c++){if(r===2&&c>4)continue;U.push({id:L+(c+1),x:10+c*13+(r%2)*4,y:31+r*18,s:'occ'})}});
 ['A2','A7','B2','B5','C1','C3','C5'].forEach(id=>U.find(u=>u.id===id).s='free');
 U.find(u=>u.id==='A3').s='new';U.find(u=>u.id==='A4').s='call';U.find(u=>u.id==='A6').s='bill';
-const draw=()=>{beach.querySelectorAll('.um').forEach(n=>n.remove());U.forEach(u=>{const d=document.createElement('div');d.className='um'+(u.s==='free'?' free':'')+(u.s==='new'||u.s==='call'?' pulse':'');d.style.left=u.x+'%';d.style.top=u.y+'%';d.style.setProperty('--c',C[u.s]||'#1f9d5c');d.innerHTML=`<span class="lb">${u.id}</span>`;beach.appendChild(d)})};
+const markers=U.map(u=>{
+  const d=document.createElement('div');d.style.left=u.x+'%';d.style.top=u.y+'%';
+  const label=document.createElement('span');label.className='lb';label.textContent=u.id;d.appendChild(label);
+  beach.appendChild(d);return d;
+});
+const draw=()=>U.forEach((u,i)=>{
+  const d=markers[i];if(d.dataset.state===u.s)return;
+  d.dataset.state=u.s;d.className='um'+(u.s==='free'?' free':'')+(u.s==='new'||u.s==='call'?' pulse':'');
+  d.style.setProperty('--c',C[u.s]||'#1f9d5c');
+});
 draw();
 const qEl=document.getElementById('q'),qn=document.getElementById('qn');
 const Q=[['A3','#ff7a1a','Pedido #148 · Diego','2× Cerveja lata · 1× Isca de peixe'],['A4','#e5383b','Pedro chamou o garçom','agora'],['A6','#2f6bf0','Conta de Rafa e Bia','R$ 178,00'],['C2','#ff7a1a','Pedido #147 · Júlia','2× Açaí 300 ml']];
