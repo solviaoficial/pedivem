@@ -314,8 +314,8 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
 .thread{display:grid;gap:6px}
 .bub{max-width:84%;padding:8px 12px;border-radius:16px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 .bub small{display:block;font-size:12px;opacity:.75;margin-top:2px;text-align:right}
-.popb .bub.me{justify-self:end;background:var(--deep);color:#fff;border-bottom-right-radius:4px}
-.popb .bub.them{justify-self:start;background:var(--bg);border-bottom-left-radius:4px}
+#chatLog .bub.me{justify-self:end;background:var(--deep);color:#fff;border-bottom-right-radius:4px}
+#chatLog .bub.them{justify-self:start;background:var(--bg);border-bottom-left-radius:4px}
 .qr2{display:flex;flex-wrap:wrap;gap:6px}
 .qb{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px/1.2 'Manrope',system-ui,sans-serif;cursor:pointer;text-align:left}
 .qb:hover{border-color:var(--deep)}
@@ -368,7 +368,7 @@ td.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
           <div class="pop" id="pop" hidden role="dialog" aria-label="Detalhes do guarda-sol">
             <div class="poph" id="popH"></div>
             <div class="popb" id="popB"></div>
-            <form class="popf" id="popF" hidden><input id="popI" placeholder="Mensagem para o guarda-sol" autocomplete="off" aria-label="Mensagem para o guarda-sol"><button class="btn pri">Enviar</button></form>
+
           </div>
         </div>
       </section>
@@ -820,6 +820,68 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
   <button data-act="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg><span>Mais</span></button>
 </nav>
 <div class="imp" id="imp" hidden><div class="ibox" role="dialog" aria-modal="true" aria-labelledby="impT"><div class="ihd"><h2 id="impT"></h2><button class="x" data-act="impClose" aria-label="Fechar">×</button></div><div class="ibd" id="impB"></div><div class="ift" id="impF"></div></div></div>
+<style>
+.gh .d-msg{background:var(--wa)}
+.k-msg .quote{overflow-wrap:anywhere;white-space:pre-wrap;font-style:normal}
+.k-msg .qt b{overflow-wrap:anywhere}
+.k-msg .btn.pri{background:var(--deep)}
+.fh .inbox{margin-left:auto;gap:6px;font-size:13px;padding:0 10px}
+.inbox svg{height:18px;width:18px}
+html:has(#chat[open]){overflow:hidden}
+#chat{padding:0;border:0;background:transparent;color:var(--ink);position:fixed;inset:0 auto auto 0;margin:0;width:100%;max-width:none;max-height:none;height:100vh;height:100dvh}
+#chat[open]{display:grid;place-items:center}
+#chat::backdrop{background:rgba(4,28,35,.55)}
+.chatBox{display:flex;flex-direction:column;width:min(460px,94vw);height:min(640px,92%);min-height:0;overflow:hidden;background:var(--card);border-radius:22px;box-shadow:0 24px 60px -20px #06262e85}
+.chatHead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.chatHead h2{font:800 19px/1.3 'Manrope',system-ui,sans-serif;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatHead small{color:var(--mute);font-weight:600;display:block}
+.chatHead .x{height:44px;width:44px}
+#chatClose{margin-left:auto}
+#chatLog{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;background:#f5f7f6;padding:16px}
+#chatLog .thread{gap:10px}
+#chatLog .bub{padding:10px 14px;white-space:pre-wrap;min-width:76px}
+#chatLog .bub.them{background:white;box-shadow:0 1px 3px #06262e12}
+#chatLog .bub strong{display:block;font-size:12px;margin-bottom:3px}
+.chatRow{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border:0;border-radius:14px;background:#fff;margin-bottom:8px;text-align:left;color:var(--ink);font-size:16px;cursor:pointer}
+.chatRow .av{--c:var(--wa)}
+.chatRow .av::after{display:none}
+.chatRow span:nth-child(2){flex:1}
+.chatRow small,.chatRow b{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatRow small{color:var(--mute);margin-top:3px}
+.chatRow:hover{box-shadow:inset 0 0 0 2px var(--sea)}
+#chatQuick{padding:9px 12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#chatQuick .qb{flex:none}
+@media(min-width:601px) and (min-height:620px){
+  #chatQuick{flex-wrap:wrap}
+  #chatQuick .qb{max-width:100%}
+}
+#chatError{color:#a62e21;margin:0;padding:6px 14px;font-size:14px}
+#chatError:empty{display:none}
+#chat .popf{align-items:center;padding:10px 12px max(12px,env(safe-area-inset-bottom))}
+#chat .popf input{background:#f5f7f6;width:0;min-height:46px}
+@media(max-width:600px){
+  .chatBox{height:100%;width:100%;border-radius:0}
+  .chatHead{padding:max(10px,env(safe-area-inset-top)) 12px 10px}
+}
+@media(max-width:365px){.fh .inbox svg{display:none}.fh{gap:5px}.fh .cnt{padding:4px 6px}}
+</style>
+<dialog id="chat" aria-labelledby="chatTitle">
+  <section class="chatBox">
+    <div class="chatHead">
+      <button class="x" id="chatBack" aria-label="Voltar às conversas" hidden>‹</button>
+      <div><h2 id="chatTitle">Conversas</h2><small id="chatContext"></small></div>
+      <button class="x" id="chatClose" aria-label="Fechar conversa">×</button>
+    </div>
+    <div id="chatLog"></div>
+    <div class="qr2" id="chatQuick" hidden></div>
+    <p id="chatError" role="status"></p>
+    <form class="popf" id="popF" hidden>
+      <input id="popI" inputmode="text" enterkeyhint="send" maxlength="500" autocomplete="off" placeholder="Digite uma mensagem" aria-label="Mensagem">
+      <button class="btn pri" id="chatSend">Enviar</button>
+    </form>
+  </section>
+</dialog>
+
 <div class="modal" id="modal" hidden><div class="box" id="mbox" role="dialog" aria-modal="true"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -860,7 +922,7 @@ const groupsOf=u=>{const m=new Map();for(const p of active(u)){if(!m.has(p.g))m.
 const linesOf=(u,ids)=>u.lines.filter(l=>!ids||ids.includes(l.p));
 const totU=(u,ids)=>linesOf(u,ids).reduce((s,l)=>s+l.q*l.price,0);
 const sumItems=ls=>{const m={};ls.forEach(l=>{m[l.name]=(m[l.name]||0)+l.q});return Object.entries(m).map(([n,q])=>`${q}× ${esc(n)}`).join(', ')};
-const unreadK=u=>u.msgs.filter(m=>m.f==='c'&&!m.seen).length;
+const unreadK=u=>u.msgs.filter(m=>m.f==='c'&&!m.seen&&!readingIds.has(m.id)).length;
 function status(u){if(u.call||(u.checks&&u.checks.length))return'chamando';if(O.some(o=>o.u===u.id&&o.st===0))return'pedido';if(u.bills.length)return'conta';return u.open?'ocupado':'livre'}
 const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 2a7 7 0 1 1-3.6 13l-.3-.2-2.4.6.6-2.3-.2-.4A7 7 0 0 1 12 5z"/></svg>',bill:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>',ppl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg>',qr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg>'};
 
@@ -955,7 +1017,8 @@ sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(
   }
   sel=pop=drag=null;edit=false;session=null;STATS={today:0,orders:0};
   $('evt').hidden=$('modal').hidden=$('pop').hidden=true;
-  $('mbox').replaceChildren();$('popI').value='';fillItem(null);
+  closeChat();drafts.clear();readingIds.clear();sending.clear();
+  $('mbox').replaceChildren();fillItem(null);
   if(R){R.renderer.dispose();R=null;GEN++;map.replaceChildren();for(const id in E)delete E[id]}
   showAuth('fLogin');
 }});
@@ -1040,7 +1103,7 @@ async function readPanel(epoch,live){
       call:!!w,callId:w?.id,callP:w?.guest_id,callT:w?.created_at,
       checks:rs.filter(r=>r.kind==='check').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,by:r.guest_id})),
       bills:rs.filter(r=>r.kind==='bill').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,taken:r.taken_at||null})),
-      msgs:t?messages(t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id,x:m.body,t:m.created_at,seen:m.seen})):[]}
+      msgs:t?messages(t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id||null,x:m.body,t:m.created_at,seen:m.seen})):[]}
   }).sort((a,b)=>a.id.localeCompare(b.id,'pt',{numeric:true}));
   const umbrellaByTab=new Map(U.filter(u=>u.tab).map(u=>[u.tab,u]));
   O=os.filter(o=>o.status in STI).map(o=>{const u=umbrellaByTab.get(o.tab_id);return{id:o.id,n:o.number,u:u?.id,p:o.guest_id,items:o.order_items,t:o.created_at,st:STI[o.status]}});
@@ -1221,7 +1284,7 @@ function init3d(){
   if(!map._ro){map._ro=new ResizeObserver(()=>R&&R.fit&&R.fit());map._ro.observe(map)}
   const gen=++GEN;
   const loop=t=>{if(gen!==GEN)return;requestAnimationFrame(loop);
-    if(document.hidden||!K||view!=='painel'||!map.clientWidth)return;
+    if(document.hidden||!K||view!=='painel'||chat.open||!map.clientWidth)return;
     const goal=tilt?.92:.3;if(Math.abs(goal-R.phi)>.002){R.phi+=(goal-R.phi)*.08;R.fit()}
     seaMat.uniforms.t.value=REDUCE?4:t/1000;
     const k=REDUCE?.5:(t%1500)/1500;
@@ -1285,23 +1348,187 @@ const REJ={};const rejBtn=(id,l)=>{const on=REJ[id]>Date.now();return `<button c
 function qc(type,u,title,t,body,acts){const mins=(Date.now()-new Date(t))/60000,time=`<span class="wt2${mins>=10?' late':''}">${ago(t)}</span>`;return `<div class="qc k-${type}"><button class="av${u.id.length>3?' long':''}" data-act="sel" data-u="${u.id}" aria-label="Abrir guarda-sol ${u.id}">${u.id}</button><div class="qm"><div class="qt"><b>${title}</b><small>${time}</small></div>${body}${acts?`<div class="qa">${acts}</div>`:''}</div></div>`}
 const itemsUl=its=>`<ul class="its">${its.map(i=>`<li><span>${i.qty}× ${esc(i.name)}</span><span>${brl(i.qty*i.unit_price)}</span></li>`).join('')}</ul>`;
 function renderQueue(){
-  const att=[],by=[[],[],[]],bills=[];
+  const att=[],by=[[],[],[]],bills=[],inbox=[];
   U.forEach(u=>{
-    if(unreadK(u)){const un=u.msgs.filter(m=>m.f==='c'&&!m.seen),m=un[un.length-1],first=un[0];att.push([first.t,qc('msg',u,`${esc(nm(u,m.p))} mandou ${un.length>1?un.length+' mensagens':'mensagem'}`,first.t,`<p class="quote">${esc(m.x)}</p>`,`<button class="btn sm pri" data-act="reply" data-u="${u.id}">Responder</button>`)])}
+    for(const un of messageGroups(u)){
+      const m=un[un.length-1],first=un[0];
+      inbox.push([first.t,qc('msg',u,`${esc(nm(u,m.p))} · ${un.length} ${un.length===1?'mensagem':'mensagens'}`,first.t,
+        `<p class="quote">${esc(m.x)}</p>`,`<button class="btn sm pri" ${replyAttrs(u,m)}>Responder</button>`)]);
+    }
     (u.checks||[]).forEach((c,i)=>{const old=c.ps.map(id=>pOf(u,id)).filter(Boolean);if(!old.length)return;att.push([c.t,qc('call',u,`Gente nova no guarda-sol ${esc(u.id)}`,c.t,`<p class="quote" style="font-style:normal">Chegou ${esc(nm(u,c.by))}. ${esc(gName(old))} ainda ${old.length>1?'têm':'tem'} ${brl(totU(u,c.ps))} em aberto e sem movimento há mais de 20 min. Ainda estão aí?</p>`,`<div class="qa2"><button class="btn sm" data-act="chkStay" data-u="${esc(u.id)}" data-i="${i}">Ainda estão</button><button class="btn sm pri" data-act="chkGone" data-u="${esc(u.id)}" data-i="${i}">Foram embora</button></div>`)])});
     if(u.call)att.push([u.callT,qc('call',u,`${esc(nm(u,u.callP))} chamou o garçom`,u.callT,'',`<button class="btn sm pri" data-act="att" data-u="${u.id}">Garçom a caminho</button>`)]);
     u.bills.forEach((b,i)=>{bills.push([b.t,billCard(u,b,i)])});
   });
   O.slice().sort((a,b)=>new Date(a.t)-new Date(b.t)).forEach(o=>{const u=uOf(o.u);if(u)by[o.st].push(qc(['new','prep','way'][o.st],u,`Pedido #${o.n} · ${esc(nm(u,o.p))}`,o.t,itemsUl(o.items),`<button class="btn sm${o.st===0?' pri':''}" data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}">${NXT[o.st][1]==='Aceitar'?'Aceitar pedido':NXT[o.st][1]==='Saiu'?'Saiu para entrega':'Marcar entregue'}</button>${o.st===0?rejBtn(o.id,'Recusar'):''}`))});
   att.sort((a,b)=>new Date(a[0])-new Date(b[0]));bills.sort((a,b)=>new Date(a[0])-new Date(b[0]));
-  const G=[['Pediram a conta',bills.map(x=>x[1]),'bill'],['Precisa de atenção',att.map(x=>x[1]),'call'],['Pedidos novos',by[0],'new'],['Na cozinha',by[1],'prep'],['A caminho',by[2],'way']],total=G.reduce((s,g)=>s+g[1].length,0);
-  let h=`<div class="fh"><h2>Fila</h2><span class="cnt">${total} ${total===1?'item':'itens'}</span></div>`;
+  inbox.sort((a,b)=>new Date(a[0])-new Date(b[0]));
+  const G=[['Pediram a conta',bills.map(x=>x[1]),'bill'],['Mensagens',inbox.map(x=>x[1]),'msg'],['Precisa de atenção',att.map(x=>x[1]),'call'],['Pedidos novos',by[0],'new'],['Na cozinha',by[1],'prep'],['A caminho',by[2],'way']],total=G.reduce((s,g)=>s+g[1].length,0);
+  let h=`<div class="fh"><h2>Fila</h2><button class="btn xs inbox" data-act="inbox" aria-haspopup="dialog">${ICO.wa}Conversas</button><span class="cnt">${total} ${total===1?'item':'itens'}</span></div>`;
   h+=G.filter(g=>g[1].length).map(([t,l,k])=>`<h3 class="gh"><i class="d-${k}"></i>${t}<span>${l.length}</span></h3><div class="ql">${l.join('')}</div>`).join('');
   if(PAID.length)h+=`<details class="paidl"${total?'':' open'}><summary><span class="gh" style="margin:0"><i class="d-way"></i>Pagas hoje</span><b>${PAID.length} · ${brl(STATS.today)}</b></summary>${PAID.map(p=>{const u=U.find(x=>x.uid===p.uid);return `<div class="pd"><span class="pdc">${esc(u?u.id:'—')}</span><span><b>${esc(gName(p.names.map(n=>({name:n}))))}</b><small>${hm(p.t)}</small></span><span class="pdv">${p.left?`<span class="pill no">saiu sem pagar</span> ${brl(p.owed)}`:brl(p.total)}</span></div>`}).join('')}</details>`;
   if(!total)h+='<div class="zero"><b>Tudo em dia</b><p>Quando um cliente pedir pelo QR Code, o pedido aparece aqui com som.</p></div>';
   $('segN').textContent=total||'';const bn=$('bnN');if(bn)bn.textContent=total||'';
   const f=$('fila');if(f._h!==h){const y=f.scrollTop;f.innerHTML=h;f._h=h;f.scrollTop=y}
 }
+/* Conversas independentes do mapa, vinculadas à comanda e à pessoa. */
+const chat=$('chat'),chatInput=$('popI'),chatLog=$('chatLog');
+const drafts=new Map(),sending=new Set(),readingIds=new Set();
+let thread=null,inboxTab=null;
+const chatKey=(tab,guest)=>tab+':'+(guest||'todos');
+const byChat=tab=>U.find(u=>u.tab===tab&&u.open);
+function replyAttrs(u,m){
+  return `data-act="reply" data-tab="${esc(u.tab)}" data-guest="${esc(m.p||'')}"`;
+}
+function messageGroups(u){
+  const groups=new Map();
+  for(const m of u.msgs){
+    if(m.f!=='c'||m.seen||readingIds.has(m.id))continue;
+    if(!groups.has(m.p))groups.set(m.p,[]);
+    groups.get(m.p).push(m);
+  }
+  return groups.values();
+}
+function chatSize(){
+  if(!chat.open)return;
+  const v=window.visualViewport;
+  if(v){
+    const bottom=chatLog.scrollHeight-chatLog.clientHeight-chatLog.scrollTop<45;
+    chat.style.height=v.height+'px';chat.style.top=v.offsetTop+'px';
+    if(bottom)chatLog.scrollTop=chatLog.scrollHeight;
+  }
+}
+window.visualViewport?.addEventListener('resize',chatSize);
+window.visualViewport?.addEventListener('scroll',chatSize);
+function saveDraft(){
+  if(!thread)return;
+  if(chatInput.value)drafts.set(thread.key,chatInput.value);else drafts.delete(thread.key);
+}
+function closeChat(){
+  saveDraft();thread=null;inboxTab=null;
+  chatInput.value='';chatLog.replaceChildren();chatLog._html=null;
+  $('chatError').textContent='';$('chatTitle').textContent='Conversas';$('chatContext').textContent='';
+  if(chat.open)chat.close();
+}
+function showChat(tab,guest,filter=null){
+  const u=tab&&byChat(tab);
+  if(tab&&(!u||(guest&&!pOf(u,guest))))return toast('Esta conversa não está mais disponível.','chamando');
+  saveDraft();inboxTab=filter;
+  thread=u?{tab,guest,key:chatKey(tab,guest)}:null;
+  chatInput.value=thread?drafts.get(thread.key)||'':'';
+  $('chatError').textContent='';chatLog._html=null;
+  $('popF').hidden=$('chatQuick').hidden=$('chatBack').hidden=!thread;
+  if(!chat.open)chat.showModal();
+  chatSize();
+  // O foco precisa ocorrer no próprio toque para abrir o teclado no celular.
+  if(thread)chatInput.focus({preventScroll:true});else $('chatClose').focus({preventScroll:true});
+  renderChat();renderQueue();renderPop();sync();
+}
+function renderInbox(){
+  const rows=[];
+  for(const u of U){
+    if(!u.open||(inboxTab&&u.tab!==inboxTab))continue;
+    const groups=new Map();
+    for(const m of u.msgs){
+      const id=m.p||null;
+      if(!groups.has(id))groups.set(id,[]);
+      groups.get(id).push(m);
+    }
+    for(const p of active(u)){
+      if(!groups.has(p.id)&&(inboxTab||drafts.has(chatKey(u.tab,p.id))))groups.set(p.id,[]);
+    }
+    if(!groups.has(null)&&(inboxTab||drafts.has(chatKey(u.tab,null))))groups.set(null,[]);
+    for(const [guest,msgs] of groups){
+      const key=chatKey(u.tab,guest),last=msgs[msgs.length-1];
+      const n=msgs.filter(m=>m.f==='c'&&!m.seen&&!readingIds.has(m.id)).length;
+      const title=guest?nm(u,guest):'Todos do guarda-sol';
+      const preview=drafts.has(key)?'Rascunho: '+drafts.get(key):last?(last.f==='k'?'Você: ':'')+last.x:'Iniciar conversa';
+      rows.push({time:last?Date.parse(last.t):0,html:`<button class="chatRow" data-act="reply" data-tab="${esc(u.tab)}" data-guest="${esc(guest||'')}"><span class="av${u.id.length>3?' long':''}">${esc(u.id)}</span><span><b>${esc(title)}</b><small>${esc(preview)}</small></span>${n?`<span class="cnt">${n}</span>`:'›'}</button>`});
+    }
+  }
+  return rows.sort((a,b)=>b.time-a.time).map(r=>r.html).join('')||'<p class="empty">Nenhuma conversa nas comandas abertas.</p>';
+}
+async function markRead(u,messages,current){
+  const ids=messages.filter(m=>m.f==='c'&&!m.seen&&!readingIds.has(m.id)).map(m=>m.id);
+  if(!ids.length)return;
+  const epoch=panelEpoch;
+  ids.forEach(id=>readingIds.add(id));
+  try{
+    const {error}=await sb.from('messages').update({seen:true}).eq('tab_id',u.tab).eq('sender','guest').in('id',ids);
+    if(error)throw error;
+    if(epoch===panelEpoch)for(const m of byChat(u.tab)?.msgs||[])if(ids.includes(m.id))m.seen=true;
+  }catch{
+    if(thread===current)$('chatError').textContent='Não foi possível marcar como lida. A mensagem continua na fila.';
+  }finally{
+    ids.forEach(id=>readingIds.delete(id));
+    if(epoch===panelEpoch&&K&&view==='painel'){renderQueue();renderPop();sync()}
+  }
+}
+function renderChat(){
+  if(!chat.open)return;
+  if(!K||view!=='painel'){closeChat();return}
+  const u=thread&&byChat(thread.tab);
+  if(thread&&(!u||(thread.guest&&!pOf(u,thread.guest)))){
+    closeChat();toast('Conversa indisponível. Confira a comanda.','chamando');return;
+  }
+  if(inboxTab&&!byChat(inboxTab))inboxTab=null;
+  let html;
+  if(!thread){
+    $('chatTitle').textContent='Conversas';
+    $('chatContext').textContent=inboxTab?'Guarda-sol '+byChat(inboxTab).id:'Comandas abertas';
+    html=renderInbox();
+  }else{
+    const guest=thread.guest;
+    $('chatTitle').textContent=guest?nm(u,guest):'Todos do guarda-sol';
+    $('chatContext').textContent='Guarda-sol '+u.id+(guest?' · Conversa individual':' · Envio para todos');
+    $('chatSend').disabled=sending.has(thread.key);
+    const msgs=u.msgs.filter(m=>m.p===guest||(!m.p&&m.f==='k'));
+    html=msgs.length?`<div class="thread" role="log" aria-label="Histórico da conversa">${msgs.map(m=>
+      `<div class="bub ${m.f==='k'?'me':'them'}">${guest&&!m.p?'<strong>Para todos</strong>':''}${esc(m.x)}<small>${hm(m.t)}</small></div>`
+    ).join('')}</div>`:'<p class="empty">Nenhuma mensagem ainda.</p>';
+    if(!document.hidden)markRead(u,msgs,thread);
+  }
+  if(chatLog._html===html)return;
+  const y=chatLog.scrollTop,bottom=chatLog._html===null||chatLog.scrollHeight-y-chatLog.clientHeight<45;
+  chatLog._html=html;chatLog.innerHTML=html;
+  chatLog.scrollTop=thread&&bottom?chatLog.scrollHeight:y;
+}
+$('chatQuick').innerHTML=QK.map(q=>`<button class="qb" data-act="qk" data-v="${esc(q)}">${esc(q)}</button>`).join('');
+$('chatClose').onclick=closeChat;
+$('chatBack').onclick=()=>showChat(null,null,inboxTab);
+chat.addEventListener('cancel',e=>{e.preventDefault();closeChat()});
+chat.addEventListener('click',e=>{if(e.target===chat)closeChat()});
+chat.addEventListener('pointerdown',e=>{if(e.target.closest('#chatSend,.qb'))e.preventDefault()});
+async function sendChat(quick){
+  const c=thread,text=quick||chatInput.value.trim();
+  if(!c||sending.has(c.key))return;
+  chatInput.focus({preventScroll:true});
+  if(!text||!K||!byChat(c.tab))return;
+  const epoch=panelEpoch,draft=chatInput.value;
+  sending.add(c.key);$('chatSend').disabled=true;$('chatError').textContent='';
+  try{
+    const {data,error}=await sb.from('messages').insert({kiosk_id:K.id,tab_id:c.tab,guest_id:c.guest,sender:'kiosk',body:text}).select('id,created_at');
+    if(error||!data?.length)throw error||new Error();
+    if(epoch!==panelEpoch)return;
+    const u=byChat(c.tab),m=data[0];
+    if(u&&!u.msgs.some(x=>x.id===m.id))u.msgs.push({id:m.id,f:'k',p:c.guest,x:text,t:m.created_at,seen:false});
+    if(!quick){
+      if(drafts.get(c.key)===draft)drafts.delete(c.key);
+      if(thread?.key===c.key&&chatInput.value===draft)chatInput.value='';
+    }
+    if(thread?.key===c.key)chatLog._html=null;
+    renderChat();
+  }catch{
+    if(epoch!==panelEpoch)return;
+    if(thread?.key===c.key)$('chatError').textContent='Não foi possível enviar. Confira a conexão e tente novamente.';
+    else toast('Falha ao enviar mensagem. Confira as conversas.','chamando');
+  }finally{
+    sending.delete(c.key);
+    if(thread?.key===c.key)$('chatSend').disabled=false;
+  }
+}
+$('popF').addEventListener('submit',e=>{e.preventDefault();sendChat()});
+
+
 const popEl=$('pop');
 function renderPop(){
   const u=pop&&uOf(pop);
@@ -1309,14 +1536,16 @@ function renderPop(){
   if(popEl.parentNode!==map)map.appendChild(popEl);
   const was=popEl.hidden;popEl.hidden=false;if(was){popEl.classList.remove('in');void popEl.offsetWidth;popEl.classList.add('in')}
   const st=status(u),my=O.filter(o=>o.u===u.id),t=totU(u),G=groupsOf(u),A=active(u);
-  if(ptab==='msgs'&&unreadK(u)){const ids=u.msgs.filter(m=>m.f==='c'&&!m.seen).map(m=>m.id);u.msgs.forEach(m=>{if(m.f==='c')m.seen=true});sb.from('messages').update({seen:true}).in('id',ids).then(()=>{})}
   const ur=unreadK(u),sub=u.open?`${A.length} ${A.length===1?'pessoa':'pessoas'} · ${G.length} ${G.length===1?'conta':'contas'} · <b>${brl(t)}</b>`:'Livre';
-  $('popH').innerHTML=(ptab==='resumo'?'':`<button class="bk" data-act="ptab" data-k="resumo">‹ Voltar</button>`)+`<div class="phd"><span class="pav${u.id.length>3?' long':''}" style="--c:${SC[st]}">${esc(u.id)}</span><div class="pti"><h3>${ptab==='contas'?'Contas':ptab==='msgs'?'Mensagens':`Guarda-sol ${esc(u.id)}`}${ptab==='resumo'?`<button class="ren" data-act="renU" data-u="${esc(u.id)}" aria-label="Renomear guarda-sol ${esc(u.id)}" title="Renomear"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg></button>`:''}</h3><p>${ptab==='resumo'?sub:`Guarda-sol ${u.id} · ${sub}`}</p></div><button class="x" data-act="popx" aria-label="Fechar">×</button></div>`;
+  $('popH').innerHTML=(ptab==='resumo'?'':`<button class="bk" data-act="ptab" data-k="resumo">‹ Voltar</button>`)+`<div class="phd"><span class="pav${u.id.length>3?' long':''}" style="--c:${SC[st]}">${esc(u.id)}</span><div class="pti"><h3>${ptab==='contas'?'Contas':`Guarda-sol ${esc(u.id)}`}${ptab==='resumo'?`<button class="ren" data-act="renU" data-u="${esc(u.id)}" aria-label="Renomear guarda-sol ${esc(u.id)}" title="Renomear"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg></button>`:''}</h3><p>${ptab==='resumo'?sub:`Guarda-sol ${u.id} · ${sub}`}</p></div><button class="x" data-act="popx" aria-label="Fechar">×</button></div>`;
   const b=$('popB'),y=b.scrollTop;let h='';
   const row=(type,title,det,act,attrs)=>`<div class="wt k-${type}"><i></i><div class="wtx"><b>${title}</b>${det?`<small>${det}</small>`:''}</div>${act?`<button class="btn xs${type==='new'||type==='call'||type==='msg'?' pri':''}" ${attrs}>${act}</button>`:''}</div>`;
   if(ptab==='resumo'){
     const w=[];
-    if(ur){const un=u.msgs.filter(m=>m.f==='c'&&!m.seen),m=un[un.length-1];w.push([un[0].t,row('msg',`${esc(nm(u,m.p))} mandou mensagem`,`“${esc(m.x)}” · ${ago(un[0].t)}`,'Responder',`data-act="ptab" data-k="msgs"`)])}
+    for(const un of messageGroups(u)){
+      const m=un[un.length-1];
+      w.push([un[0].t,row('msg',esc(nm(u,m.p))+' mandou mensagem',`“${esc(m.x)}” · ${ago(un[0].t)}`,'Responder',replyAttrs(u,m))]);
+    }
     (u.checks||[]).forEach((c,i)=>{const old=c.ps.map(id=>pOf(u,id)).filter(Boolean);if(old.length)w.push([c.t,row('call',`Conta parada de ${esc(gName(old))}`,`Chegou ${esc(nm(u,c.by))} · ${brl(totU(u,c.ps))} em aberto`,'Foram embora',`data-act="chkGone" data-u="${esc(u.id)}" data-i="${i}"`)])});
     if(u.call)w.push([u.callT,row('call',`${esc(nm(u,u.callP))} chamou o garçom`,ago(u.callT),'A caminho',`data-act="att" data-u="${u.id}"`)]);
     u.bills.forEach((x,i)=>{const ps=x.ps.map(id=>pOf(u,id)).filter(Boolean);w.push([x.t,row('bill',`Conta de ${esc(gName(ps))} · ${brl(totU(u,x.ps))}`,x.taken?`Maquininha a caminho · pediu ${ago(x.t)}`:`Pediu ${ago(x.t)}`,x.taken?'Recebido':'Levar maquininha',x.taken?`data-act="paidb" data-u="${esc(u.id)}" data-i="${i}"`:`data-act="takeb" data-u="${esc(u.id)}" data-i="${i}"`)])});
@@ -1325,18 +1554,14 @@ function renderPop(){
     if(wl.length)h+=`<p class="lbl">Esperando · mais antigo primeiro</p><div class="wl2">${wl.join('')}</div>`;
     else h+=`<div class="calm"><span class="cdot" style="--c:${SC[st]}"></span><b>${u.open?'Tudo entregue':'Vazio'}</b><span>${u.open?'Nada pendente neste guarda-sol.':'Pronto para receber clientes.'}</span></div>`;
     if(A.length)h+=`<p class="whohere">${ICO.ppl.replace('<svg','<svg class="si"')}${G.map(g=>esc(gName(g.ps))).join(' · ')}</p>`;
-    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="ptab" data-k="msgs">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}<button class="pl" data-act="qr" data-u="${u.id}">${ICO.qr}QR</button>${edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
+    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}<button class="pl" data-act="qr" data-u="${u.id}">${ICO.qr}QR</button>${edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
   }else if(ptab==='contas'){
     if(!A.length)h+='<p class="empty">Nenhuma conta aberta.</p>';
     h+=G.map(({g,ps})=>{const ids=ps.map(p=>p.id),bl=u.bills.some(x=>x.ps.some(id=>ids.includes(id)));
       return `<div class="gc"><div class="gch"><b>${esc(gName(ps))}</b><span>${brl(totU(u,ids))}</span></div>${ps.map(p=>{const ls=linesOf(u,[p.id]);return `<div class="gp2"><span class="pn">${esc(p.name)}</span><span class="pi">${ls.length?sumItems(ls):'nada ainda'}</span><span class="pv2">${brl(totU(u,[p.id]))}</span></div>`}).join('')}${bl?'<span class="chip" style="--c:var(--bill)">Pediu a conta</span>':'<span class="small">Aberta · o cliente pede a conta pelo celular</span>'}</div>`}).join('');
     if(A.length)h+=`<div class="tot"><span>Total do guarda-sol</span><b>${brl(t)}</b></div>`;
-  }else{
-    h+=u.msgs.length?`<div class="thread">${u.msgs.map(m=>`<div class="bub ${m.f==='k'?'me':'them'}">${m.f==='c'?`<em>${esc(nm(u,m.p))}</em>`:''}${esc(m.x)}<small>${hm(m.t)}</small></div>`).join('')}</div>`:'<p class="empty">Nenhuma mensagem ainda. O que você mandar aparece no celular de quem está neste guarda-sol.</p>';
-    h+=`<div class="qr2">${QK.map(q=>`<button class="qb" data-act="qk" data-v="${esc(q)}">${q}</button>`).join('')}</div>`;
   }
-  b.innerHTML=h;b.scrollTop=ptab==='msgs'?b.scrollHeight:y;
-  $('popF').hidden=ptab!=='msgs'||!u.open;
+  b.innerHTML=h;b.scrollTop=y;
   placePop();
 }
 function placePop(){
@@ -1485,6 +1710,7 @@ async function billEvent(id){
 }
 function showEvt(){
   const e=EVQ[0],box=$('evt');if(!e){box.hidden=true;return}
+  if(chat.open)closeChat();
   box.innerHTML=`<div class="evc" role="alertdialog" aria-labelledby="evT"><div class="evg" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="14" y="6" width="36" height="52" rx="8" fill="#fff"/><rect x="20" y="13" width="24" height="14" rx="3" fill="#17b3b6"/><g fill="#06262e"><circle cx="24" cy="36" r="3"/><circle cx="32" cy="36" r="3"/><circle cx="40" cy="36" r="3"/><circle cx="24" cy="45" r="3"/><circle cx="32" cy="45" r="3"/><circle cx="40" cy="45" r="3"/></g><rect x="22" y="1" width="20" height="9" rx="2" fill="#ffb07f"/></svg></div>
     <span class="eyebrow">Pediram a conta · guarda-sol ${esc(e.code)}</span><h2 id="evT">${brl(e.total)}</h2><p>${esc(e.names)}${e.n>1?` · ${e.n} pessoas`:''}</p>
     <div class="evb"><button class="btn pri" data-act="evtTake">Levar a maquininha</button><button class="btn ghost" data-act="evtLater">Depois</button></div>${EVQ.length>1?`<small>+${EVQ.length-1} ${EVQ.length>2?'contas esperando':'conta esperando'}</small>`:''}</div>`;
@@ -1851,7 +2077,7 @@ const _billEvent=billEvent;billEvent=async function(id){await _billEvent(id);con
 document.addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}},{once:true,capture:true});
 let lastSync=Date.now();
 async function resync(){if(!K)return;const epoch=panelEpoch;lastSync=Date.now();await loadAll();if(epoch!==panelEpoch||!K)return;try{if(!chan||chan.state!=='joined')subscribe()}catch(e){subscribe()}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>5000)resync();keepAwake()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(chat.open||Date.now()-lastSync>5000)resync();keepAwake()}});
 const netBar=document.createElement('div');netBar.className='netbar';netBar.setAttribute('role','status');netBar.textContent='Sem internet. Os avisos voltam assim que a conexão voltar.';netBar.hidden=navigator.onLine;document.body.appendChild(netBar);
 addEventListener('offline',()=>netBar.hidden=false);addEventListener('online',()=>{netBar.hidden=true;resync()});
 let wake=null;async function keepAwake(){try{if(view==='cozinha'&&'wakeLock' in navigator&&!document.hidden){if(!wake)wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null,{once:true})}else if(wake&&view!=='cozinha'){await wake.release();wake=null}}catch(e){}}
@@ -1868,7 +2094,7 @@ function route(){const v=(location.hash||'').slice(1);const home=ROLE==='cozinha
   if(view==='painel'){if(R)R.fit();else ensureMap()}
   if(K&&view==='cardapio'&&!loading&&Date.now()-menuAt>=10000)loadAll();}
 addEventListener('hashchange',route);
-function renderAll(){if(!K)return;if(view==='painel'){renderPop();if(typeof sync==='function')sync();renderHead();renderQueue()}if(view==='cardapio')renderMenu();if(view==='guardasois')renderQR();if(view==='assinatura')renderPlan();if(view==='ajustes')renderCfg();if(view==='cozinha')renderKds();if(view==='historico')loadHist();if(view==='relatorios')loadReport();if(view==='equipe')loadStaff()}
+function renderAll(){if(!K)return;renderChat();if(view==='painel'){renderPop();if(typeof sync==='function')sync();renderHead();renderQueue()}if(view==='cardapio')renderMenu();if(view==='guardasois')renderQR();if(view==='assinatura')renderPlan();if(view==='ajustes')renderCfg();if(view==='cozinha')renderKds();if(view==='historico')loadHist();if(view==='relatorios')loadReport();if(view==='equipe')loadStaff()}
 
 function select(id){sel=pop=id;ptab='resumo'}
 document.addEventListener('click',async e=>{
@@ -1905,9 +2131,10 @@ document.addEventListener('click',async e=>{
       const {error}=await sb.rpc('pv_close_guests',{p_tab:u.tab,p_guests:ids});if(error){toast('Não deu certo: '+errMsg(error),'chamando');return}await sb.from('requests').update({status:'done'}).eq('id',c.id);celebrate(tot,u.id,names);clearTimeout(rt);rt=setTimeout(loadAll,150);return}
     case'chkLeft':{const c=u&&u.checks[+b.dataset.i];if(!c)return;$('modal').hidden=true;const ids=c.ps.filter(id=>{const p=pOf(u,id);return p&&!p.paid});await act(sb.rpc('pv_mark_left',{p_tab:u.tab,p_guests:ids}),'Registrado como saída sem pagamento');return}
     case'evtLater':closeEvt(EVQ[0]&&EVQ[0].id);return;
-    case'qk':{const pu=uOf(pop);if(pu&&pu.tab)await act(sb.from('messages').insert({kiosk_id:K.id,tab_id:pu.tab,sender:'kiosk',body:b.dataset.v}));return}
+    case'qk':sendChat(b.dataset.v);return;
+    case'inbox':showChat(null,null,b.dataset.tab||null);return;
     case'sel':select(u.id);setSeg('m');location.hash='painel';break;
-    case'reply':select(u.id);ptab='msgs';break;
+    case'reply':showChat(b.dataset.tab,b.dataset.guest||null,chat.open?inboxTab:null);return;
     case'ptab':ptab=b.dataset.k;break;
     case'popx':pop=null;break;
     case'qr':showQR(u.id);return;
@@ -1949,9 +2176,8 @@ document.addEventListener('click',async e=>{
   }
   renderAll();
 });
-$('popF').addEventListener('submit',async e=>{e.preventDefault();const i=$('popI'),x=i.value.trim(),u=uOf(pop);if(!x||!u||!u.tab)return;i.value='';await act(sb.from('messages').insert({kiosk_id:K.id,tab_id:u.tab,sender:'kiosk',body:x}))});
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').hidden=true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('modal').hidden)$('modal').hidden=true;else if(pop){pop=null;renderAll()}}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!chat.open){if(!$('modal').hidden)$('modal').hidden=true;else if(pop){pop=null;renderAll()}}});
 
 /* ---------- toque no mapa ---------- */
 const idAt=e=>{const tg=e.target.closest('.tg');if(tg)return tg.dataset.u;return R&&e.target===R.renderer.domElement?R.pickAt(e):null};
