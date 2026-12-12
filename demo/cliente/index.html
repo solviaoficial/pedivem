@@ -56,9 +56,15 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
 @keyframes pulse{50%{opacity:.25}}
 .netb:not([hidden])~.toast{top:calc(max(14px,env(safe-area-inset-top)) + 36px)}
 .spin{width:46px;height:46px;margin:0 auto 18px;border-radius:50%;border:4px solid rgba(6,38,46,.12);border-top-color:#ff6b35;animation:sp .9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-.keep{display:flex;gap:12px;align-items:flex-start;margin:0 20px 14px;padding:14px 14px 14px 16px;border-radius:18px;background:#06262e;color:#e9f3f2}
-.keep svg{flex:none;color:#ff6b35;margin-top:2px}.keep p{margin:0;font-size:13.5px;line-height:1.45;color:rgba(233,243,242,.82)}.keep b{color:#fff;display:block;margin-bottom:2px}
-.keep button{flex:none;align-self:center;border:0;border-radius:999px;padding:9px 13px;background:rgba(255,255,255,.1);color:#fff;font:700 13px Manrope,sans-serif}
+.welcome{max-width:460px;margin:auto;text-align:center;gap:18px}
+.welcome>svg{margin:0 auto}
+.welcome p,.welcome h2{margin:0}
+.welcome h2:focus{outline:none}
+.welcome .reminder{padding:18px;border-radius:20px;text-align:left;background:var(--head);color:#e9f3f2}
+.reminder strong{display:flex;align-items:center;gap:10px;color:#fff;font-size:18px;line-height:1.3;margin-bottom:8px}
+.reminder svg{flex:none;color:#ff986f}
+.welcome .enjoy{font-weight:800;color:var(--deep);font-size:18px;overflow-wrap:anywhere}
+.welcome .btn{color:var(--head)}
 .center{min-height:60svh;display:grid;place-items:center;text-align:center;padding:30px 24px}
 .center .big{font:800 26px/1.15 'Unbounded',system-ui,sans-serif;margin:14px 0 6px}
 .spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--sun);animation:sp 1s linear infinite;margin:auto}
@@ -282,7 +288,6 @@ const app=$('app');
 let pendRef=(()=>{try{return localStorage.getItem(SKEY+':ref')}catch(e){return null}})();
 const clearRef=()=>{pendRef=null;try{localStorage.removeItem(SKEY+':ref')}catch(e){}};
 const saveCart=()=>{try{Object.keys(cart).length?localStorage.setItem(SKEY+':cart',JSON.stringify(cart)):localStorage.removeItem(SKEY+':cart')}catch(e){}};
-const tipOff=()=>{try{return localStorage.getItem(SKEY+':tip')==='1'}catch(e){return false}};
 let MENU=null,S=null,ME=null,cart=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+':cart'))||{}}catch(e){return {}}})(),picked=new Set(),catOn=null,sheet=null,poll=0,lastOrders={},seenMsgs=(()=>{try{return +(localStorage.getItem(SKEY+':seen')||0)}catch(e){return 0}})(),busy=false;
 const OST={new:['Recebido','#ff7a1a',1],preparing:['Preparando','#0b4a56',2],on_way:['A caminho','#1b9a5a',3]};
 const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao',muitos_pedidos:'Calma! Muitos pedidos em sequência. Espere um minutinho.',pedido_grande:'Pedido grande demais. Divida em duas vezes.',guarda_sol_cheio:'Este guarda-sol já tem gente demais conectada. Chame o garçom.',muitas_entradas:'Muita gente entrando ao mesmo tempo. Tente de novo em 1 minuto.',muitas_mensagens:'Espere um pouco antes de mandar outra mensagem.'};
@@ -310,7 +315,7 @@ async function start(){
 }
 function connecting(){$('dock').hidden=true;app.innerHTML=`<div class="center"><div><div class="spin" aria-hidden="true"></div><p class="big">Conectando ao quiosque…</p><p class="lead">O sinal na praia às vezes oscila. Estamos tentando de novo sozinhos.</p><button class="btn pri" id="retry" style="margin-top:18px">Tentar agora</button></div></div>`;
   $('retry').onclick=()=>{app.innerHTML='';start()};clearTimeout(connecting._t);connecting._t=setTimeout(start,8000)}
-addEventListener('online',()=>{if(!MENU||!ME){clearTimeout(connecting._t);start()}else net(true)});
+addEventListener('online',()=>{if(!MENU||(!ME&&!$('gotIt'))){clearTimeout(connecting._t);start()}else net(true)});
 function fatal(t,m){$('dock').hidden=true;app.innerHTML=`<div class="center"><div><svg width="64" height="64" viewBox="0 0 24 24" aria-hidden="true" style="margin:auto"><path d="M2 11a10 8 0 0 1 20 0z" fill="#ff6b35"/><path d="M12 3v18" stroke="#06262e" stroke-width="2" stroke-linecap="round"/></svg><p class="big">${esc(t)}</p><p class="lead">${esc(m)}</p></div></div>`}
 
 /* ---------- entrada ---------- */
@@ -318,7 +323,32 @@ function stepName(){
   $('dock').hidden=true;
   app.innerHTML=`<form class="stage stack" id="fName"><div><h2>Bem-vindo! Como você se chama?</h2><p class="lead">Só o primeiro nome. É assim que o garçom vai te achar.</p></div><label for="nm" class="sr" hidden>Seu nome</label><input id="nm" maxlength="20" autocomplete="given-name" placeholder="Seu nome" required aria-label="Seu nome"><button class="btn pri">Continuar</button></form>`;
   $('nm').focus();
-  $('fName').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return;MENU.groups.length?stepShare(n):join(n,[])};
+  $('fName').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return;stepWelcome(n)};
+}
+function stepWelcome(name){
+  app.innerHTML=`<section class="stage stack welcome" aria-labelledby="welcomeTitle">
+    <svg width="104" height="66" viewBox="0 0 104 66" aria-hidden="true">
+      <circle cx="74" cy="17" r="11" fill="#ffb23f"/>
+      <g transform="rotate(-18 48 53)">
+        <path d="M48 55V6" stroke="#0b4a56" stroke-width="3" stroke-linecap="round"/>
+        <path d="M14 32a34 25 0 0 1 68 0q-8-6-17 0-17-6-34 0-9-6-17 0" fill="#ff6b35"/>
+        <path d="M31 32Q33 13 48 7q15 6 17 25-17-6-34 0" fill="#ffbfa2"/>
+      </g>
+      <path d="M6 51q11 7 23 0 11 7 23 0 11 7 23 0 11 7 23 0M29 60q11 7 23 0 11 7 23 0" stroke="#099697" stroke-width="3" stroke-linecap="round" fill="none"/>
+    </svg>
+    <h2 id="welcomeTitle" tabindex="-1" aria-describedby="tabTip enjoy">Faça e acompanhe seus pedidos por aqui</h2>
+    <p class="reminder" id="tabTip"><strong><svg width="22" height="26" viewBox="0 0 22 26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="1" width="14" height="24" rx="3"/><path d="M9 21h4" stroke-linecap="round"/></svg>Deixe esta aba aberta</strong>
+      Pode usar outros aplicativos e deixar esta aba em segundo plano. Só não feche a aba até encerrar a conta.</p>
+    <p class="enjoy" id="enjoy">Boa curtição, ${esc(name)}!</p>
+    <button class="btn pri" type="button" id="gotIt">Entendi</button>
+  </section>`;
+  $('welcomeTitle').focus();
+  $('gotIt').onclick=async e=>{
+    if(MENU.groups.length){stepShare(name);return}
+    const button=e.currentTarget;
+    button.disabled=true;
+    try{await join(name,[])}finally{button.disabled=false}
+  };
 }
 function groupBtn(g,on){return `<button type="button" class="grp" data-act="pick" data-g="${g.group_no}" aria-pressed="${on}"><span class="ck">${on?'✓':''}</span><span class="ava">${g.names.slice(0,3).map(n=>`<i>${ini(n)}</i>`).join('')}</span><span><b>${esc(joinNames(g.names))}</b><small>${g.names.length>1?'já dividem uma conta':'conta própria'}</small></span></button>`}
 const joinNames=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' e '+n[n.length-1];
@@ -386,7 +416,7 @@ const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
 const cartTotal=()=>Object.keys(cart).reduce((s,id)=>s+cart[id]*(itemsById.get(id)?.price||0),0);
 function renderMain(){
   const cats=MENU.categories.filter(c=>c.items.length);
-  app.innerHTML=`<div class="hello"><div><small>Pedindo como</small><b>${esc(S.me.name)}</b></div></div>${tipOff()?'':`<div class="keep" id="keep"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z M9 12l2 2 4-4"/></svg><p><b>Sua conta fica salva neste celular.</b> Pode sair para tirar foto ou responder mensagem. Para voltar, abra este mesmo navegador ou escaneie o QR de novo. Evite aba anônima.</p><button data-act="keepOk" aria-label="Entendi">Entendi</button></div>`}<div id="stat"></div>
+  app.innerHTML=`<div class="hello"><div><small>Pedindo como</small><b>${esc(S.me.name)}</b></div></div><div id="stat"></div>
     <nav class="chips" aria-label="Categorias">${cats.map((c,i)=>`<button class="chip${i?'':' on'}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</nav>
     ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it${i.photo?' wp':''}">${i.photo?`<img class="ip" src="${esc(i.photo)}" alt="" loading="lazy" decoding="async" width="76" height="76">`:''}<div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}<span class="pr">${brl(i.price)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
     <div class="spacer"></div>`;
@@ -455,7 +485,6 @@ document.addEventListener('click',async e=>{
     case'conta':openSheet('conta');return;
     case'msgs':openSheet('msgs');return;
     case'close':closeSheet();return;
-    case'keepOk':{try{localStorage.setItem(SKEY+':tip','1')}catch(e){}const k=$('keep');if(k)k.remove();return}
     case'clear':cart={};renderQty();closeSheet();return;
     case'send':{if(busy)return;busy=true;b.disabled=true;const items=Object.entries(cart).map(([id,qty])=>({id,qty}));
       if(!pendRef){pendRef=(Date.now().toString(36)+Math.random().toString(36).slice(2,10));try{localStorage.setItem(SKEY+':ref',pendRef)}catch(e){}}
