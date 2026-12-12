@@ -605,10 +605,22 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
 .qcard .q svg{max-width:100%;height:auto}
 .qcard .q,.tag .qr{padding:10px;background:white}
 .tag .qr svg{width:min(58vw,280px);height:auto}
+.waiterQR .qcard{cursor:pointer;font:inherit;color:var(--ink);gap:4px;padding:14px 8px;align-content:start}
+.waiterQR .qcard b{font-size:20px;overflow-wrap:anywhere}
+.waiterQR .qcard:active{border-color:var(--sun)}
+.waiterQR .expandQR{font-weight:800;font-size:14px;color:var(--deep)}
+@media(max-width:640px){.qgrid.waiterQR{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+#modal:has(#guestQR){z-index:45;background:rgba(4,29,35,.96)}
+#mbox:has(#guestQR){background:white;padding:16px}
+#guestQR{text-align:center;overflow-wrap:anywhere}
+#guestQR h2{font-size:22px;margin-top:4px}
+#guestQR .qr{padding:10%}
+#guestQR svg{width:100%;height:auto;max-height:52svh}
+#guestQR p{color:var(--deep);font-weight:700}
 @media print{.bar,.ph1,.noprint{display:none!important}body{background:#fff}.page{padding:0}.qgrid{grid-template-columns:repeat(3,1fr)}.qcard{box-shadow:none}}
 </style>
   <main class="page" id="pGuardasois" hidden>
-    <div class="ph1"><div><h2>Guarda-sóis e QR Codes</h2><p class="small" id="qrHint" hidden>Toque em Ampliar e mostre o código ao cliente.</p><p class="small" data-manage>Dê a cada guarda-sol o nome que sua equipe usa (número, letra, “VIP 1”…). Trocar o nome não muda o QR Code: a plaquinha já impressa continua valendo. Para mudar a posição, use “Editar” no mapa do Painel.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-manage data-act="addU">+ Guarda-sol</button><button class="btn" data-manage data-act="renum">Renomear todos</button><button class="btn dark" data-act="print">Imprimir todos</button></div></div>
+    <div class="ph1"><div><h2>Guarda-sóis e QR Codes</h2><p class="small" id="qrHint" hidden>Toque no guarda-sol para mostrar o QR Code ao cliente.</p><p class="small" data-manage>Dê a cada guarda-sol o nome que sua equipe usa (número, letra, “VIP 1”…). Trocar o nome não muda o QR Code: a plaquinha já impressa continua valendo. Para mudar a posição, use “Editar” no mapa do Painel.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-manage data-act="addU">+ Guarda-sol</button><button class="btn" data-manage data-act="renum">Renomear todos</button><button class="btn dark" data-manage data-act="print">Imprimir todos</button></div></div>
     <div class="qgrid" id="qgrid"></div>
   </main>
 
@@ -831,6 +843,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
   <button data-act="go" data-v="painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 11a10 8 0 0 1 20 0zM11 12h2v9h-2z"/></svg><span>Painel</span><b id="bnN"></b></button>
   <button data-act="go" data-v="cozinha"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a5 5 0 0 1 4.9 4A4 4 0 0 1 18 15v5H6v-5a4 4 0 0 1 1.1-8A5 5 0 0 1 12 3zM8 17v1h8v-1z"/></svg><span>Cozinha</span></button>
   <button data-act="go" data-v="cardapio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 4v2h8V7zm0 4v2h8v-2z"/></svg><span>Cardápio</span></button>
+  <button id="bnQR" data-act="go" data-v="guardasois" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg><span>QR Codes</span></button>
   <button data-act="go" data-v="historico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 1-9 9h2a7 7 0 1 0 2.05-4.95L9 9H3V3l2.6 2.6A9 9 0 0 1 12 3zm-1 4h2v5l4 2.4-1 1.7-5-3z"/></svg><span>Histórico</span></button>
   <button data-act="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg><span>Mais</span></button>
 </nav>
@@ -1022,7 +1035,11 @@ function applyRole(){
   $('trial').hidden=ROLE!=='owner';
   $('fCfg').hidden=!canManage();
   document.querySelectorAll('[data-manage]').forEach(x=>x.hidden=!canManage());
-  $('qrHint').hidden=ROLE!=='garcom';
+  const waiter=ROLE==='garcom';
+  $('bnQR').hidden=!waiter;
+  $('qrHint').hidden=!waiter;
+  $('qgrid').classList.toggle('waiterQR',waiter);
+  document.querySelector('.tab[data-v="guardasois"]').textContent=waiter?'QR Codes':'Guarda-sóis e QR';
   document.querySelectorAll('[data-owner-only]').forEach(x=>x.hidden=ROLE!=='owner');
 }
 sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(ev==='SIGNED_IN'&&!K)boot();if(ev==='SIGNED_OUT'){
@@ -1573,7 +1590,7 @@ function renderPop(){
     if(wl.length)h+=`<p class="lbl">Esperando · mais antigo primeiro</p><div class="wl2">${wl.join('')}</div>`;
     else h+=`<div class="calm"><span class="cdot" style="--c:${SC[st]}"></span><b>${u.open?'Tudo entregue':'Vazio'}</b><span>${u.open?'Nada pendente neste guarda-sol.':'Pronto para receber clientes.'}</span></div>`;
     if(A.length)h+=`<p class="whohere">${ICO.ppl.replace('<svg','<svg class="si"')}${G.map(g=>esc(gName(g.ps))).join(' · ')}</p>`;
-    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}<button class="pl" data-act="qr" data-u="${u.id}">${ICO.qr}QR</button>${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
+    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}<button class="pl" data-act="qr" data-u="${esc(u.id)}">${ICO.qr}QR</button>${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
   }else if(ptab==='contas'){
     if(!A.length)h+='<p class="empty">Nenhuma conta aberta.</p>';
     h+=G.map(({g,ps})=>{const ids=ps.map(p=>p.id),bl=u.bills.some(x=>x.ps.some(id=>ids.includes(id)));
@@ -1700,12 +1717,29 @@ function renderQR(){
   grid._key=window.qrcode?key:null;
   grid.innerHTML=U.map(u=>{
     const code=esc(u.id),url=esc(qrUrl(u));
+    if(ROLE==='garcom')return `<button type="button" class="qcard" data-act="qr" data-u="${code}" aria-label="Ampliar QR Code do guarda-sol ${code}">
+      <small>Guarda-sol</small><b>${code}</b><span class="q" aria-hidden="true">${qrSvg(qrUrl(u))}</span><span class="expandQR">Ampliar</span>
+    </button>`;
     const manage=canManage()?`<button class="btn xs" data-act="renU" data-u="${code}">Renomear</button><a class="btn xs" href="${url}" target="_blank" rel="noopener">Testar</a>${u.open?'':`<button class="btn xs warn" data-act="rm" data-u="${code}">Remover</button>`}`:'';
     return `<div class="qcard"><span class="qbrand">pedivem</span><b>Guarda-sol ${code}</b><div class="q">${qrSvg(qrUrl(u))}</div><small>Aponte a câmera para pedir</small><span class="small">${esc(K.name)}</span>
       <div class="acts noprint"><button class="btn xs pri" data-act="qr" data-u="${code}">Ampliar</button>${manage}</div></div>`
   }).join('')||'<p class="empty">Nenhum guarda-sol ainda.</p>'
 }
-function showQR(id){const u=uOf(id);if(!u)return;$('mbox').innerHTML=`<h2>Guarda-sol ${esc(u.id)}</h2><div class="tag"><b>Guarda-sol ${esc(u.id)}</b><div class="qr">${qrSvg(qrUrl(u))}</div><span>Aponte a câmera para pedir</span></div><p class="url">${esc(qrUrl(u))}</p><div class="acts"><a class="btn" href="${esc(qrUrl(u))}" target="_blank" rel="noopener">Abrir como cliente</a><button class="btn pri" data-act="mclose">Pronto</button></div>`;$('modal').hidden=false}
+function showQR(id){
+  const u=uOf(id);
+  if(!u||!canSee('guardasois'))return;
+  const url=qrUrl(u),svg=qrSvg(url);
+  if(!svg){toast('Não foi possível gerar o QR Code. Recarregue a página e tente novamente.');return}
+  if(ROLE==='garcom'){
+    $('mbox').innerHTML=`<div id="guestQR"><p>${esc(K.name)}</p><h2>Guarda-sol ${esc(u.id)}</h2>
+      <div class="qr">${svg}</div><p>Aponte a câmera para pedir</p></div>
+      <button type="button" class="btn pri" data-act="mclose">Fechar</button>`;
+    $('modal').hidden=false;
+    $('mbox').querySelector('button').focus({preventScroll:true});
+    return
+  }
+  $('mbox').innerHTML=`<h2>Guarda-sol ${esc(u.id)}</h2><div class="tag"><b>Guarda-sol ${esc(u.id)}</b><div class="qr">${svg}</div><span>Aponte a câmera para pedir</span></div><p class="url">${esc(url)}</p><div class="acts"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Abrir como cliente</a><button class="btn pri" data-act="mclose">Pronto</button></div>`;$('modal').hidden=false
+}
 function openAdd(){
   $('mbox').innerHTML=`<h2>Novo guarda-sol</h2><p>Escolha a fileira. A fileira A fica mais perto do mar.</p><div class="rows">${Array.from({length:Math.min(MAXR,ROWS)},(_,r)=>{const f=MAXC-U.filter(u=>u.r===r).length;return`<button class="btn" data-act="newU" data-r="${r}"${f>0?'':' disabled'}>Fileira ${LET[r]}<small>${f>0?f+(f>1?' vagas':' vaga'):'cheia'}</small></button>`}).join('')}</div><div class="acts"><button class="btn" data-act="mclose">Cancelar</button></div>`;
   $('modal').hidden=false}
@@ -2228,10 +2262,11 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&/\/app\/?(
 
 /* ---------- rotas ---------- */
 const PAGES={painel:'pPainel',cozinha:'pCozinha',historico:'pHistorico',relatorios:'pRelatorios',cardapio:'pCardapio',guardasois:'pGuardasois',equipe:'pEquipe',assinatura:'pAssinatura',ajustes:'pAjustes'};
-function route(){if($('clearNext')||$('clearFinal'))$('modal').hidden=true;const v=(location.hash||'').slice(1);const home=ROLE==='cozinha'?'cozinha':'painel';view=PAGES[v]&&canSee(v)?v:home;
+function route(){if($('clearNext')||$('clearFinal')||$('guestQR'))$('modal').hidden=true;const v=(location.hash||'').slice(1);const home=ROLE==='cozinha'?'cozinha':'painel';view=PAGES[v]&&canSee(v)?v:home;
   for(const k in PAGES)$(PAGES[k]).hidden=k!==view;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===view));
-  document.querySelectorAll('#bnav [data-v]').forEach(t=>t.classList.toggle('on',t.dataset.v===view));document.querySelector('#bnav [data-act=more]').classList.toggle('on',!['painel','cozinha','cardapio','historico'].includes(view));
+  document.querySelectorAll('#bnav [data-v]').forEach(t=>t.classList.toggle('on',t.dataset.v===view));
+  document.querySelector('#bnav [data-act=more]').classList.toggle('on',!document.querySelector('#bnav [data-v].on:not([hidden])'));
   renderAll();
   if(view==='painel'){if(R)R.fit();else ensureMap()}
   if(K&&view==='cardapio'&&!loading&&Date.now()-menuAt>=10000)loadAll();}
@@ -2242,8 +2277,8 @@ function select(id){sel=pop=id;ptab='resumo'}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,u=b.dataset.u?uOf(b.dataset.u):null,id=b.dataset.id;
-  if(!canManage()&&['edit','renU','renum','addU','newU','rm','rmStaff','stMail','stQR'].includes(a))return;
-  if((a==='qr'||a==='print')&&!canSee('guardasois'))return;
+  if(!canManage()&&['edit','renU','renum','addU','newU','rm','print','rmStaff','stMail','stQR'].includes(a))return;
+  if(a==='qr'&&(!u||!canSee('guardasois')))return;
   switch(a){
     case'toSignup':showAuth('fSignup');return;
     case'toForgot':case'toFirst':{const first=a==='toFirst';$('fgT').textContent=first?'Primeiro acesso':'Recuperar senha';$('fgS').textContent=first?'Digite o e-mail que você passou para o Pedivem. Enviamos um link para você criar sua senha.':'Enviamos um link para você criar uma senha nova.';$('fOk').hidden=true;$('fForgot').querySelector('.btn').hidden=false;$('fEmail').value=$('lEmail').value;showAuth('fForgot');return}
