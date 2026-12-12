@@ -120,15 +120,24 @@ Deno.serve(async (req) => {
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: { user } } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } };
   if (!user) return json({ error: "Entre na sua conta de novo." }, 401);
-  const { data: ks } = await admin.from("kiosks").select("id,name").eq("owner_id", user.id).limit(1);
+  const body = await req.json().catch(() => ({}));
+  const kiosks = admin.from("kiosks").select("id,name,owner_id");
+  const { data: ks } = await (body?.kiosk_id
+    ? kiosks.eq("id", body.kiosk_id)
+    : kiosks.eq("owner_id", user.id)).limit(1);
   const k = ks?.[0];
-  if (!k) return json({ error: "Só o dono do quiosque pode usar a IA do cardápio." }, 403);
+  const denied = () => json({ error: "Apenas o proprietário ou um administrador deste quiosque pode usar a IA do cardápio." }, 403);
+  if (!k) return denied();
+  if (k.owner_id !== user.id) {
+    const { data: manager } = await admin.from("kiosk_staff").select("id")
+      .eq("kiosk_id", k.id).eq("user_id", user.id).eq("role", "admin").limit(1).maybeSingle();
+    if (!manager) return denied();
+  }
 
   const since = new Date(Date.now() - 864e5).toISOString();
   const { count } = await admin.from("ai_usage").select("id", { count: "exact", head: true }).eq("kiosk_id", k.id).gte("created_at", since);
   if ((count ?? 0) >= DAILY_LIMIT) return json({ error: "Limite de leituras com IA de hoje atingido. Tente amanhã." }, 429);
 
-  const body = await req.json().catch(() => ({}));
   try {
     let imgs: Img[] = [], user_text = "";
     if (body.kind === "images") {
