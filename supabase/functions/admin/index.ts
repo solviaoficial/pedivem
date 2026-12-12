@@ -5,7 +5,7 @@
 //   {action:"resend", kiosk_id}   -> reenvia o convite por e-mail
 //   {action:"delete", kiosk_id, confirm}            -> admin exclui o cliente (cancela assinatura e apaga tudo)
 //   {action:"delete_self", password, confirm:"EXCLUIR"} -> o próprio dono exclui a conta dele
-//   {action:"invite_staff", staff_id, mode:"email"|"link"}  -> o dono convida garçom/cozinha
+//   {action:"invite_staff", staff_id, mode:"email"|"link"}  -> proprietário ou administrador local convida a equipe
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
@@ -114,13 +114,21 @@ Deno.serve(async (req) => {
       const { data: st } = await svc.from("kiosk_staff").select("id,email,name,role,user_id,kiosk_id").eq("id", b.staff_id).maybeSingle();
       if (!st) throw new Error("nao_encontrado");
       const { data: kk } = await svc.from("kiosks").select("owner_id,name").eq("id", st.kiosk_id).maybeSingle();
-      if (!kk || kk.owner_id !== user.id) throw new Error("sem_permissao");
+      if (!kk) throw new Error("sem_permissao");
+      if (kk.owner_id !== user.id) {
+        const { data: manager } = await svc.from("kiosk_staff").select("id")
+          .eq("kiosk_id", st.kiosk_id).eq("user_id", user.id).eq("role", "admin").limit(1).maybeSingle();
+        if (!manager) throw new Error("sem_permissao");
+      }
+      if (st.user_id) return json({ ok: true, existing: true, email: st.email });
       const email = String(st.email).toLowerCase();
-      const meta = { kiosk: kk.name, role: st.role === "cozinha" ? "cozinha" : "garçom" };
+      const meta = { kiosk: kk.name, role: st.role === "admin" ? "administrador" : st.role === "cozinha" ? "cozinha" : "garçom" };
       const u = await userByEmail(email);
       if (u?.email_confirmed_at) {
         // a pessoa já tem conta no Pedivem: só liga à equipe, ela entra com a senha dela
-        await svc.from("kiosk_staff").update({ user_id: u.id }).eq("id", st.id);
+        const { error } = await svc.from("kiosk_staff").update({ user_id: u.id })
+          .eq("id", st.id).eq("kiosk_id", st.kiosk_id).eq("email", st.email).is("user_id", null);
+        if (error) throw error;
         return json({ ok: true, existing: true, email });
       }
       if (b.mode !== "link") {

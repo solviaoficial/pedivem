@@ -142,6 +142,9 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
 .bub{max-width:82%;padding:10px 14px;border-radius:18px;background:#fff;box-shadow:var(--sh);font-size:15px}
 .bub.me{align-self:flex-end;background:var(--deep);color:#fff;border-bottom-right-radius:6px}
 .bub.them{border-bottom-left-radius:6px}
+.bub{overflow-wrap:anywhere;white-space:pre-wrap}
+.bub strong{display:block;color:#076459;font-size:13px;margin-bottom:4px}
+.bub small{text-align:right}
 .bub small{display:block;font-size:11px;opacity:.65;margin-top:2px}
 .msgf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .msgf .btn{width:auto}
@@ -315,6 +318,7 @@ function renderDock(){
 }
 
 /* ---------- folhas ---------- */
+const roleName=r=>({garcom:'Garçom',cozinha:'Cozinha',admin:'Administrador',owner:'Proprietário'})[r]||'';
 function openSheet(k){sheet=k;let sc=document.querySelector('.scrim');if(!sc){sc=document.createElement('div');sc.className='scrim';sc.innerHTML='<div class="sheet" role="dialog" aria-modal="true"><div class="sh"><h2 id="shT"></h2><button class="x" data-act="close" aria-label="Fechar">×</button></div><div class="sb" id="shB"></div><div class="sf" id="shF"></div></div>';sc.addEventListener('click',e=>{if(e.target===sc)closeSheet()});document.body.appendChild(sc);requestAnimationFrame(()=>sc.classList.add('in'))}renderSheet();if(k==='msgs'){const b=$('shB');b.scrollTop=b.scrollHeight}}
 function closeSheet(){sheet=null;const sc=document.querySelector('.scrim');if(sc){sc.classList.remove('in');setTimeout(()=>sc.remove(),200)}}
 function renderSheet(){
@@ -338,9 +342,11 @@ function renderSheet(){
     B.innerHTML=`<p class="lead">Marque com quem você quer dividir. Alguém do grupo confirma no celular dele.</p><div class="stack">${Object.entries(gs).map(([g,n])=>groupBtn({group_no:+g,names:n},picked.has(+g))).join('')}</div>`;
     F.innerHTML=`<button class="btn pri" data-act="saveGroup">${picked.size?'Pedir para dividir':'Ficar com conta só minha'}</button>`;
   }else if(sheet==='msgs'){
-    T.textContent='Fale com o quiosque';
+    T.textContent=MENU.kiosk.name;
     seenMsgs=S.messages.filter(m=>m.sender==='kiosk').length;try{localStorage.setItem(SKEY+':seen',seenMsgs)}catch(e){}renderDock();
-    B.innerHTML=S.messages.length?`<div class="thread">${S.messages.map(m=>`<div class="bub ${m.sender==='guest'?'me':'them'}">${esc(m.body)}<small>${m.sender==='kiosk'?esc(MENU.kiosk.name)+' · ':''}${hm(m.created_at)}</small></div>`).join('')}</div>`:'<p class="empty">Precisa de algo? Mande aqui: trocar um item, pedir gelo, perguntar se aceita Pix…</p>';
+    const atEnd=B.scrollHeight-B.scrollTop-B.clientHeight<45;
+    const html=S.messages.length?`<div class="thread">${S.messages.map(m=>`<div class="bub ${m.sender==='guest'?'me':'them'}">${m.sender==='kiosk'?`<strong>${esc(m.author_name||MENU.kiosk.name)}${m.author_role?' · '+roleName(m.author_role):''}</strong>`:''}${esc(m.body)}<small>${hm(m.created_at)}</small></div>`).join('')}</div>`:'<p class="empty">Precisa de algo? Mande aqui: trocar um item, pedir gelo, perguntar se aceita Pix…</p>';
+    if(B._chat!==html||!F.querySelector('#fMsg')){B._chat=html;B.innerHTML=html;if(atEnd)B.scrollTop=B.scrollHeight}
     if(!F.querySelector('form')){F.innerHTML=`<form class="msgf" id="fMsg"><textarea id="mx" maxlength="500" rows="1" placeholder="Escreva sua mensagem" aria-label="Mensagem"></textarea><button class="btn pri">Enviar</button></form>`;
       $('fMsg').onsubmit=async e=>{e.preventDefault();const x=$('mx').value.trim();if(!x)return;$('mx').value='';const {error}=await rpc('pv_message',{p_guest:ME.g,p_secret:ME.s,p_body:x},1);if(error){toast(errText(error));return}await refresh();renderSheet();$('shB').scrollTop=1e6}}
   }

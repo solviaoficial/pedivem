@@ -361,7 +361,7 @@ td.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
           <div class="toasts" id="toasts" aria-live="polite"></div>
           <div class="mtools">
             <button class="mt glass" id="bCam" data-act="cam" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 4 3 9l9 5 9-5zm-9 8 9 5 9-5v2l-9 5-9-5z"/></svg><span>Inclinar</span></button>
-            <button class="mt glass" id="bEdit" data-act="edit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 9 5h2v6H5V9l-3 3 3 3v-2h6v6H9l3 3 3-3h-2v-6h6v2l3-3-3-3v2h-6V5h2z"/></svg><span>Editar</span></button>
+            <button class="mt glass" id="bEdit" data-manage data-act="edit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 9 5h2v6H5V9l-3 3 3 3v-2h6v6H9l3 3 3-3h-2v-6h6v2l3-3-3-3v2h-6V5h2z"/></svg><span>Editar</span></button>
             <button class="mt glass" id="bSom" data-act="som" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4zm12.5 3a4 4 0 0 0-2-3.5v7a4 4 0 0 0 2-3.5z"/></svg><span>Som</span></button>
           </div>
           <div class="legend glass" id="legend"></div>
@@ -472,14 +472,14 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
   </main>
 
   <main class="page" id="pEquipe" hidden>
-    <div class="ph1"><div><h2>Equipe</h2><p class="small">Garçons veem o painel, a fila e a cozinha. A cozinha vê só a tela de pedidos. Ninguém da equipe mexe no cardápio, nos guarda-sóis nem na assinatura.</p></div></div>
+    <div class="ph1"><div><h2>Equipe</h2><p class="small">Administradores gerenciam este quiosque e a equipe. Só o proprietário cuida da assinatura e pode excluir a conta. Garçons atendem, veem a cozinha e mostram QR Codes. A cozinha acompanha os pedidos.</p></div></div>
     <div class="two">
       <div class="card" id="staffList"></div>
       <form class="card frm" id="fStaff">
         <h3 style="font:700 18px 'Unbounded',system-ui,sans-serif;margin:0">Adicionar pessoa</h3>
-        <label for="stName">Nome<input id="stName" required maxlength="40" placeholder="Ex.: Zé"></label>
+        <label for="stName">Nome exibido no chat<input id="stName" required maxlength="40" placeholder="Ex.: Zé"></label>
         <label for="stEmail">E-mail<input id="stEmail" type="email" required placeholder="email@exemplo.com"></label>
-        <label for="stRole">Função<select id="stRole"><option value="garcom">Garçom</option><option value="cozinha">Cozinha</option></select></label>
+        <label for="stRole">Função<select id="stRole"><option value="garcom">Garçom</option><option value="cozinha">Cozinha</option><option value="admin">Administrador</option></select></label>
         <p class="err" id="stErr" hidden></p>
         <button class="btn pri">Adicionar e convidar</button>
         <p class="small">A pessoa recebe um e-mail do Pedivem para criar a senha. Se preferir, mostre o QR de acesso no seu celular e ela escaneia na hora.</p>
@@ -591,11 +591,15 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
 .qcard b{font:800 24px 'Unbounded',system-ui,sans-serif}
 .qcard .q svg{width:150px;height:150px}
 .qcard small{color:var(--mute);font-weight:700}
-.qcard .acts{display:flex;gap:6px}
+.qcard .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.qcard .q{max-width:100%}
+.qcard .q svg{max-width:100%;height:auto}
+.qcard .q,.tag .qr{padding:10px;background:white}
+.tag .qr svg{width:min(58vw,280px);height:auto}
 @media print{.bar,.ph1,.noprint{display:none!important}body{background:#fff}.page{padding:0}.qgrid{grid-template-columns:repeat(3,1fr)}.qcard{box-shadow:none}}
 </style>
   <main class="page" id="pGuardasois" hidden>
-    <div class="ph1"><div><h2>Guarda-sóis e QR Codes</h2><p class="small">Dê a cada guarda-sol o nome que sua equipe usa (número, letra, “VIP 1”…). Trocar o nome não muda o QR Code: a plaquinha já impressa continua valendo. Para mudar a posição, use “Editar” no mapa do Painel.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="addU">+ Guarda-sol</button><button class="btn" data-act="renum">Renomear todos</button><button class="btn dark" data-act="print">Imprimir todos</button></div></div>
+    <div class="ph1"><div><h2>Guarda-sóis e QR Codes</h2><p class="small" id="qrHint" hidden>Toque em Ampliar e mostre o código ao cliente.</p><p class="small" data-manage>Dê a cada guarda-sol o nome que sua equipe usa (número, letra, “VIP 1”…). Trocar o nome não muda o QR Code: a plaquinha já impressa continua valendo. Para mudar a posição, use “Editar” no mapa do Painel.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-manage data-act="addU">+ Guarda-sol</button><button class="btn" data-manage data-act="renum">Renomear todos</button><button class="btn dark" data-act="print">Imprimir todos</button></div></div>
     <div class="qgrid" id="qgrid"></div>
   </main>
 
@@ -841,7 +845,7 @@ html:has(#chat[open]){overflow:hidden}
 #chatLog .thread{gap:10px}
 #chatLog .bub{padding:10px 14px;white-space:pre-wrap;min-width:76px}
 #chatLog .bub.them{background:white;box-shadow:0 1px 3px #06262e12}
-#chatLog .bub strong{display:block;font-size:12px;margin-bottom:3px}
+#chatLog .bub strong{display:block;color:#a6f2dc;overflow-wrap:anywhere;font-size:12px;margin-bottom:3px}
 .chatRow{width:100%;display:flex;align-items:center;gap:12px;padding:12px;border:0;border-radius:14px;background:#fff;margin-bottom:8px;text-align:left;color:var(--ink);font-size:16px;cursor:pointer}
 .chatRow .av{--c:var(--wa)}
 .chatRow .av::after{display:none}
@@ -980,8 +984,10 @@ async function boot(){
   if(epoch!==panelEpoch||!K)return;
   route();subscribe();
 }
-const ALLOWED={owner:null,garcom:['painel','cozinha','historico','ajustes'],cozinha:['cozinha','ajustes']};
-const canSee=v=>!ALLOWED[ROLE]||ALLOWED[ROLE].includes(v);
+const ALLOWED={admin:['painel','cozinha','historico','relatorios','cardapio','guardasois','equipe','ajustes'],garcom:['painel','cozinha','historico','guardasois','ajustes'],cozinha:['cozinha','ajustes']};
+const canSee=v=>ROLE==='owner'||!!ALLOWED[ROLE]?.includes(v);
+const canManage=()=>ROLE==='owner'||ROLE==='admin';
+const roleName=r=>({garcom:'Garçom',cozinha:'Cozinha',admin:'Administrador',owner:'Proprietário'})[r]||'';
 function openDelete(){
   const now=Date.now(),te=K.trial_ends_at?new Date(K.trial_ends_at).getTime():0,days=Math.max(0,Math.ceil((te-now)/864e5));
   const paying=K.plan_status==='active',price=K.billing_method==='card'?110:95;
@@ -1003,7 +1009,9 @@ function applyRole(){
   document.querySelectorAll('.tab').forEach(t=>t.hidden=!canSee(t.dataset.v));
   document.querySelectorAll('#bnav [data-v]').forEach(t=>t.hidden=!canSee(t.dataset.v));
   $('trial').hidden=ROLE!=='owner';
-  $('fCfg').hidden=ROLE!=='owner';
+  $('fCfg').hidden=!canManage();
+  document.querySelectorAll('[data-manage]').forEach(x=>x.hidden=!canManage());
+  $('qrHint').hidden=ROLE!=='garcom';
   document.querySelectorAll('[data-owner-only]').forEach(x=>x.hidden=ROLE!=='owner');
 }
 sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(ev==='SIGNED_IN'&&!K)boot();if(ev==='SIGNED_OUT'){
@@ -1079,7 +1087,7 @@ async function readPanel(epoch,live){
     tids.length?Promise.all([
     sb.from('guests').select('id,tab_id,name,group_no,wa_phone,paid,created_at').in('tab_id',tids).order('created_at'),
     sb.from('orders').select('id,tab_id,guest_id,number,status,created_at,order_items(name,qty,unit_price,guest_id)').in('tab_id',tids).neq('status','canceled').order('created_at'),
-    sb.from('messages').select('id,tab_id,sender,guest_id,body,created_at,seen').in('tab_id',tids).order('created_at')]):[]
+    sb.from('messages').select('*').in('tab_id',tids).order('created_at')]):[]
   ]);
   if(epoch!==panelEpoch||K?.id!==kid)return;
   const [g,o,m]=details,os=o?.data||[];
@@ -1103,7 +1111,7 @@ async function readPanel(epoch,live){
       call:!!w,callId:w?.id,callP:w?.guest_id,callT:w?.created_at,
       checks:rs.filter(r=>r.kind==='check').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,by:r.guest_id})),
       bills:rs.filter(r=>r.kind==='bill').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,taken:r.taken_at||null})),
-      msgs:t?messages(t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id||null,x:m.body,t:m.created_at,seen:m.seen})):[]}
+      msgs:t?messages(t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id||null,x:m.body,t:m.created_at,seen:m.seen,author_name:m.author_name,author_role:m.author_role})):[]}
   }).sort((a,b)=>a.id.localeCompare(b.id,'pt',{numeric:true}));
   const umbrellaByTab=new Map(U.filter(u=>u.tab).map(u=>[u.tab,u]));
   O=os.filter(o=>o.status in STI).map(o=>{const u=umbrellaByTab.get(o.tab_id);return{id:o.id,n:o.number,u:u?.id,p:o.guest_id,items:o.order_items,t:o.created_at,st:STI[o.status]}});
@@ -1483,7 +1491,7 @@ function renderChat(){
     $('chatSend').disabled=sending.has(thread.key);
     const msgs=u.msgs.filter(m=>m.p===guest||(!m.p&&m.f==='k'));
     html=msgs.length?`<div class="thread" role="log" aria-label="Histórico da conversa">${msgs.map(m=>
-      `<div class="bub ${m.f==='k'?'me':'them'}">${guest&&!m.p?'<strong>Para todos</strong>':''}${esc(m.x)}<small>${hm(m.t)}</small></div>`
+      `<div class="bub ${m.f==='k'?'me':'them'}">${m.f==='k'?`<strong>${esc(m.author_name||K.name)}${m.author_role?' · '+roleName(m.author_role):''}</strong>`:''}${guest&&!m.p?'<strong>Para todos</strong>':''}${esc(m.x)}<small>${hm(m.t)}</small></div>`
     ).join('')}</div>`:'<p class="empty">Nenhuma mensagem ainda.</p>';
     if(!document.hidden)markRead(u,msgs,thread);
   }
@@ -1506,11 +1514,11 @@ async function sendChat(quick){
   const epoch=panelEpoch,draft=chatInput.value;
   sending.add(c.key);$('chatSend').disabled=true;$('chatError').textContent='';
   try{
-    const {data,error}=await sb.from('messages').insert({kiosk_id:K.id,tab_id:c.tab,guest_id:c.guest,sender:'kiosk',body:text}).select('id,created_at');
+    const {data,error}=await sb.from('messages').insert({kiosk_id:K.id,tab_id:c.tab,guest_id:c.guest,sender:'kiosk',body:text}).select('*');
     if(error||!data?.length)throw error||new Error();
     if(epoch!==panelEpoch)return;
     const u=byChat(c.tab),m=data[0];
-    if(u&&!u.msgs.some(x=>x.id===m.id))u.msgs.push({id:m.id,f:'k',p:c.guest,x:text,t:m.created_at,seen:false});
+    if(u&&!u.msgs.some(x=>x.id===m.id))u.msgs.push({id:m.id,f:'k',p:c.guest,x:text,t:m.created_at,seen:false,author_name:m.author_name,author_role:m.author_role});
     if(!quick){
       if(drafts.get(c.key)===draft)drafts.delete(c.key);
       if(thread?.key===c.key&&chatInput.value===draft)chatInput.value='';
@@ -1537,7 +1545,7 @@ function renderPop(){
   const was=popEl.hidden;popEl.hidden=false;if(was){popEl.classList.remove('in');void popEl.offsetWidth;popEl.classList.add('in')}
   const st=status(u),my=O.filter(o=>o.u===u.id),t=totU(u),G=groupsOf(u),A=active(u);
   const ur=unreadK(u),sub=u.open?`${A.length} ${A.length===1?'pessoa':'pessoas'} · ${G.length} ${G.length===1?'conta':'contas'} · <b>${brl(t)}</b>`:'Livre';
-  $('popH').innerHTML=(ptab==='resumo'?'':`<button class="bk" data-act="ptab" data-k="resumo">‹ Voltar</button>`)+`<div class="phd"><span class="pav${u.id.length>3?' long':''}" style="--c:${SC[st]}">${esc(u.id)}</span><div class="pti"><h3>${ptab==='contas'?'Contas':`Guarda-sol ${esc(u.id)}`}${ptab==='resumo'?`<button class="ren" data-act="renU" data-u="${esc(u.id)}" aria-label="Renomear guarda-sol ${esc(u.id)}" title="Renomear"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg></button>`:''}</h3><p>${ptab==='resumo'?sub:`Guarda-sol ${u.id} · ${sub}`}</p></div><button class="x" data-act="popx" aria-label="Fechar">×</button></div>`;
+  $('popH').innerHTML=(ptab==='resumo'?'':`<button class="bk" data-act="ptab" data-k="resumo">‹ Voltar</button>`)+`<div class="phd"><span class="pav${u.id.length>3?' long':''}" style="--c:${SC[st]}">${esc(u.id)}</span><div class="pti"><h3>${ptab==='contas'?'Contas':`Guarda-sol ${esc(u.id)}`}${canManage()&&ptab==='resumo'?`<button class="ren" data-act="renU" data-u="${esc(u.id)}" aria-label="Renomear guarda-sol ${esc(u.id)}" title="Renomear"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg></button>`:''}</h3><p>${ptab==='resumo'?sub:`Guarda-sol ${u.id} · ${sub}`}</p></div><button class="x" data-act="popx" aria-label="Fechar">×</button></div>`;
   const b=$('popB'),y=b.scrollTop;let h='';
   const row=(type,title,det,act,attrs)=>`<div class="wt k-${type}"><i></i><div class="wtx"><b>${title}</b>${det?`<small>${det}</small>`:''}</div>${act?`<button class="btn xs${type==='new'||type==='call'||type==='msg'?' pri':''}" ${attrs}>${act}</button>`:''}</div>`;
   if(ptab==='resumo'){
@@ -1554,7 +1562,7 @@ function renderPop(){
     if(wl.length)h+=`<p class="lbl">Esperando · mais antigo primeiro</p><div class="wl2">${wl.join('')}</div>`;
     else h+=`<div class="calm"><span class="cdot" style="--c:${SC[st]}"></span><b>${u.open?'Tudo entregue':'Vazio'}</b><span>${u.open?'Nada pendente neste guarda-sol.':'Pronto para receber clientes.'}</span></div>`;
     if(A.length)h+=`<p class="whohere">${ICO.ppl.replace('<svg','<svg class="si"')}${G.map(g=>esc(gName(g.ps))).join(' · ')}</p>`;
-    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}<button class="pl" data-act="qr" data-u="${u.id}">${ICO.qr}QR</button>${edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
+    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}<button class="pl" data-act="qr" data-u="${u.id}">${ICO.qr}QR</button>${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
   }else if(ptab==='contas'){
     if(!A.length)h+='<p class="empty">Nenhuma conta aberta.</p>';
     h+=G.map(({g,ps})=>{const ids=ps.map(p=>p.id),bl=u.bills.some(x=>x.ps.some(id=>ids.includes(id)));
@@ -1600,11 +1608,17 @@ $('fItem').addEventListener('submit',async e=>{e.preventDefault();const price=pa
 const qrUrl=u=>BASE+'p/?g='+u.token;
 const qrSvg=(url,cell)=>{try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:cell||5,margin:1,scalable:true})}catch(e){return''}};
 function renderQR(){
-  const grid=$('qgrid'),key=JSON.stringify([K.id,K.name,U.map(u=>[u.id,u.token,u.open])]);
+  const grid=$('qgrid'),key=JSON.stringify([ROLE,K.id,K.name,U.map(u=>[u.id,u.token,u.open])]);
   if(grid._key===key)return;
   grid._key=window.qrcode?key:null;
-  grid.innerHTML=U.map(u=>`<div class="qcard"><span class="qbrand">pedivem</span><b>Guarda-sol ${u.id}</b><div class="q">${qrSvg(qrUrl(u))}</div><small>Aponte a câmera para pedir</small><span class="small">${esc(K.name)}</span><div class="acts noprint"><button class="btn xs" data-act="renU" data-u="${esc(u.id)}">Renomear</button><a class="btn xs" href="${qrUrl(u)}" target="_blank" rel="noopener">Testar</a>${u.open?'':`<button class="btn xs warn" data-act="rm" data-u="${u.id}">Remover</button>`}</div></div>`).join('')||'<p class="empty">Nenhum guarda-sol ainda.</p>'}
-function showQR(id){const u=uOf(id);if(!u)return;$('mbox').innerHTML=`<h2>Guarda-sol ${u.id}</h2><div class="tag"><b>Guarda-sol ${u.id}</b><div class="qr">${qrSvg(qrUrl(u))}</div><span>Aponte a câmera para pedir</span></div><p class="url">${esc(qrUrl(u))}</p><div class="acts"><a class="btn" href="${qrUrl(u)}" target="_blank" rel="noopener">Abrir como cliente</a><button class="btn pri" data-act="mclose">Pronto</button></div>`;$('modal').hidden=false}
+  grid.innerHTML=U.map(u=>{
+    const code=esc(u.id),url=esc(qrUrl(u));
+    const manage=canManage()?`<button class="btn xs" data-act="renU" data-u="${code}">Renomear</button><a class="btn xs" href="${url}" target="_blank" rel="noopener">Testar</a>${u.open?'':`<button class="btn xs warn" data-act="rm" data-u="${code}">Remover</button>`}`:'';
+    return `<div class="qcard"><span class="qbrand">pedivem</span><b>Guarda-sol ${code}</b><div class="q">${qrSvg(qrUrl(u))}</div><small>Aponte a câmera para pedir</small><span class="small">${esc(K.name)}</span>
+      <div class="acts noprint"><button class="btn xs pri" data-act="qr" data-u="${code}">Ampliar</button>${manage}</div></div>`
+  }).join('')||'<p class="empty">Nenhum guarda-sol ainda.</p>'
+}
+function showQR(id){const u=uOf(id);if(!u)return;$('mbox').innerHTML=`<h2>Guarda-sol ${esc(u.id)}</h2><div class="tag"><b>Guarda-sol ${esc(u.id)}</b><div class="qr">${qrSvg(qrUrl(u))}</div><span>Aponte a câmera para pedir</span></div><p class="url">${esc(qrUrl(u))}</p><div class="acts"><a class="btn" href="${esc(qrUrl(u))}" target="_blank" rel="noopener">Abrir como cliente</a><button class="btn pri" data-act="mclose">Pronto</button></div>`;$('modal').hidden=false}
 function openAdd(){
   $('mbox').innerHTML=`<h2>Novo guarda-sol</h2><p>Escolha a fileira. A fileira A fica mais perto do mar.</p><div class="rows">${Array.from({length:Math.min(MAXR,ROWS)},(_,r)=>{const f=MAXC-U.filter(u=>u.r===r).length;return`<button class="btn" data-act="newU" data-r="${r}"${f>0?'':' disabled'}>Fileira ${LET[r]}<small>${f>0?f+(f>1?' vagas':' vaga'):'cheia'}</small></button>`}).join('')}</div><div class="acts"><button class="btn" data-act="mclose">Cancelar</button></div>`;
   $('modal').hidden=false}
@@ -1809,9 +1823,9 @@ async function loadStaff(force){
   if(version!==staffVersion)return;staffAt=data?Date.now():0;STAFF=data||[];renderStaff();
 }
 function renderStaff(){
-  $('staffList').innerHTML=`<h3 style="font:700 18px 'Unbounded',system-ui,sans-serif;margin:0 0 4px">Sua equipe</h3>`+(STAFF.map(p=>`<div class="st"><div><b>${esc(p.name)}<span class="pill">${p.role==='cozinha'?'Cozinha':'Garçom'}</span>${p.user_id?'<span class="pill ok">ativo</span>':'<span class="pill">convite enviado</span>'}</b><small>${esc(p.email)}</small></div><div class="sta">${p.user_id?'':`<button class="btn xs" data-act="stQR" data-id="${p.id}">QR de acesso</button><button class="btn xs" data-act="stMail" data-id="${p.id}">Reenviar e-mail</button>`}<button class="btn xs warn" data-act="rmStaff" data-id="${p.id}">Remover</button></div></div>`).join('')||'<p class="empty">Ninguém ainda. Adicione garçons e cozinha para eles usarem o Pedivem no próprio celular.</p>');
+  $('staffList').innerHTML=`<h3 style="font:700 18px 'Unbounded',system-ui,sans-serif;margin:0 0 4px">Sua equipe</h3>`+(STAFF.map(p=>`<div class="st"><div><b>${esc(p.name)}<span class="pill">${roleName(p.role)}</span>${p.user_id?'<span class="pill ok">ativo</span>':'<span class="pill">convite enviado</span>'}</b><small>${esc(p.email)}</small></div><div class="sta">${p.user_id?'':`<button class="btn xs" data-act="stQR" data-id="${p.id}">QR de acesso</button><button class="btn xs" data-act="stMail" data-id="${p.id}">Reenviar e-mail</button>`}${p.user_id===session.user.id?'<span class="pill">Você</span>':`<button class="btn xs warn" data-act="rmStaff" data-id="${p.id}">Remover</button>`}</div></div>`).join('')||'<p class="empty">Ninguém ainda. Convide administradores, garçons e pessoal da cozinha para eles usarem o Pedivem no próprio celular.</p>');
 }
-$('fStaff').addEventListener('submit',async e=>{e.preventDefault();$('stErr').hidden=true;
+$('fStaff').addEventListener('submit',async e=>{e.preventDefault();if(!canManage())return;$('stErr').hidden=true;
   const rec={kiosk_id:K.id,name:$('stName').value.trim(),email:$('stEmail').value.trim().toLowerCase(),role:$('stRole').value};
   const b=e.target.querySelector('.btn');b.disabled=true;
   const {data:row,error}=await sb.from('kiosk_staff').insert(rec).select().single();
@@ -1823,8 +1837,8 @@ async function inviteStaff(id,mode){
   let r,err;
   try{const {data,error}=await sb.functions.invoke('admin',{body:{action:'invite_staff',staff_id:id,mode}});
     if(error){try{err=(await error.context.json()).error}catch(e){err=error.message}}else if(data?.error)err=data.error;else r=data}catch(e){err=String(e)}
-  if(err){$('mbox').innerHTML=`<h2>Não deu para convidar</h2><p>${esc(err==='sem_permissao'?'Só o dono do quiosque pode convidar a equipe.':errMsg({message:err}))}</p><div class="acts"><button class="btn pri" data-act="mclose">Fechar</button></div>`;return}
-  const role=p.role==='cozinha'?'cozinha':'garçom';
+  if(err){$('mbox').innerHTML=`<h2>Não deu para convidar</h2><p>${esc(err==='sem_permissao'?'Só o proprietário ou um administrador deste quiosque pode convidar a equipe.':errMsg({message:err}))}</p><div class="acts"><button class="btn pri" data-act="mclose">Fechar</button></div>`;return}
+  const role=roleName(p.role).toLowerCase();
   if(r.existing){$('mbox').innerHTML=`<h2>${esc(p.name)} já tem conta</h2><p>Esse e-mail já usa o Pedivem. Agora ele faz parte da sua equipe: é só entrar com a senha de sempre em <b>${esc(BASE)}app/</b>.</p><div class="acts"><button class="btn pri" data-act="mclose">Pronto</button></div>`;loadStaff(true);return}
   if(r.email_sent){$('mbox').innerHTML=`<h2>Convite enviado</h2><p>Mandamos um e-mail para <b>${esc(r.email)}</b>. ${esc(p.name)} toca no botão, cria a senha e já entra como ${role}.</p><p class="small">Não chegou? Peça para olhar no spam, ou mostre o QR de acesso no seu celular.</p><div class="acts"><button class="btn" data-act="stQR" data-id="${id}">Mostrar QR</button><button class="btn pri" data-act="mclose">Pronto</button></div>`;return}
   const wa=`Oi ${p.name}! Você entrou na equipe do ${K.name} no Pedivem. Toque no link para criar sua senha:\n\n${r.link}`;
@@ -1858,7 +1872,7 @@ function closeImp(){stopRec(true);$('imp').hidden=true;document.body.style.overf
 $('imp').addEventListener('click',e=>{if(e.target.id==='imp'&&!IMP.busy)closeImp()});
 const busyView=(t,sub,prog)=>`<div class="busy"><div class="spin" aria-hidden="true"></div><b>${t}</b>${sub?`<span class="small">${sub}</span>`:''}${prog?'<div class="prog"><i id="impProg"></i></div>':''}</div>`;
 async function callAI(body){
-  const {data,error}=await sb.functions.invoke('ai-menu',{body});
+  const {data,error}=await sb.functions.invoke('ai-menu',{body:{...body,kiosk_id:K.id}});
   if(error){let m='A IA não respondeu. Tente de novo.';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
   return data.items;
 }
@@ -2100,6 +2114,8 @@ function select(id){sel=pop=id;ptab='resumo'}
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,u=b.dataset.u?uOf(b.dataset.u):null,id=b.dataset.id;
+  if(!canManage()&&['edit','renU','renum','addU','newU','rm','rmStaff','stMail','stQR'].includes(a))return;
+  if((a==='qr'||a==='print')&&!canSee('guardasois'))return;
   switch(a){
     case'toSignup':showAuth('fSignup');return;
     case'toForgot':case'toFirst':{const first=a==='toFirst';$('fgT').textContent=first?'Primeiro acesso':'Recuperar senha';$('fgS').textContent=first?'Digite o e-mail que você passou para o Pedivem. Enviamos um link para você criar sua senha.':'Enviamos um link para você criar uma senha nova.';$('fOk').hidden=true;$('fForgot').querySelector('.btn').hidden=false;$('fEmail').value=$('lEmail').value;showAuth('fForgot');return}
@@ -2159,7 +2175,7 @@ document.addEventListener('click',async e=>{
     case'invoice':{b.disabled=true;const {data,error}=await callAsaas({action:'status'});b.disabled=false;if(error||!data.invoice){toast(error||'Nenhuma cobrança em aberto agora.','livre');return}window.open(data.invoice.url,'_blank','noopener');return}
     case'seg':setSeg(b.dataset.v);return;
     case'notif':{if(!('Notification' in window)){toast('Este navegador não aceita avisos.','chamando');return}const p=await Notification.requestPermission();renderNotif();if(p==='granted')notify('Avisos ativados','Você vai ser avisado de pedidos e contas.');return}
-    case'more':{const L=[['relatorios','Relatórios','Faturamento e mais vendidos'],['guardasois','Guarda-sóis e QR','Nomes, posições e plaquinhas'],['equipe','Equipe','Garçons e cozinha'],['assinatura','Assinatura','Plano e pagamento'],['ajustes','Ajustes','Dados do quiosque e conta']].filter(x=>canSee(x[0]));
+    case'more':{const L=[['relatorios','Relatórios','Faturamento e mais vendidos'],['guardasois','Guarda-sóis e QR',canManage()?'Nomes, posições e plaquinhas':'Mostrar QR Codes aos clientes'],['equipe','Equipe','Administradores, garçons e cozinha'],['assinatura','Assinatura','Plano e pagamento'],['ajustes','Ajustes','Dados do quiosque e conta']].filter(x=>canSee(x[0]));
       $('mbox').innerHTML=`<h2>Mais</h2><div class="mlist">${L.map(([v,t,d])=>`<button data-act="goM" data-v="${v}"><b>${t}</b><small>${d}</small><span aria-hidden="true">›</span></button>`).join('')}</div>`;$('modal').hidden=false;return}
     case'goM':$('modal').hidden=true;location.hash=b.dataset.v;return;
     case'full':{const el=$('kfull');if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});return}
