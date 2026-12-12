@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://kxffsjrgtgqhcscjfkmq.supabase.co" crossorigin>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <title>Pedivem</title>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -175,8 +176,10 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
 const sb=supabase.createClient('https://kxffsjrgtgqhcscjfkmq.supabase.co','sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV',{auth:{persistSession:false}});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const brl=v=>money.format(+v||0);
+const clockFmt=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const hm=t=>{const d=new Date(t);return isNaN(d)?d.toString():clockFmt.format(d)};
 const ini=n=>esc((n||'?').trim()[0].toUpperCase());
 const TOKEN=new URLSearchParams(location.search).get('g')||'';
 const SKEY='pv:'+TOKEN;
@@ -191,7 +194,7 @@ const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',q
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const isBiz=e=>!!e&&(e.code==='P0001'||/qr_invalido|quiosque_inativo|pedido_|conta_fechada|sessao_invalida|muit|guarda_sol_cheio|expirado/.test(e.message||''));
 let NET=true;
-function net(ok){if(ok===NET)return;NET=ok;const b=$('netb');if(b)b.hidden=ok;if(ok&&ME&&S)refresh().then(r=>{if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}})}
+function net(ok){if(ok===NET)return;NET=ok;const b=$('netb');if(b)b.hidden=ok;if(ok&&ME&&S)pollState().then(r=>{if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}})}
 async function rpc(fn,args,tries=4){let last;for(let i=0;i<tries;i++){try{const r=await Promise.race([sb.rpc(fn,args),sleep(15000).then(()=>({error:{message:'timeout'}}))]);if(!r.error){net(true);return r}last=r;if(isBiz(r.error)){net(true);return r}}catch(e){last={error:{message:String(e&&e.message||e)}}}if(i<tries-1)await sleep(Math.min(6000,800*2**i)+Math.random()*400)}net(false);return last}
 const errText=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return'Sem conexão. Tente de novo.'};
 
@@ -203,8 +206,8 @@ async function start(){
   if(!TOKEN){fatal('QR Code incompleto','Aponte a câmera de novo para o QR Code do seu guarda-sol.');return}
   const {data,error}=await rpc('pv_menu',{p_token:TOKEN},5);
   if(error){if(isBiz(error)){fatal('Ops',errText(error));return}connecting();return}
-  MENU=data;$('kname').textContent=data.kiosk.name;$('gsCode').textContent=data.umbrella;$('gsBox').hidden=false;document.title=data.kiosk.name+' · Guarda-sol '+data.umbrella;
-  {const ids=new Set(data.categories.flatMap(c=>c.items.map(i=>i.id)));for(const k in cart)if(!ids.has(k))delete cart[k]}
+  MENU=data;itemsById=new Map(data.categories.flatMap(c=>c.items.map(i=>[i.id,i])));$('kname').textContent=data.kiosk.name;$('gsCode').textContent=data.umbrella;$('gsBox').hidden=false;document.title=data.kiosk.name+' · Guarda-sol '+data.umbrella;
+  {for(const k in cart)if(!itemsById.has(k))delete cart[k]}
   if(!data.kiosk.active){fatal('Pedidos pelo celular pausados',ERR.quiosque_inativo);return}
   ME=loadSess();
   if(ME){const ok=await refresh();if(ok===true){renderMain();loop();return}if(ok==='closed')return;if(ok==='net'){connecting();return}}
@@ -239,8 +242,20 @@ async function join(name,groups){
 }
 
 /* ---------- estado ---------- */
-async function refresh(){
-  const {data,error}=await rpc('pv_state',{p_guest:ME.g,p_secret:ME.s},2);
+// Eventos de visibilidade e o relógio podem coincidir. Uma escrita sempre pede uma leitura nova.
+let reading=null;
+function pollState(){return reading?.me===ME?reading.task:refresh()}
+function refresh(){
+  const entry={me:ME};
+  reading=entry;
+  entry.task=readState().finally(()=>{if(reading===entry)reading=null});
+  return entry.task;
+}
+let stateVersion=0;
+async function readState(){
+  const me=ME,version=++stateVersion;
+  const {data,error}=await rpc('pv_state',{p_guest:me.g,p_secret:me.s},2);
+  if(me!==ME||version!==stateVersion)return 'superseded';
   if(error)return /sessao_invalida/.test(error.message||'')?false:'net';
   if(data.me.paid||!data.tab_open){S=data;showClosed();return'closed'}
   const prev=S;S=data;
@@ -258,9 +273,9 @@ async function refresh(){
   if(prev&&km>prev.messages.filter(m=>m.sender==='kiosk').length&&sheet!=='msgs')toast('Nova mensagem do quiosque');
   return true;
 }
-function loop(){clearTimeout(poll);let fails=0;const tick=async()=>{if(!document.hidden&&ME){const r=await refresh();if(r===true){fails=0;renderStatus();renderDock();if(sheet)renderSheet()}else if(r==='net')fails++;else if(r===false){sessionLost();return}else if(r==='closed')return}poll=setTimeout(tick,fails?Math.min(20000,4000*2**fails):4000)};poll=setTimeout(tick,4000)}
+function loop(){clearTimeout(poll);let fails=0;const tick=async()=>{if(!document.hidden&&ME){const r=await pollState();if(r===true){fails=0;renderStatus();renderDock();if(sheet)renderSheet()}else if(r==='net')fails++;else if(r===false){sessionLost();return}else if(r==='closed')return}poll=setTimeout(tick,fails?Math.min(20000,4000*2**fails):4000)};poll=setTimeout(tick,4000)}
 function sessionLost(){ME=null;S=null;saveSess(null);toast('Sua sessão expirou. Entre de novo, seus pedidos continuam com o quiosque.');stepName()}
-document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&ME&&S){const r=await refresh();if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}}});
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&ME&&S){const r=await pollState();if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}}});
 
 function showClosed(){
   clearInterval(poll);closeSheet();$('dock').hidden=true;
@@ -270,26 +285,28 @@ function showClosed(){
 }
 
 /* ---------- cardápio ---------- */
-const allItems=()=>MENU.categories.flatMap(c=>c.items);
+let itemsById=new Map();
+const allItems=()=>Array.from(itemsById.values());
 const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
-const cartTotal=()=>allItems().reduce((s,i)=>s+(cart[i.id]||0)*i.price,0);
+const cartTotal=()=>Object.keys(cart).reduce((s,id)=>s+cart[id]*(itemsById.get(id)?.price||0),0);
 function renderMain(){
   const cats=MENU.categories.filter(c=>c.items.length);
   app.innerHTML=`<div class="hello"><div><small>Pedindo como</small><b>${esc(S.me.name)}</b></div></div>${tipOff()?'':`<div class="keep" id="keep"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z M9 12l2 2 4-4"/></svg><p><b>Sua conta fica salva neste celular.</b> Pode sair para tirar foto ou responder mensagem. Para voltar, abra este mesmo navegador ou escaneie o QR de novo. Evite aba anônima.</p><button data-act="keepOk" aria-label="Entendi">Entendi</button></div>`}<div id="stat"></div>
     <nav class="chips" aria-label="Categorias">${cats.map((c,i)=>`<button class="chip${i?'':' on'}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</nav>
-    ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it${i.photo?' wp':''}">${i.photo?`<img class="ip" src="${esc(i.photo)}" alt="" loading="lazy" width="76" height="76">`:''}<div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}<span class="pr">${brl(i.price)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
+    ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it${i.photo?' wp':''}">${i.photo?`<img class="ip" src="${esc(i.photo)}" alt="" loading="lazy" decoding="async" width="76" height="76">`:''}<div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}<span class="pr">${brl(i.price)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
     <div class="spacer"></div>`;
   $('dock').hidden=false;
   renderQty();renderStatus();renderDock();
 }
-function renderQty(){saveCart();for(const i of allItems()){const el=$('q-'+i.id);if(!el)continue;const n=cart[i.id]||0;el.innerHTML=n?`<button class="qb" data-act="dec" data-id="${i.id}" aria-label="Tirar um ${esc(i.name)}">−</button><span class="qn">${n}</span><button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Mais um ${esc(i.name)}">+</button>`:`<button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Adicionar ${esc(i.name)}">+</button>`}
+function renderQty(changed){saveCart();for(const i of changed?[itemsById.get(changed)]:itemsById.values()){if(!i)continue;const el=$('q-'+i.id);if(!el)continue;const n=cart[i.id]||0;el.innerHTML=n?`<button class="qb" data-act="dec" data-id="${i.id}" aria-label="Tirar um ${esc(i.name)}">−</button><span class="qn">${n}</span><button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Mais um ${esc(i.name)}">+</button>`:`<button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Adicionar ${esc(i.name)}">+</button>`}
   const n=cartCount();$('cartBtn').hidden=!n;$('cartN').textContent=`Ver pedido · ${n} ${n>1?'itens':'item'}`;$('cartT').textContent=brl(cartTotal())}
 function renderStatus(){
   const el=$('stat');if(!el)return;
   let ban='';
   if(S.pending)ban+=`<div class="ban"><div><b>Esperando ${esc((n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' ou '+n[n.length-1])(S.pending.names||[]))} confirmar</b><small>Enquanto isso, seus pedidos ficam na sua conta.</small></div><button class="btn sm" data-act="cancelPend">Cancelar</button></div>`;
   for(const r of S.join_requests||[])ban+=`<div class="ban ask"><div><b>${esc(r.name)} quer dividir a conta com vocês</b><small>Só aceite se vocês estão juntos.</small></div><div class="bb"><button class="btn sm pri" data-act="joinOk" data-id="${r.id}">Aceitar</button><button class="btn sm" data-act="joinNo" data-id="${r.id}">Não conheço</button></div></div>`;
-  el.innerHTML=ban+(S.orders.length?`<div class="status">${S.orders.map(o=>{const [t,c,k]=OST[o.status];return `<div class="ost"><span class="dot" style="background:${c}">#${o.number}</span><div><b>${t}${o.by!==S.me.name?` · pedido de ${esc(o.by)}`:''}</b><small>${(o.items||[]).map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small><div class="bar3">${[1,2,3].map(x=>`<i class="${x<=k?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`:'');
+  const html=ban+(S.orders.length?`<div class="status">${S.orders.map(o=>{const [t,c,k]=OST[o.status];return `<div class="ost"><span class="dot" style="background:${c}">#${o.number}</span><div><b>${t}${o.by!==S.me.name?` · pedido de ${esc(o.by)}`:''}</b><small>${(o.items||[]).map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small><div class="bar3">${[1,2,3].map(x=>`<i class="${x<=k?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`:'');
+  if(el._status!==html){el.innerHTML=html;el._status=html}
 }
 function renderDock(){
   $('aCall').classList.toggle('on',S.waiter_open);$('callL').textContent=S.waiter_open?'Já vem!':'Garçom';
@@ -333,8 +350,8 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   switch(a){
     case'pick':{const g=+b.dataset.g;if(picked.has(g))picked.delete(g);else{picked.clear();picked.add(g)}if(sheet==='regroup')renderSheet();else stepShare.draw();return}
-    case'inc':cart[id]=(cart[id]||0)+1;renderQty();return;
-    case'dec':cart[id]=Math.max(0,(cart[id]||0)-1);if(!cart[id])delete cart[id];renderQty();return;
+    case'inc':cart[id]=(cart[id]||0)+1;renderQty(id);return;
+    case'dec':cart[id]=Math.max(0,(cart[id]||0)-1);if(!cart[id])delete cart[id];renderQty(id);return;
     case'cat':{document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));$('c-'+id).scrollIntoView({behavior:'smooth'});return}
     case'cart':openSheet('cart');return;
     case'conta':openSheet('conta');return;
