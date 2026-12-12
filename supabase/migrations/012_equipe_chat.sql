@@ -44,7 +44,18 @@ create policy staff_manage_del on public.kiosk_staff for delete to authenticated
   using (user_id is distinct from auth.uid() and public.pv_can_manage(kiosk_id));
 
 -- Restringir as colunas editáveis aos dados públicos do estabelecimento (002).
+-- Um GRANT de tabela prevalece sobre a restrição por coluna.
+revoke update on public.kiosks from authenticated, anon;
 revoke update (billing_method) on public.kiosks from authenticated, anon;
+grant update (name, slug, city, whatsapp) on public.kiosks to authenticated;
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns c where c.table_schema='public'
+      and c.table_name='kiosks' and c.column_name not in ('name','slug','city','whatsapp')
+      and has_column_privilege('authenticated','public.kiosks',c.column_name,'UPDATE')
+  ) then raise exception 'colunas_protegidas_com_permissao_de_edicao'; end if;
+end $$;
 drop policy if exists kiosks_manage_upd on public.kiosks;
 create policy kiosks_manage_upd on public.kiosks for update to authenticated
   using (public.pv_can_manage(id)) with check (public.pv_can_manage(id));
