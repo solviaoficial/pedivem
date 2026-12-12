@@ -482,7 +482,7 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
         <label for="stRole">Função<select id="stRole"><option value="garcom">Garçom</option><option value="cozinha">Cozinha</option><option value="admin">Administrador</option></select></label>
         <p class="err" id="stErr" hidden></p>
         <button class="btn pri">Adicionar e convidar</button>
-        <p class="small">A pessoa recebe um e-mail do Pedivem para criar a senha. Se preferir, mostre o QR de acesso no seu celular e ela escaneia na hora.</p>
+        <p class="small">Quem é novo recebe um convite para criar a senha. Quem já tem conta recebe um link para definir uma nova senha. Use Reenviar acesso se precisar enviar outro e-mail.</p>
       </form>
     </div>
   </main>
@@ -753,6 +753,8 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 .pwwrap{position:relative;display:block}.pwwrap input{padding-right:48px!important}.pweye{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin-top:3px;width:38px;height:38px;display:grid;place-items:center;border:0;background:transparent;color:#5d6e70;cursor:pointer;border-radius:10px;padding:0}.pweye:hover{color:#06262e;background:rgba(6,38,46,.06)}.pweye:focus-visible{outline:2px solid #17b3b6;outline-offset:1px}
 .who{margin-top:14px;padding-top:14px;border-top:1px solid rgba(6,38,46,.1)}.switch.inl{display:inline;padding:0;width:auto;font-size:inherit}
 .st .sta{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.st small{overflow-wrap:anywhere}
+@media(max-width:680px){.st{grid-template-columns:minmax(0,1fr)}.st .sta{justify-content:flex-start}}
 .dzone{border:1.5px solid rgba(196,55,42,.16)}.dbtn{color:#b4321c!important;border:1.5px solid rgba(180,50,28,.3)!important;background:transparent!important}.dbtn.sol{background:#b4321c!important;color:#fff!important;border-color:#b4321c!important}.dbtn:disabled{opacity:.45}
 .dlist{margin:0 0 16px;padding-left:18px;display:grid;gap:9px;font-size:14.5px;line-height:1.5}
 #mbox label{display:block;font-weight:700;font-size:13px;margin:0 0 12px}#mbox label input{display:block;width:100%;margin-top:6px}
@@ -1823,24 +1825,65 @@ async function loadStaff(force){
   if(version!==staffVersion)return;staffAt=data?Date.now():0;STAFF=data||[];renderStaff();
 }
 function renderStaff(){
-  $('staffList').innerHTML=`<h3 style="font:700 18px 'Unbounded',system-ui,sans-serif;margin:0 0 4px">Sua equipe</h3>`+(STAFF.map(p=>`<div class="st"><div><b>${esc(p.name)}<span class="pill">${roleName(p.role)}</span>${p.user_id?'<span class="pill ok">ativo</span>':'<span class="pill">convite enviado</span>'}</b><small>${esc(p.email)}</small></div><div class="sta">${p.user_id?'':`<button class="btn xs" data-act="stQR" data-id="${p.id}">QR de acesso</button><button class="btn xs" data-act="stMail" data-id="${p.id}">Reenviar e-mail</button>`}${p.user_id===session.user.id?'<span class="pill">Você</span>':`<button class="btn xs warn" data-act="rmStaff" data-id="${p.id}">Remover</button>`}</div></div>`).join('')||'<p class="empty">Ninguém ainda. Convide administradores, garçons e pessoal da cozinha para eles usarem o Pedivem no próprio celular.</p>');
+  $('staffList').innerHTML=`<h3 style="font:700 18px 'Unbounded',system-ui,sans-serif;margin:0 0 4px">Sua equipe</h3>`+(STAFF.map(p=>{
+    const self=p.user_id===session.user.id;
+    const qr=p.user_id?'':`<button class="btn xs" data-act="stQR" data-id="${p.id}">QR de acesso</button>`;
+    const actions=self?'<span class="pill">Você</span>':`${qr}<button class="btn xs" data-act="stMail" data-id="${p.id}">Reenviar acesso</button><button class="btn xs warn" data-act="rmStaff" data-id="${p.id}">Remover</button>`;
+    return `<div class="st"><div><b>${esc(p.name)}<span class="pill">${roleName(p.role)}</span>${p.user_id?'<span class="pill ok">ativo</span>':'<span class="pill">pendente</span>'}</b><small>${esc(p.email)}</small></div><div class="sta">${actions}</div></div>`
+  }).join('')||'<p class="empty">Ninguém ainda. Convide administradores, garçons e pessoal da cozinha para eles usarem o Pedivem no próprio celular.</p>');
 }
 $('fStaff').addEventListener('submit',async e=>{e.preventDefault();if(!canManage())return;$('stErr').hidden=true;
   const rec={kiosk_id:K.id,name:$('stName').value.trim(),email:$('stEmail').value.trim().toLowerCase(),role:$('stRole').value};
   const b=e.target.querySelector('.btn');b.disabled=true;
   const {data:row,error}=await sb.from('kiosk_staff').insert(rec).select().single();
   if(error){b.disabled=false;$('stErr').textContent=/duplicate/.test(error.message)?'Esse e-mail já está na equipe.':errMsg(error);$('stErr').hidden=false;return}
-  e.target.reset();await loadStaff(true);await inviteStaff(row.id,'email');b.disabled=false});
+  e.target.reset();try{await loadStaff(true);await inviteStaff(row.id,'email')}finally{b.disabled=false}});
+const staffSending=new Set();
 async function inviteStaff(id,mode){
-  const p=STAFF.find(x=>x.id===id)||{};
-  $('mbox').innerHTML=`<h2>Convidando ${esc(p.name||'')}…</h2><p class="small">Só um instante.</p>`;$('modal').hidden=false;
+  if(!canManage()||staffSending.has(id))return;
+  const p=STAFF.find(x=>x.id===id),epoch=panelEpoch;
+  if(!p){toast('Atualize a equipe e tente novamente.');return}
+  staffSending.add(id);
+  const modal=$('modal'),box=$('mbox');
+  box.innerHTML=`<h2>${mode==='link'?'Gerando QR de acesso':'Enviando acesso'}…</h2><p>${esc(p.name)}</p>`;
+  const loading=box.firstElementChild;
+  modal.hidden=false;
   let r,err;
-  try{const {data,error}=await sb.functions.invoke('admin',{body:{action:'invite_staff',staff_id:id,mode}});
-    if(error){try{err=(await error.context.json()).error}catch(e){err=error.message}}else if(data?.error)err=data.error;else r=data}catch(e){err=String(e)}
-  if(err){$('mbox').innerHTML=`<h2>Não deu para convidar</h2><p>${esc(err==='sem_permissao'?'Só o proprietário ou um administrador deste quiosque pode convidar a equipe.':errMsg({message:err}))}</p><div class="acts"><button class="btn pri" data-act="mclose">Fechar</button></div>`;return}
+  try{
+    const {data,error}=await sb.functions.invoke('admin',{body:{action:'invite_staff',staff_id:id,mode}});
+    if(error){try{err=(await error.context.json()).error||error.message}catch(e){err=error.message}}
+    else if(data?.error&&!data.email_error)err=data.error;
+    else r=data;
+  }catch(e){err=String(e)}
+  finally{staffSending.delete(id)}
+  if(epoch!==panelEpoch)return;
+  if(r?.existing||err==='equipe_alterada')loadStaff(true);
+  if(modal.hidden||box.firstElementChild!==loading)return;
   const role=roleName(p.role).toLowerCase();
-  if(r.existing){$('mbox').innerHTML=`<h2>${esc(p.name)} já tem conta</h2><p>Esse e-mail já usa o Pedivem. Agora ele faz parte da sua equipe: é só entrar com a senha de sempre em <b>${esc(BASE)}app/</b>.</p><div class="acts"><button class="btn pri" data-act="mclose">Pronto</button></div>`;loadStaff(true);return}
-  if(r.email_sent){$('mbox').innerHTML=`<h2>Convite enviado</h2><p>Mandamos um e-mail para <b>${esc(r.email)}</b>. ${esc(p.name)} toca no botão, cria a senha e já entra como ${role}.</p><p class="small">Não chegou? Peça para olhar no spam, ou mostre o QR de acesso no seu celular.</p><div class="acts"><button class="btn" data-act="stQR" data-id="${id}">Mostrar QR</button><button class="btn pri" data-act="mclose">Pronto</button></div>`;return}
+  const done='<button class="btn pri" data-act="mclose">Fechar</button>';
+  const qr=`<button class="btn" data-act="stQR" data-id="${id}">Mostrar QR</button>`;
+  const show=(title,msg,extra='')=>{box.innerHTML=`<h2>${title}</h2>${msg}<div class="acts">${extra}${done}</div>`};
+  if(err||!r){
+    const errors={sem_permissao:'Só o proprietário ou um administrador deste quiosque pode convidar a equipe.',conta_divergente:'O e-mail do cadastro não corresponde à conta vinculada. Peça à pessoa para usar o e-mail atual em Primeiro acesso.',equipe_alterada:'O cadastro mudou. Confira a equipe antes de tentar de novo.'};
+    show('Não foi possível concluir',`<p>${esc(errors[err]||errMsg({message:err||'Confira sua conexão e tente novamente.'}))}</p>`);
+    return
+  }
+  if(r.demo){show('Simulação de acesso',`<p>${esc(p.name)} receberia um link para ${r.existing?'definir uma nova senha':'criar uma senha'} e entrar como ${role}. A demonstração não envia e-mails.</p>`);return}
+  if(r.email_error){
+    const reason=r.email_error==='limite'?'O limite de envio foi atingido. Aguarde alguns minutos antes de reenviar.':'Confira o endereço e use Reenviar acesso na tela Equipe.';
+    show('E-mail não enviado',`<p>${esc(p.name)} ${r.existing?'já está na equipe':'tem um cadastro pendente'}. ${reason}</p>`,r.existing?'':qr);
+    return
+  }
+  if(r.existing){
+    const msg=r.email_sent?`Enviamos para <b>${esc(r.email)}</b> um link para definir uma nova senha. A senha atual continua valendo até a troca.`:'Para proteger a conta, o link de nova senha só pode ser enviado por e-mail. Use Reenviar acesso na tela Equipe.';
+    show(r.email_sent?'Link de nova senha enviado':'Conta já vinculada',`<p>${msg}</p><p class="small">Acesso de ${role} para ${esc(p.name)}. Confira também a pasta de spam.</p>`);
+    return
+  }
+  if(r.email_sent){
+    show('Convite enviado',`<p>Enviamos um convite para <b>${esc(r.email)}</b>. ${esc(p.name)} pode criar uma senha e entrar como ${role}.</p><p class="small">Confira também a pasta de spam. Gerar um QR pode invalidar o convite anterior.</p>`,qr);
+    return
+  }
+  if(!r.link){show('Acesso indisponível','<p>Confira o endereço e tente novamente.</p>');return}
   const wa=`Oi ${p.name}! Você entrou na equipe do ${K.name} no Pedivem. Toque no link para criar sua senha:\n\n${r.link}`;
   $('mbox').innerHTML=`<h2>Acesso de ${esc(p.name)}</h2><p>Peça para ${esc(p.name)} escanear com o celular. Ele cria a senha e já entra como ${role}.</p><div class="tag"><div class="qr">${qrSvg(r.link,4)}</div><span>Vale uma vez e expira em pouco tempo</span></div><div class="acts"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener">Enviar no WhatsApp</a><button class="btn pri" data-act="mclose">Pronto</button></div>`;
 }
