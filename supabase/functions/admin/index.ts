@@ -41,6 +41,12 @@ async function requireAdmin(req: Request) {
   return user;
 }
 
+async function linkedUser(id: string) {
+  const { data, error } = await svc.auth.admin.getUserById(id);
+  if (error) throw error;
+  return data.user;
+}
+
 async function userByEmail(email: string) {
   for (let page = 1; page <= 20; page++) {
     const { data, error } = await svc.auth.admin.listUsers({ page, perPage: 200 });
@@ -120,21 +126,40 @@ Deno.serve(async (req) => {
           .eq("kiosk_id", st.kiosk_id).eq("user_id", user.id).eq("role", "admin").limit(1).maybeSingle();
         if (!manager) throw new Error("sem_permissao");
       }
-      if (st.user_id) return json({ ok: true, existing: true, email: st.email });
-      const email = String(st.email).toLowerCase();
+      const deliveryFailure = (limited: boolean, existing: boolean) => json({
+        ok: false, existing, email_sent: false, email_error: limited ? "limite" : "envio",
+        error: limited ? "Limite de e-mails atingido. Tente novamente em alguns minutos." : "O e-mail não foi enviado. Verifique o endereço e tente novamente.",
+      });
+      const email = String(st.email).trim().toLowerCase();
       const meta = { kiosk: kk.name, role: st.role === "admin" ? "administrador" : st.role === "cozinha" ? "cozinha" : "garçom" };
-      const u = await userByEmail(email);
-      if (u?.email_confirmed_at) {
-        // a pessoa já tem conta no Pedivem: só liga à equipe, ela entra com a senha dela
-        const { error } = await svc.from("kiosk_staff").update({ user_id: u.id })
-          .eq("id", st.id).eq("kiosk_id", st.kiosk_id).eq("email", st.email).is("user_id", null);
-        if (error) throw error;
-        return json({ ok: true, existing: true, email });
+      const u = st.user_id
+        ? await linkedUser(st.user_id)
+        : await userByEmail(email);
+      // Não mandar uma recuperação para o e-mail antigo de uma conta vinculada.
+      if (st.user_id && (!u || u.id !== st.user_id || u.email?.toLowerCase() !== email)) {
+        throw new Error("conta_divergente");
+      }
+      if (u?.email_confirmed_at || st.user_id) {
+        if (!u?.email_confirmed_at || !u.email) throw new Error("conta_divergente");
+        if (!st.user_id) {
+          const { data: linked, error } = await svc.from("kiosk_staff").update({ user_id: u.id })
+            .eq("id", st.id).eq("kiosk_id", st.kiosk_id).eq("email", st.email).is("user_id", null)
+            .select("id").maybeSingle();
+          if (error) throw error;
+          if (!linked) throw new Error("equipe_alterada");
+        }
+        // Nunca expor links de recuperação de contas existentes ao gestor.
+        if (b.mode === "link") return json({ ok: true, existing: true, email, email_sent: false });
+        const { error } = await svc.auth.resetPasswordForEmail(u.email, { redirectTo: SITE });
+        if (error) return deliveryFailure(error.status === 429 || /rate limit|after \d+ seconds/i.test(error.message), true);
+        return json({ ok: true, existing: true, email, email_sent: true });
       }
       if (b.mode !== "link") {
         const err = await sendInvite(email, st.name, meta);
         if (!err) return json({ ok: true, email_sent: true, email });
-        if (!/not authorized|rate limit|smtp|sending/i.test(err)) throw new Error(err);
+        if (/rate limit|after \d+ seconds/i.test(err)) return deliveryFailure(true, false);
+        if (!/not authorized|smtp|sending/i.test(err)) throw new Error(err);
+        return deliveryFailure(false, false);
       }
       const r = await svc.auth.admin.generateLink({ type: "invite", email, options: { redirectTo: SITE, data: { name: st.name, ...meta } } } as any);
       if (r.error) throw r.error;
