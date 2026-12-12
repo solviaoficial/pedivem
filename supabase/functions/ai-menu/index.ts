@@ -24,7 +24,7 @@ const BASES: Record<string, string> = {
   openrouter: "https://openrouter.ai/api/v1", mistral: "https://api.mistral.ai/v1", xai: "https://api.x.ai/v1",
 };
 const MODELS: Record<string, string> = {
-  openai: "gpt-4.1-mini", anthropic: "claude-haiku-5-5", gemini: "gemini-2.5-flash", deepseek: "deepseek-chat",
+  openai: "gpt-6-luna", anthropic: "claude-haiku-5-5", gemini: "gemini-2.5-flash", deepseek: "deepseek-chat",
   openrouter: "openai/gpt-4.1-mini", groq: "llama-3.3-70b-versatile", mistral: "mistral-small-latest", xai: "grok-3-mini",
 };
 const TEXT_ONLY = new Set(["deepseek", "groq"]);
@@ -41,7 +41,7 @@ function cfg(prefix: string): Cfg | null {
   if (!key) return null;
   const provider = (Deno.env.get(prefix + "PROVIDER") || detect(key)).toLowerCase();
   const base = (Deno.env.get(prefix + "BASE_URL") || BASES[provider] || BASES.openai).replace(/\/$/, "");
-  return { provider, key, model: Deno.env.get(prefix + "MODEL") || MODELS[provider] || MODELS.openai, base };
+  return { provider, key, model: Deno.env.get(prefix + "MODEL") || MODELS[provider] || "gpt-4.1-mini", base };
 }
 
 type Img = { mime: string; data: string }; // base64 sem prefixo
@@ -71,6 +71,11 @@ async function callAI(c: Cfg, system: string, user: string, imgs: Img[]): Promis
   // OpenAI e todos os compatíveis (DeepSeek, Groq, OpenRouter, Mistral, xAI, Ollama…)
   const content = imgs.length ? [{ type: "text", text: user }, ...imgs.map((i) => ({ type: "image_url", image_url: { url: `data:${i.mime};base64,${i.data}` } }))] : user;
   const body: Record<string, unknown> = { model: c.model, temperature: 0.1, messages: [{ role: "system", content: system }, { role: "user", content }] };
+  // Luna aceita imagens via Chat Completions. O esforço baixo dispensa temperature.
+  if (c.provider === "openai" && /^gpt-6-luna(?:-|$)/.test(c.model)) {
+    delete body.temperature;
+    body.reasoning_effort = "low";
+  }
   if (["openai", "deepseek", "groq", "mistral", "xai"].includes(c.provider)) body.response_format = { type: "json_object" };
   r = await fetch(c.base + "/chat/completions", { method: "POST", headers: { Authorization: `Bearer ${c.key}`, "content-type": "application/json" }, body: JSON.stringify(body) });
   const b = await r.json().catch(() => ({}));
