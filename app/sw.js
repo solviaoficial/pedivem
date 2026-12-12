@@ -1,29 +1,60 @@
-/* Pedivem · service worker do painel: abre rápido e funciona com internet instável */
+/* Pedivem · somente arquivos públicos. Pedidos e sessão nunca passam pelo cache. */
 const V = 'pedivem-app-v1';
 const SHELL = ['./', './manifest.webmanifest', '../assets/icon-192.png', '../assets/favicon.svg'];
+const home = new URL('./', self.location).href;
+const assets = new URL('../assets/', home).href;
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // O domínio pode hospedar outros aplicativos, cada um com seus próprios caches.
+  e.waitUntil(self.clients.claim());
 });
+
+async function fromCache(key) {
+  try { return await caches.match(key, {cacheName: V}); } catch { return undefined; }
+}
+
+function download(e, key, page) {
+  const response = fetch(e.request);
+  // O armazenamento pode estar cheio ou indisponível. Não atrasar a resposta de rede.
+  e.waitUntil(response.then(r => {
+    if (page && (!r.ok || r.redirected || !r.headers.get('content-type')?.includes('text/html'))) return;
+    if (!r.ok && r.type !== 'opaque') return;
+    const copy = r.clone();
+    return caches.open(V).then(cache => cache.put(key, copy));
+  }).catch(() => {}));
+  return response;
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || req.headers.has('authorization') || req.headers.has('range')) return;
   const url = new URL(req.url);
-  if (url.hostname.endsWith('supabase.co') || url.hostname.endsWith('huggingface.co')) return; // dados sempre ao vivo
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(V).then(x => x.put('./', c)); return r; }).catch(() => caches.match('./')));
+    if (url.origin + url.pathname !== home && url.origin + url.pathname !== home + 'index.html') return;
+    // Uma falha temporária do servidor não deve substituir a última página válida.
+    e.respondWith(download(e, home, true).then(async r =>
+      r.status >= 500 ? (await fromCache(home)) || r : r
+    ).catch(async () => (await fromCache(home)) || Response.error()));
     return;
   }
-  if (CDN.includes(url.hostname)) {
-    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok || r.type === 'opaque') { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); } return r; })));
+  if (url.protocol === 'https:' && CDN.includes(url.hostname)) {
+    // As bibliotecas têm versão na URL. CSS de fontes pode mudar com a mesma URL.
+    const hit = fromCache(req);
+    const net = hit.then(cached => {
+      if (cached && url.hostname !== 'fonts.googleapis.com') return cached;
+      return download(e, req, false);
+    });
+    e.waitUntil(net.then(() => {}, () => {}));
+    e.respondWith(hit.then(cached => cached || net));
     return;
   }
-  if (url.origin === location.origin) {
-    e.respondWith(caches.match(req).then(hit => { const net = fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); } return r; }).catch(() => hit); return hit || net; }));
+  if (url.href.startsWith(assets) || url.href === home + 'manifest.webmanifest') {
+    const net = download(e, req, false).catch(() => Response.error());
+    e.respondWith(fromCache(req).then(cached => cached || net));
   }
 });
 self.addEventListener('notificationclick', e => {

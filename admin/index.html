@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#06262e">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js">
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -207,8 +209,10 @@ const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{storageKey:'pedivem-admin-au
 const HERE=location.href.replace(/[#?].*$/,'');
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});
+const integerFmt=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0});
+const brl=v=>'R$ '+integerFmt.format(Number(v||0));
 const DAY=864e5;
+const searchText=new WeakMap();
 let KS=[],FILTER='todos',CUR=null,NEED_NEW=LINK.type==='recovery';
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
@@ -274,7 +278,10 @@ function render(){
   $('chips').innerHTML=Object.keys(names).map(f=>`<button class="chip${FILTER===f?' on':''}" data-a="filter" data-f="${f}">${names[f]}<i>${cnt[f]}</i></button>`).join('');
   const q=$('q').value.trim().toLowerCase();
   let L=S.filter(x=>FILTER==='todos'||(FILTER==='vencido'?['vencido','atrasado'].includes(x.s.key):FILTER==='convite'?!x.k.confirmed:x.s.key===FILTER));
-  if(q)L=L.filter(x=>[x.k.name,x.k.owner_name,x.k.city,x.k.email,x.k.whatsapp].join(' ').toLowerCase().includes(q));
+  if(q)L=L.filter(({k})=>{
+    if(!searchText.has(k))searchText.set(k,[k.name,k.owner_name,k.city,k.email,k.whatsapp].join(' ').toLowerCase());
+    return searchText.get(k).includes(q);
+  });
   if(!KS.length){$('list').innerHTML=`<div class="empty"><h3>Nenhum quiosque ainda</h3><p class="small">Na próxima visita, toque em “Cadastrar quiosque”. Em 1 minuto o dono já está usando.</p></div>`;return}
   if(!L.length){$('list').innerHTML=`<div class="empty"><h3>Nada por aqui</h3><p class="small">Nenhum quiosque neste filtro.</p></div>`;return}
   $('list').innerHTML=L.map(({k,s})=>{
@@ -285,7 +292,8 @@ function render(){
       <div class="foot"><span class="pill ${k.confirmed?'p-ok':'p-warn'}">${k.confirmed?'Acesso ativo':'Ainda não entrou'}</span>${k.orders_7d?`<span class="pill p-mute">${k.orders_7d} pedidos em 7 dias</span>`:''}<span class="meta">${k.last_sign_in?'Entrou '+ago(k.last_sign_in):'Cadastrado '+ago(k.created_at)}</span></div>
     </button>`}).join('');
 }
-$('q').addEventListener('input',render);
+let searchFrame;
+$('q').addEventListener('input',()=>{cancelAnimationFrame(searchFrame);searchFrame=requestAnimationFrame(render)});
 
 /* ---------- sheet ---------- */
 function openSheet(title,html,v){$('shT').textContent=title;$('shB').innerHTML=html;$('sheet').dataset.v=v||'';$('scrim').classList.add('on');$('sheet').classList.add('on');$('sheet').scrollTop=0;document.body.style.overflow='hidden'}
