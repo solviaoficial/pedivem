@@ -581,9 +581,18 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="iSave">Adicionar ao cardápio</button><button type="button" class="btn" id="iCancel" data-act="cancelItem" hidden>Cancelar</button><button type="button" class="btn warn" id="iDel" data-act="delItem" hidden>Excluir</button></div>
       </form>
     </div>
+    <div id="menuDanger" class="card dzone" hidden>
+      <div><strong>Excluir todo o cardápio</strong><p class="small">Remove produtos e categorias deste quiosque após duas confirmações. Pedidos e histórico são mantidos.</p></div>
+      <button type="button" class="btn dbtn" data-act="clearMenu">Excluir todo o cardápio</button>
+    </div>
   </main>
 
 <style>
+#menuDanger{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+#menuDanger>div{flex:1 1 280px}
+#menuDanger p{margin:4px 0 0}
+#clearPhrase{font-size:16px}
+#modal:has(#clearNext,#clearFinal,.menuProgress){z-index:45}
 .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
 .qcard{background:#fff;border-radius:20px;padding:16px;text-align:center;display:grid;gap:8px;justify-items:center;box-shadow:var(--sh);border:2px solid var(--head);break-inside:avoid}
 .qcard .qbrand{font:800 13px 'Unbounded',system-ui,sans-serif;color:var(--sun)}
@@ -945,6 +954,16 @@ class Q{constructor(t){this.t=t;this.f=[];this.op='select';this.sel='*';this.opt
   if(this.lim)rows=rows.slice(0,this.lim);if(this.one)return{data:rows[0]||null,error:null};return{data:rows,error:null}}}
 const dstr=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
 const rpc=async(n,a)=>{await new Promise(r=>setTimeout(r,80));
+ if(n==='pv_clear_menu'){
+   if(a.p_kiosk!==K)return{error:{message:'sem_permissao'}};
+   const cats=DB.menu_categories.filter(c=>c.kiosk_id===K),items=DB.menu_items.filter(i=>i.kiosk_id===K);
+   const version=JSON.stringify([cats,items]);
+   if(a.p_version==null&&a.p_confirmation==null)return{data:{version,items:items.length,categories:cats.length}};
+   if(a.p_confirmation!=='EXCLUIR'||a.p_version!==version)return{error:{message:'cardapio_alterado'}};
+   DB.menu_items=DB.menu_items.filter(i=>i.kiosk_id!==K);
+   DB.menu_categories=DB.menu_categories.filter(c=>c.kiosk_id!==K);
+   return{data:{cleared:true}}
+ }
  if(n==='pv_close_guests'){let tot=0;a.p_guests.forEach(id=>{const g=DB.guests.find(x=>x.id===id);if(!g||g.paid)return;const v=DB.order_items.filter(i=>i.guest_id===id).reduce((s,i)=>s+i.unit_price*i.qty,0);g.paid=true;g.paid_amount=v;g.paid_at=new Date().toISOString();tot+=v});
    DB.orders.filter(o=>a.p_guests.includes(o.guest_id)&&['new','preparing','on_way'].includes(o.status)).forEach(o=>o.status='delivered');
    DB.requests.filter(r=>r.kind==='bill'&&r.status==='open'&&(r.guest_ids||[]).some(x=>a.p_guests.includes(x))).forEach(r=>r.status='done');
@@ -1675,6 +1694,7 @@ function placePop(){
 /* ---------- cardápio ---------- */
 function renderMenu(){
   const cats=MENU.cats,items=MENU.items;
+  $('menuDanger').hidden=!canManage()||!(cats.length||items.length);
   const key=JSON.stringify([K.id,cats,items]);
   if($('menuList')._key===key)return;
   $('menuList')._key=key;
@@ -1683,8 +1703,83 @@ function renderMenu(){
   for(const c of cats){const its=items.filter(i=>i.category_id===c.id);
     h+=`<section class="cat"><div class="cath"><h3>${esc(c.name)}</h3><button class="btn xs" data-act="renCat" data-id="${c.id}">Renomear</button>${its.length?'':`<button class="btn xs warn" data-act="delCat" data-id="${c.id}">Excluir</button>`}</div>`+
       (its.length?its.map(i=>`<div class="mi${i.available?'':' off'}"><span class="ph" style="${i.photo_url?`background-image:url('${esc(i.photo_url)}')`:''}" aria-hidden="true">${i.photo_url?'':'<svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h16v14H4zm2 2v8l4-4 3 3 2-2 3 3V7zm9 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>'}</span><div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}</div><span class="pr">${brl(i.price)}</span><div style="display:flex;gap:8px;align-items:center"><button class="tgl${i.available?' on':''}" data-act="avail" data-id="${i.id}" aria-label="${i.available?'Disponível':'Esgotado'}: ${esc(i.name)}" title="${i.available?'Disponível':'Esgotado'}"></button><button class="btn xs" data-act="editItem" data-id="${i.id}">Editar</button></div></div>`).join(''):'<p class="empty">Nenhum item nesta categoria.</p>')+'</section>'}
-  if(!cats.length)h='<p class="empty">Crie uma categoria para começar.</p>';
+  if(!cats.length)h='<p class="empty">Crie uma categoria ou importe outro cardápio para começar.</p>';
   $('menuList').innerHTML=h+'<p class="small">Desligue a chave quando um item acabar. Ele some do cardápio do cliente na hora.</p>';
+}
+// As duas etapas ficam ligadas à versão lida do servidor e à sessão atual.
+let clearingMenu=false;
+async function askClearMenu(){
+  if(!K||view!=='cardapio'||!canManage()||clearingMenu)return;
+  const kid=K.id,epoch=panelEpoch,box=$('mbox'),modal=$('modal');
+  const here=()=>K?.id===kid&&panelEpoch===epoch&&canManage();
+  const cancel='<button type="button" class="btn" data-act="mclose">Cancelar</button>';
+  const active=el=>here()&&view==='cardapio'&&!modal.hidden&&box.contains(el);
+  const notice=(title,msg)=>{
+    box.innerHTML=`<h2>${title}</h2><p>${msg}</p><div class="acts"><button class="btn" data-act="mclose">Fechar</button></div>`;
+    box.querySelector('button').focus()
+  };
+  box.innerHTML=`<h2 class="menuProgress">Conferindo o cardápio…</h2>${cancel}`;
+  modal.hidden=false;
+  const loading=box.firstElementChild;
+  box.querySelector('button').focus();
+  let preview;
+  try{
+    const {data,error}=await sb.rpc('pv_clear_menu',{p_kiosk:kid});
+    if(!active(loading))return;
+    if(error||!data?.version)throw error||new Error();
+    preview=data;
+  }catch(e){
+    if(active(loading))notice('Não foi possível conferir o cardápio','Nada foi excluído. Verifique sua conexão e tente novamente.');
+    return
+  }
+  if(!preview.items&&!preview.categories){
+    notice('O cardápio já está vazio','Você pode adicionar novos produtos ou importar outro cardápio.');
+    menuAt=0;loadAll();return
+  }
+  const count=(n,s,p)=>n+' '+(n===1?s:p);
+  const summary=`<b>${esc(K.name)}</b> · ${count(preview.items,'produto','produtos')} e ${count(preview.categories,'categoria','categorias')}`;
+  box.innerHTML=`<small class="small">Confirmação 1 de 2</small><h2>Excluir todo o cardápio?</h2>
+    <p>${summary}</p><p>Todos os produtos, inclusive os esgotados, e todas as categorias serão removidos. Os clientes ficarão sem opções para pedir até você cadastrar novos produtos.</p>
+    <p>Os pedidos, as contas e o histórico serão mantidos.</p>
+    <div class="acts">${cancel}<button type="button" class="btn dbtn" id="clearNext">Sim, continuar</button></div>`;
+  box.querySelector('[data-act=mclose]').focus();
+  const next=$('clearNext');
+  next.onclick=()=>{
+    if(!active(next))return;
+    box.innerHTML=`<small class="small">Confirmação 2 de 2</small><h2>Confirmar exclusão</h2>
+      <p>${summary}</p><p>Esta ação não pode ser desfeita.</p>
+      <label for="clearPhrase">Digite <b>EXCLUIR</b> para confirmar<input id="clearPhrase" autocomplete="off" spellcheck="false" autocapitalize="characters"></label>
+      <div class="acts">${cancel}<button type="button" class="btn dbtn sol" id="clearFinal" disabled>Excluir definitivamente</button></div>`;
+    const input=$('clearPhrase'),finish=$('clearFinal');
+    input.oninput=()=>{finish.disabled=input.value!=='EXCLUIR'||clearingMenu};
+    input.focus();
+    finish.onclick=async()=>{
+      if(clearingMenu||!active(finish)||input.value!=='EXCLUIR')return;
+      const phrase=input.value;
+      clearingMenu=true;
+      box.innerHTML='<h2 class="menuProgress">Excluindo cardápio…</h2>';
+      const progress=box.firstElementChild;
+      try{
+        const {data,error}=await sb.rpc('pv_clear_menu',{p_kiosk:kid,p_version:preview.version,p_confirmation:phrase});
+        if(!here())return;
+        if(error||!data?.cleared)throw error||new Error();
+        if(box.contains(progress))modal.hidden=true;
+        MENU={cats:[],items:[]};
+        if(editingItem){fillItem(null);$('iPhoto').value=''}
+        renderMenu();
+        toast('Cardápio excluído. Pedidos e histórico preservados.','livre')
+      }catch(e){
+        if(!here())return;
+        const changed=e?.message==='cardapio_alterado';
+        const msg=changed?'O cardápio mudou. Nada foi excluído. Confira os itens e comece novamente.':'Não foi possível confirmar a exclusão. Confira o cardápio atualizado antes de tentar novamente.';
+        if(active(progress))notice(changed?'Cardápio alterado':'Verifique o cardápio',msg);
+        else toast(msg,'chamando')
+      }finally{
+        clearingMenu=false;
+        if(here()){menuAt=0;loadAll()}
+      }
+    }
+  }
 }
 function fillItem(i){editingItem=i;photoFile=null;photoRemove=false;showPrev(i&&i.photo_url||null);$('fItemT').textContent=i?'Editar item':'Novo item';$('iName').value=i?i.name:'';$('iDesc').value=i?i.description||'':'';$('iPrice').value=i?String(i.price).replace('.',','):'';if(i)$('iCat').value=i.category_id;$('iSave').textContent=i?'Salvar':'Adicionar ao cardápio';$('iCancel').hidden=$('iDel').hidden=!i;$('iErr').hidden=true}
 $('fItem').addEventListener('submit',async e=>{e.preventDefault();const price=parsePrice($('iPrice').value);if(!(price>=0)){$('iErr').textContent='Preço inválido.';$('iErr').hidden=false;return}
@@ -2230,7 +2325,7 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&/\/app\/?(
 
 /* ---------- rotas ---------- */
 const PAGES={painel:'pPainel',cozinha:'pCozinha',historico:'pHistorico',relatorios:'pRelatorios',cardapio:'pCardapio',guardasois:'pGuardasois',equipe:'pEquipe',assinatura:'pAssinatura',ajustes:'pAjustes'};
-function route(){const v=(location.hash||'').slice(1);const home=ROLE==='cozinha'?'cozinha':'painel';view=PAGES[v]&&canSee(v)?v:home;
+function route(){if($('clearNext')||$('clearFinal'))$('modal').hidden=true;const v=(location.hash||'').slice(1);const home=ROLE==='cozinha'?'cozinha':'painel';view=PAGES[v]&&canSee(v)?v:home;
   for(const k in PAGES)$(PAGES[k]).hidden=k!==view;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===view));
   document.querySelectorAll('#bnav [data-v]').forEach(t=>t.classList.toggle('on',t.dataset.v===view));document.querySelector('#bnav [data-act=more]').classList.toggle('on',!['painel','cozinha','cardapio','historico'].includes(view));
@@ -2298,6 +2393,7 @@ document.addEventListener('click',async e=>{
     case'editItem':fillItem(MENU.items.find(x=>x.id===id));$('fItem').scrollIntoView({behavior:'smooth',block:'nearest'});return;
     case'cancelItem':fillItem(null);return;
     case'delItem':if(editingItem){const it=editingItem;fillItem(null);await act(sb.from('menu_items').delete().eq('id',it.id),'Item excluído')}return;
+    case'clearMenu':askClearMenu();return;
     case'newCat':$('mbox').innerHTML=`<h2>Nova categoria</h2><form id="fCat" class="frm"><label for="catN">Nome<input id="catN" required maxlength="30" placeholder="Ex.: Drinks"></label><div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri">Criar</button></div></form>`;$('modal').hidden=false;$('catN').focus();$('fCat').onsubmit=async ev=>{ev.preventDefault();$('modal').hidden=true;await act(sb.from('menu_categories').insert({kiosk_id:K.id,name:$('catN').value.trim(),position:MENU.cats.length}),'Categoria criada')};return;
     case'renCat':{const c=MENU.cats.find(x=>x.id===id);$('mbox').innerHTML=`<h2>Renomear categoria</h2><form id="fCat" class="frm"><label for="catN">Nome<input id="catN" required maxlength="30" value="${esc(c.name)}"></label><div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri">Salvar</button></div></form>`;$('modal').hidden=false;$('fCat').onsubmit=async ev=>{ev.preventDefault();$('modal').hidden=true;await act(sb.from('menu_categories').update({name:$('catN').value.trim()}).eq('id',id),'Categoria salva')};return}
     case'delCat':await act(sb.from('menu_categories').delete().eq('id',id),'Categoria excluída');return;
