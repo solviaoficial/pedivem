@@ -17,6 +17,8 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <title>Pedivem Painel</title>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js">
+<link rel="preload" as="script" href="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -830,13 +832,15 @@ const sb=supabase.createClient(SB_URL,SB_KEY);
 const BASE=location.href.replace(/[#?].*$/,'').replace(/app\/(index\.html)?$/,'');
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const hm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const brl=v=>money.format(+v||0);
+const clockFmt=new Intl.DateTimeFormat('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const hm=t=>{const d=new Date(t);return isNaN(d)?d.toString():clockFmt.format(d)};
 const ago=t=>{const d=Math.round((Date.now()-new Date(t))/60000);return d<1?'agora':d<60?`há ${d} min`:`há ${Math.floor(d/60)} h ${String(d%60).padStart(2,'0')}`};
 const slugify=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30).padEnd(3,'0')||'quiosque';
 const parsePrice=v=>{const n=parseFloat(String(v).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?Math.round(n*100)/100:NaN};
 
-let session=null,K=null,view='painel';const THREE_URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+let panelEpoch=0,session=null,K=null,view='painel';const THREE_URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 let COLS=7,ROWS=3,GEN=0,ROLE='owner',STAFF=[];const MAXC=10,MAXR=5;const LET='ABCDEFGHIJ',SX=3.7,SZ=3.4,Z0=-5.3;
 let KNAME='Quiosque';
 const SL={livre:'Livre',ocupado:'Ocupado',pedido:'Pedido novo',chamando:'Chamando garçom',conta:'Pediu a conta'};
@@ -890,22 +894,29 @@ $('fForgot').addEventListener('submit',async e=>{e.preventDefault();const b=e.ta
   if(error){$('fErr').textContent=/rate limit/i.test(error.message)?'Muitas tentativas. Espere alguns minutos.':errMsg(error);$('fErr').hidden=false;return}
   $('fOk').hidden=false;b.hidden=true});
 async function boot(){
-  const {data:{session:s}}=await sb.auth.getSession();session=s;
+  const epoch=++panelEpoch;
+  const {data:{session:s}}=await sb.auth.getSession();
+  if(epoch!==panelEpoch)return;
+  session=s;
   if(AUTH_LINK.err&&!s){showAuth('fLogin');$('lErr').textContent=/expired|invalid/i.test(AUTH_LINK.err)?'Este link de acesso expirou ou já foi usado. Peça um novo ao Pedivem.':AUTH_LINK.err;$('lErr').hidden=false;history.replaceState(null,'',location.pathname);return}
   if(!s){showAuth(location.hash==='#signup'?'fSignup':'fLogin');return}
   if(NEED_PASS){if(AUTH_LINK.type==='recovery'){$('pTitle').textContent='Crie uma senha nova';$('pSub').textContent='Depois é só entrar com ela.'}showAuth('fPass');return}
   await sb.rpc('pv_accept_invites');
   const {data:ks,error}=await sb.from('kiosks').select('*').order('created_at');
+  if(epoch!==panelEpoch)return;
   if(error){showAuth('fLogin');$('lErr').textContent=errMsg(error);$('lErr').hidden=false;return}
   const own=(ks||[]).find(k=>k.owner_id===s.user.id);
   if(own){K=own;ROLE='owner'}
-  else if(ks&&ks.length){K=ks[0];const {data:me}=await sb.from('kiosk_staff').select('role').eq('kiosk_id',K.id).eq('user_id',s.user.id).maybeSingle();ROLE=me?.role||'garcom'}
+  else if(ks&&ks.length){K=ks[0];const {data:me}=await sb.from('kiosk_staff').select('role').eq('kiosk_id',K.id).eq('user_id',s.user.id).maybeSingle();if(epoch!==panelEpoch)return;ROLE=me?.role||'garcom'}
   else{document.querySelectorAll('.whoEm').forEach(e=>e.textContent=s.user.email||'');
     let isAdm=false;try{isAdm=(await sb.rpc('pv_is_admin')).data===true}catch(e){}
+    if(epoch!==panelEpoch)return;
     if(isAdm){await sb.auth.signOut({scope:'local'});showAuth('fLogin');$('lErr').textContent='Esta conta não tem quiosque. Entre com o e-mail do seu quiosque.';$('lErr').hidden=false;return}
     showAuth('fOnb');return}
   KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('bnav').hidden=false;$('uEmail').textContent=s.user.email;
-  applyRole();renderTrial();await loadAll();route();subscribe();if(!R&&ROLE!=='cozinha'){await loadScript(THREE_URL).catch(()=>{});init3d();renderAll()}
+  applyRole();renderTrial();await loadAll();
+  if(epoch!==panelEpoch||!K)return;
+  route();subscribe();
 }
 const ALLOWED={owner:null,garcom:['painel','cozinha','historico','ajustes'],cozinha:['cozinha','ajustes']};
 const canSee=v=>!ALLOWED[ROLE]||ALLOWED[ROLE].includes(v);
@@ -933,7 +944,21 @@ function applyRole(){
   $('fCfg').hidden=ROLE!=='owner';
   document.querySelectorAll('[data-owner-only]').forEach(x=>x.hidden=ROLE!=='owner');
 }
-sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(ev==='SIGNED_IN'&&!K)boot();if(ev==='SIGNED_OUT'){K=null;showAuth('fLogin')}});
+sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(ev==='SIGNED_IN'&&!K)boot();if(ev==='SIGNED_OUT'){
+  ++panelEpoch;K=null;clearTimeout(rt);
+  if(chan){sb.removeChannel(chan);chan=null}
+  menuAt=repAt=staffAt=0;histBusy++;reportVersion++;staffVersion++;
+  MENU={cats:[],items:[]};STAFF=[];U=[];O=[];PAID=[];EVQ=[];SEEN_BILLS.clear();
+  $('qgrid').replaceChildren();$('qgrid')._key=null;$('menuList')._key=null;
+  for(const id of ['rChart','rTable','rItems','rKpis','menuList','iCat','staffList','hKpis','hBills','hOrders','fila','kds','kpis','legend','evt','toasts']){
+    const el=$(id);el.replaceChildren();el._h=null;
+  }
+  sel=pop=drag=null;edit=false;session=null;STATS={today:0,orders:0};
+  $('evt').hidden=$('modal').hidden=$('pop').hidden=true;
+  $('mbox').replaceChildren();$('popI').value='';fillItem(null);
+  if(R){R.renderer.dispose();R=null;GEN++;map.replaceChildren();for(const id in E)delete E[id]}
+  showAuth('fLogin');
+}});
 
 function renderTrial(){
   const t=$('trial'),now=Date.now();let txt,late=false;
@@ -944,64 +969,106 @@ function renderTrial(){
 }
 
 /* ---------- dados ---------- */
-async function loadAll(){
+let menuAt=0,loading=null;
+// Agrupa eventos simultâneos, com uma nova leitura após a atual para não perder uma alteração.
+function loadAll(live=false){
+  if(!K)return Promise.resolve();
+  if(loading?.epoch===panelEpoch){
+    const active=loading;
+    if(!live)active.full=true;
+    if(!active.next)active.next=active.task.then(()=>{
+      if(active.epoch===panelEpoch)return loadAll(!active.full);
+    });
+    return active.next;
+  }
+  const job={epoch:panelEpoch};
+  loading=job;
+  job.task=readPanel(job.epoch,live).finally(()=>{if(loading===job)loading=null});
+  return job.task;
+}
+function byTab(rows){
+  const groups=new Map();
+  for(const row of rows){
+    if(!groups.has(row.tab_id))groups.set(row.tab_id,[]);
+    groups.get(row.tab_id).push(row);
+  }
+  return id=>groups.get(id)||[];
+}
+async function readPanel(epoch,live){
+  // Só eventos operacionais reaproveitam o cardápio. Edições, reconexão e sincronização fazem leitura completa.
+  const reuse=live&&view!=='cardapio'&&menuAt>0&&Date.now()-menuAt<10000;
   const kid=K.id,today=new Date();today.setHours(0,0,0,0);
   const [um,tb,rq,mc,mi,st1,st2]=await Promise.all([
-    sb.from('umbrellas').select('*').eq('kiosk_id',kid),
-    sb.from('tabs').select('*').eq('kiosk_id',kid).eq('status','open'),
-    sb.from('requests').select('*').eq('kiosk_id',kid).eq('status','open'),
-    sb.from('menu_categories').select('*').eq('kiosk_id',kid).order('position'),
-    sb.from('menu_items').select('*').eq('kiosk_id',kid).order('position'),
+    sb.from('umbrellas').select('id,code,col,row,qr_token').eq('kiosk_id',kid),
+    sb.from('tabs').select('id,umbrella_id,opened_at').eq('kiosk_id',kid).eq('status','open'),
+    sb.from('requests').select('id,tab_id,guest_id,guest_ids,kind,created_at,taken_at').eq('kiosk_id',kid).eq('status','open'),
+    reuse?null:sb.from('menu_categories').select('id,name,position').eq('kiosk_id',kid).order('position'),
+    reuse?null:sb.from('menu_items').select('id,name,position,category_id,description,price,available,photo_url').eq('kiosk_id',kid).order('position'),
     sb.from('orders').select('id',{count:'exact',head:true}).eq('kiosk_id',kid).gte('created_at',today.toISOString()),
     sb.from('guests').select('id,name,paid_amount,paid_at,tab_id,left_unpaid,owed').eq('kiosk_id',kid).eq('paid',true).gte('paid_at',today.toISOString()).order('paid_at',{ascending:false})
   ]);
   const tabs=tb.data||[],tids=tabs.map(t=>t.id);
-  let gs=[],os=[],ms=[];
-  if(tids.length){const [g,o,m]=await Promise.all([
+  if(epoch!==panelEpoch||K?.id!==kid)return;
+  const pg=st2.data||[],tmap=Object.fromEntries(tabs.map(t=>[t.id,t.umbrella_id]));
+  const ptids=[...new Set(pg.map(g=>g.tab_id).filter(id=>!tmap[id]))];
+  const [pt,details]=await Promise.all([
+    ptids.length?sb.from('tabs').select('id,umbrella_id').in('id',ptids):null,
+    tids.length?Promise.all([
     sb.from('guests').select('id,tab_id,name,group_no,wa_phone,paid,created_at').in('tab_id',tids).order('created_at'),
-    sb.from('orders').select('*,order_items(name,qty,unit_price,guest_id)').in('tab_id',tids).neq('status','canceled').order('created_at'),
-    sb.from('messages').select('*').in('tab_id',tids).order('created_at')]);gs=g.data||[];os=o.data||[];ms=m.data||[]}
-  MENU={cats:mc.data||[],items:mi.data||[]};
+    sb.from('orders').select('id,tab_id,guest_id,number,status,created_at,order_items(name,qty,unit_price,guest_id)').in('tab_id',tids).neq('status','canceled').order('created_at'),
+    sb.from('messages').select('id,tab_id,sender,guest_id,body,created_at,seen').in('tab_id',tids).order('created_at')]):[]
+  ]);
+  if(epoch!==panelEpoch||K?.id!==kid)return;
+  const [g,o,m]=details,os=o?.data||[];
+  if([um,tb,rq,st1,st2,pt,g,o,m].some(result=>result?.error))toast('Painel incompleto. Confira a conexão e atualize a página.','chamando');
+  const guests=byTab(g?.data||[]),orders=byTab(os),messages=byTab(m?.data||[]),requests=byTab(rq.data||[]);
+  const tabByUmbrella=new Map(tabs.map(t=>[t.umbrella_id,t]));
+  if(!reuse){
+    if(mc.error||mi.error){menuAt=0;toast('Não foi possível atualizar o cardápio.','chamando')}
+    else{MENU={cats:mc.data||[],items:mi.data||[]};menuAt=Date.now()}
+  }
   fitGrid(um.data||[]);
   STATS={orders:st1.count||0,today:(st2.data||[]).reduce((s,g)=>s+(+g.paid_amount||0),0)};
-  {const pg=st2.data||[],ptids=[...new Set(pg.map(g=>g.tab_id))];let tmap={};
-   if(ptids.length){const {data:pt}=await sb.from('tabs').select('id,umbrella_id').in('id',ptids);(pt||[]).forEach(t=>tmap[t.id]=t.umbrella_id)}
+  {(pt?.data||[]).forEach(t=>tmap[t.id]=t.umbrella_id);
    const grp={};pg.forEach(g=>{const k=g.tab_id+'|'+String(g.paid_at).slice(0,16);(grp[k]=grp[k]||{tab:g.tab_id,t:g.paid_at,ps:[]}).ps.push(g)});
    PAID=Object.values(grp).map(x=>({uid:tmap[x.tab],names:x.ps.map(p=>p.name),total:x.ps.reduce((s,p)=>s+ +p.paid_amount,0),left:x.ps.some(p=>p.left_unpaid),owed:x.ps.reduce((s,p)=>s+ +(p.owed||0),0),t:x.t})).sort((a,b)=>new Date(b.t)-new Date(a.t))}
   const ums=um.data||[];
-  U=ums.map(u=>{const t=tabs.find(x=>x.umbrella_id===u.id),rs=(rq.data||[]).filter(r=>t&&r.tab_id===t.id),w=rs.find(r=>r.kind==='waiter');
+  U=ums.map(u=>{const t=tabByUmbrella.get(u.id),rs=t?requests(t.id):[],w=rs.find(r=>r.kind==='waiter');
     return{id:u.code,uid:u.id,c:u.col,r:u.row,token:u.qr_token,tab:t?t.id:null,open:!!t,t0:t?t.opened_at:null,
-      people:t?gs.filter(g=>g.tab_id===t.id).map(g=>({id:g.id,name:g.name,g:g.group_no,wa:g.wa_phone,paid:g.paid})):[],
-      lines:t?os.filter(o=>o.tab_id===t.id).flatMap(o=>o.order_items.map(i=>({name:i.name,q:i.qty,price:+i.unit_price,p:i.guest_id}))):[],
+      people:t?guests(t.id).map(g=>({id:g.id,name:g.name,g:g.group_no,wa:g.wa_phone,paid:g.paid})):[],
+      lines:t?orders(t.id).flatMap(o=>o.order_items.map(i=>({name:i.name,q:i.qty,price:+i.unit_price,p:i.guest_id}))):[],
       call:!!w,callId:w?.id,callP:w?.guest_id,callT:w?.created_at,
       checks:rs.filter(r=>r.kind==='check').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,by:r.guest_id})),
       bills:rs.filter(r=>r.kind==='bill').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,taken:r.taken_at||null})),
-      msgs:t?ms.filter(m=>m.tab_id===t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id,x:m.body,t:m.created_at,seen:m.seen})):[]}
+      msgs:t?messages(t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id,x:m.body,t:m.created_at,seen:m.seen})):[]}
   }).sort((a,b)=>a.id.localeCompare(b.id,'pt',{numeric:true}));
-  O=os.filter(o=>o.status in STI).map(o=>{const u=U.find(x=>x.tab===o.tab_id);return{id:o.id,n:o.number,u:u?.id,p:o.guest_id,items:o.order_items,t:o.created_at,st:STI[o.status]}});
+  const umbrellaByTab=new Map(U.filter(u=>u.tab).map(u=>[u.tab,u]));
+  O=os.filter(o=>o.status in STI).map(o=>{const u=umbrellaByTab.get(o.tab_id);return{id:o.id,n:o.number,u:u?.id,p:o.guest_id,items:o.order_items,t:o.created_at,st:STI[o.status]}});
   renderAll();
 }
 let rt=0,chan=null;
 function subscribe(){
   if(chan)sb.removeChannel(chan);
+  const epoch=panelEpoch;
   chan=sb.channel('k-'+K.id);
   for(const t of['orders','order_items','requests','messages','guests','tabs'])chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'kiosk_id=eq.'+K.id},p=>{
+    if(epoch!==panelEpoch||!K)return;
     if(p.eventType==='INSERT'){if(t==='orders')ding('Novo pedido',880,'pedido');if(t==='requests'){if(p.new.kind==='bill')billEvent(p.new.id);else if(p.new.kind==='check')ding('Gente nova num guarda-sol com conta parada',600,'chamando');else ding('Chamaram o garçom',660,'chamando')}if(t==='messages'&&p.new.sender==='guest')ding('Nova mensagem: “'+p.new.body.slice(0,40)+'”',740,'msg');if(t==='guests')ding(p.new.name+' entrou num guarda-sol',990,'ocupado')}
-    clearTimeout(rt);rt=setTimeout(loadAll,350)});
+    clearTimeout(rt);rt=setTimeout(()=>loadAll(true),350)});
   chan.subscribe();
 }
-setInterval(async()=>{if(!K)return;const {data}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(data){K=data;renderTrial();if(view==='assinatura')renderPlan()}if(view==='painel')loadAll()},30000);
+setInterval(async()=>{if(!K)return;const epoch=panelEpoch;const {data}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(epoch!==panelEpoch||!K)return;if(data){K=data;renderTrial();if(view==='assinatura')renderPlan()}if(view==='painel')loadAll()},30000);
 
 function beep(f){if(!som)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)}catch(e){}}
 function toast(msg,k){const box=$('toasts'),d=document.createElement('div');d.className='toast';d.innerHTML=`<i style="background:${SC[k]||'#0b4a56'}"></i>`;d.append(msg);box.prepend(d);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>d.remove(),4500)}
 function ding(msg,f,k){toast(msg,k);beep(f)}
-async function act(p,okMsg){const {error}=await p;if(error){toast('Não deu certo: '+errMsg(error),'chamando');return false}if(okMsg)toast(okMsg,'livre');clearTimeout(rt);rt=setTimeout(loadAll,150);return true}
+async function act(p,okMsg){const {error}=await p;if(error){toast('Não deu certo: '+errMsg(error),'chamando');return false}if(okMsg)toast(okMsg,'livre');menuAt=0;clearTimeout(rt);rt=setTimeout(loadAll,150);return true}
 
 function fitGrid(ums){
   const c=Math.min(MAXC,Math.max(5,...ums.map(u=>u.col+2))),r=Math.min(MAXR,Math.max(2,...ums.map(u=>u.row+2)));
   map.classList.toggle('fitc',c<=6);
   if(c===COLS&&r===ROWS)return;COLS=c;ROWS=r;
-  if(R){try{R.renderer.dispose()}catch(e){}for(const id in E)delete E[id];R=null;GEN++;if(ROLE!=='cozinha'&&K)setTimeout(()=>{init3d();renderAll()},0)}
+  if(R){try{R.renderer.dispose()}catch(e){}for(const id in E)delete E[id];R=null;GEN++;if(K&&view==='painel')setTimeout(ensureMap,0)}
 }
 /* ---------- cena 3D ---------- */
 /* ---------- cena 3D ---------- */
@@ -1034,6 +1101,15 @@ void main(){
  gl_FragColor=vec4(col,mix(.55,1.,smoothstep(0.,2.2,dist)));
 }`;
 
+let loadingMap=null;
+async function ensureMap(){
+  if(R||!K||view!=='painel'||ROLE==='cozinha')return;
+  if(!window.THREE){
+    if(!loadingMap)loadingMap=loadScript(THREE_URL).catch(()=>{});
+    await loadingMap;
+  }
+  if(!R&&K&&view==='painel'&&ROLE!=='cozinha')init3d();
+}
 function init3d(){
   T=window.THREE;
   const ld=map.querySelector('.load');
@@ -1137,20 +1213,22 @@ function init3d(){
 
   R={renderer,scene,cam,seaMat,lay,grid,hl,makeU,CM,RM,pick:[],phi:.3,ray:new T.Raycaster(),ndc:new T.Vector2(),plane:new T.Plane(new T.Vector3(0,1,0),0),v:new T.Vector3(),W:0,H:0};
   const box=[];for(const x of[-HX-1,HX+1])for(const z of[-10.2,KZ+2.4])for(const y of[0,3])box.push(new T.Vector3(x,y,z));
-  R.fit=()=>{const W=map.clientWidth,H=map.clientHeight;if(!W||!H)return;if(W!==R.W||H!==R.H){renderer.setSize(W,H);R.W=W;R.H=H}cam.aspect=W/H;cam.updateProjectionMatrix();
+  R.fit=()=>{R.project=true;const W=map.clientWidth,H=map.clientHeight;if(!W||!H)return;if(W!==R.W||H!==R.H){renderer.setSize(W,H);R.W=W;R.H=H}cam.aspect=W/H;cam.updateProjectionMatrix();
     const tg=new T.Vector3(0,0,2),dir=new T.Vector3(0,Math.cos(R.phi),Math.sin(R.phi));let lo=8,hi=500;
     for(let i=0;i<24;i++){const d=(lo+hi)/2;cam.position.copy(tg).addScaledVector(dir,d);cam.lookAt(tg);cam.updateMatrixWorld();let ok=true;for(const p of box){R.v.copy(p).project(cam);if(Math.abs(R.v.x)>.97||Math.abs(R.v.y)>.97||R.v.z>1){ok=false;break}}if(ok)hi=d;else lo=d}
     cam.position.copy(tg).addScaledVector(dir,hi);cam.lookAt(tg);cam.updateMatrixWorld()};
   R.fit();
   if(!map._ro){map._ro=new ResizeObserver(()=>R&&R.fit&&R.fit());map._ro.observe(map)}
-  let last=0;
   const gen=++GEN;
-  const loop=t=>{if(gen!==GEN)return;requestAnimationFrame(loop);if(document.hidden)return;
+  const loop=t=>{if(gen!==GEN)return;requestAnimationFrame(loop);
+    if(document.hidden||!K||view!=='painel'||!map.clientWidth)return;
     const goal=tilt?.92:.3;if(Math.abs(goal-R.phi)>.002){R.phi+=(goal-R.phi)*.08;R.fit()}
     seaMat.uniforms.t.value=REDUCE?4:t/1000;
     const k=REDUCE?.5:(t%1500)/1500;
     for(const id in E){const e=E[id];if(!e.ring.visible)continue;if(e.pulse){e.ring.scale.setScalar(1+k*.55);e.ring.material.opacity=.95*(1-k)}else{e.ring.scale.setScalar(.78);e.ring.material.opacity=.7}}
     renderer.render(scene,cam);
+    if(!R.project){placePop();return}
+    R.project=false;
     const W=R.W,H=R.H;
     for(const id in E){const e=E[id],p=e.g.position;
       R.v.set(p.x,2.1,p.z+1.25).project(cam);e.sx=(R.v.x+1)/2*W;e.sy=(1-R.v.y)/2*H;e.lb.style.transform=`translate(${e.sx.toFixed(1)}px,${e.sy.toFixed(1)}px) translate(-50%,-50%)`;
@@ -1169,6 +1247,7 @@ function init3d(){
 
 function sync(){
   if(!R)return;
+  R.project=true;
   for(const u of U){
     const e=E[u.id]||(E[u.id]=R.makeU(u)),st=status(u),[c,r]=drag&&drag.id===u.id?drag.cell:[u.c,u.r];
     e.g.position.set(wx(c),0,wz(r));
@@ -1274,6 +1353,9 @@ function placePop(){
 /* ---------- cardápio ---------- */
 function renderMenu(){
   const cats=MENU.cats,items=MENU.items;
+  const key=JSON.stringify([K.id,cats,items]);
+  if($('menuList')._key===key)return;
+  $('menuList')._key=key;
   $('iCat').innerHTML=cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
   let h='';
   for(const c of cats){const its=items.filter(i=>i.category_id===c.id);
@@ -1292,7 +1374,11 @@ $('fItem').addEventListener('submit',async e=>{e.preventDefault();const price=pa
 /* ---------- QR ---------- */
 const qrUrl=u=>BASE+'p/?g='+u.token;
 const qrSvg=(url,cell)=>{try{const q=qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag({cellSize:cell||5,margin:1,scalable:true})}catch(e){return''}};
-function renderQR(){$('qgrid').innerHTML=U.map(u=>`<div class="qcard"><span class="qbrand">pedivem</span><b>Guarda-sol ${u.id}</b><div class="q">${qrSvg(qrUrl(u))}</div><small>Aponte a câmera para pedir</small><span class="small">${esc(K.name)}</span><div class="acts noprint"><button class="btn xs" data-act="renU" data-u="${esc(u.id)}">Renomear</button><a class="btn xs" href="${qrUrl(u)}" target="_blank" rel="noopener">Testar</a>${u.open?'':`<button class="btn xs warn" data-act="rm" data-u="${u.id}">Remover</button>`}</div></div>`).join('')||'<p class="empty">Nenhum guarda-sol ainda.</p>'}
+function renderQR(){
+  const grid=$('qgrid'),key=JSON.stringify([K.id,K.name,U.map(u=>[u.id,u.token,u.open])]);
+  if(grid._key===key)return;
+  grid._key=window.qrcode?key:null;
+  grid.innerHTML=U.map(u=>`<div class="qcard"><span class="qbrand">pedivem</span><b>Guarda-sol ${u.id}</b><div class="q">${qrSvg(qrUrl(u))}</div><small>Aponte a câmera para pedir</small><span class="small">${esc(K.name)}</span><div class="acts noprint"><button class="btn xs" data-act="renU" data-u="${esc(u.id)}">Renomear</button><a class="btn xs" href="${qrUrl(u)}" target="_blank" rel="noopener">Testar</a>${u.open?'':`<button class="btn xs warn" data-act="rm" data-u="${u.id}">Remover</button>`}</div></div>`).join('')||'<p class="empty">Nenhum guarda-sol ainda.</p>'}
 function showQR(id){const u=uOf(id);if(!u)return;$('mbox').innerHTML=`<h2>Guarda-sol ${u.id}</h2><div class="tag"><b>Guarda-sol ${u.id}</b><div class="qr">${qrSvg(qrUrl(u))}</div><span>Aponte a câmera para pedir</span></div><p class="url">${esc(qrUrl(u))}</p><div class="acts"><a class="btn" href="${qrUrl(u)}" target="_blank" rel="noopener">Abrir como cliente</a><button class="btn pri" data-act="mclose">Pronto</button></div>`;$('modal').hidden=false}
 function openAdd(){
   $('mbox').innerHTML=`<h2>Novo guarda-sol</h2><p>Escolha a fileira. A fileira A fica mais perto do mar.</p><div class="rows">${Array.from({length:Math.min(MAXR,ROWS)},(_,r)=>{const f=MAXC-U.filter(u=>u.r===r).length;return`<button class="btn" data-act="newU" data-r="${r}"${f>0?'':' disabled'}>Fileira ${LET[r]}<small>${f>0?f+(f>1?' vagas':' vaga'):'cheia'}</small></button>`}).join('')}</div><div class="acts"><button class="btn" data-act="mclose">Cancelar</button></div>`;
@@ -1392,7 +1478,7 @@ function rain(kind,n){
 }
 async function billEvent(id){
   if(SEEN_BILLS.has(id))return;SEEN_BILLS.add(id);
-  await loadAll();
+  const epoch=panelEpoch;await loadAll(true);if(epoch!==panelEpoch)return;
   const u=U.find(x=>x.bills.some(b=>b.id===id));if(!u)return;const b=u.bills.find(x=>x.id===id);
   EVQ.push({id,code:u.id,names:gName(b.ps.map(p=>pOf(u,p)).filter(Boolean)),total:totU(u,b.ps),n:b.ps.length});
   if(EVQ.length===1)showEvt();
@@ -1442,7 +1528,8 @@ async function loadHist(){
   const tids=[...new Set([...gs,...os].map(x=>x.tab_id))],gids=[...new Set(os.map(o=>o.guest_id).filter(Boolean))];
   const [tq,nq]=await Promise.all([tids.length?sb.from('tabs').select('id,umbrella_id').in('id',tids):{data:[]},gids.length?sb.from('guests').select('id,name').in('id',gids):{data:[]}]);
   if(my!==histBusy)return;
-  const code=Object.fromEntries((tq.data||[]).map(t=>[t.id,(U.find(u=>u.uid===t.umbrella_id)||{}).id||'?'])),gname=Object.fromEntries((nq.data||[]).map(g=>[g.id,g.name]));
+  const codes=new Map(U.map(u=>[u.uid,u.id]));
+  const code=Object.fromEntries((tq.data||[]).map(t=>[t.id,codes.get(t.umbrella_id)||'?'])),gname=Object.fromEntries((nq.data||[]).map(g=>[g.id,g.name]));
   const bills={};gs.forEach(g=>{const k=g.tab_id+'|'+String(g.paid_at).slice(0,16);(bills[k]=bills[k]||[]).push(g)});
   const otot=o=>o.order_items.reduce((s,i)=>s+i.qty*i.unit_price,0),valid=os.filter(o=>o.status!=='canceled');
   const fat=gs.reduce((s,g)=>s+ +g.paid_amount,0);
@@ -1454,11 +1541,14 @@ async function loadHist(){
 $('hDate').addEventListener('change',loadHist);
 
 /* ---------- relatórios ---------- */
-let RNG=7,repAt=0;
+let RNG=7,repAt=0,reportVersion=0;
 async function loadReport(force){
-  if(!force&&Date.now()-repAt<60000&&$('rChart').innerHTML)return;repAt=Date.now();
+  if(!force&&Date.now()-repAt<60000&&$('rChart').innerHTML)return;
+  const version=++reportVersion;repAt=0;
   const to=dayStr(Date.now()),f=new Date();f.setDate(f.getDate()-RNG+1);
   const {data,error}=await sb.rpc('pv_report',{p_kiosk:K.id,p_from:dayStr(f),p_to:to});
+  if(version!==reportVersion)return;
+  if(!error)repAt=Date.now();
   if(error){$('rChart').innerHTML='<p class="empty">Não foi possível carregar o relatório.</p>';return}
   const days=data.days,its=data.items,fat=days.reduce((s,d)=>s+ +d.revenue,0),ppl=days.reduce((s,d)=>s+d.people,0),ords=days.reduce((s,d)=>s+d.orders,0);
   $('rKpis').innerHTML=[[brl(fat),`faturado em ${RNG} dias`],[ords,'pedidos'],[ppl,'pessoas atendidas'],[brl(ppl?fat/ppl:0),'gasto médio por pessoa']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
@@ -1485,10 +1575,12 @@ function drawChart(days){
 }
 
 /* ---------- equipe ---------- */
-let staffAt=0;
+let staffAt=0,staffVersion=0;
 async function loadStaff(force){
-  if(!force&&Date.now()-staffAt<20000&&STAFF.length)return renderStaff();staffAt=Date.now();
-  const {data}=await sb.from('kiosk_staff').select('*').eq('kiosk_id',K.id).order('created_at');STAFF=data||[];renderStaff();
+  if(!force&&Date.now()-staffAt<20000&&STAFF.length)return renderStaff();
+  const version=++staffVersion;
+  const {data}=await sb.from('kiosk_staff').select('*').eq('kiosk_id',K.id).order('created_at');
+  if(version!==staffVersion)return;staffAt=data?Date.now():0;STAFF=data||[];renderStaff();
 }
 function renderStaff(){
   $('staffList').innerHTML=`<h3 style="font:700 18px 'Unbounded',system-ui,sans-serif;margin:0 0 4px">Sua equipe</h3>`+(STAFF.map(p=>`<div class="st"><div><b>${esc(p.name)}<span class="pill">${p.role==='cozinha'?'Cozinha':'Garçom'}</span>${p.user_id?'<span class="pill ok">ativo</span>':'<span class="pill">convite enviado</span>'}</b><small>${esc(p.email)}</small></div><div class="sta">${p.user_id?'':`<button class="btn xs" data-act="stQR" data-id="${p.id}">QR de acesso</button><button class="btn xs" data-act="stMail" data-id="${p.id}">Reenviar e-mail</button>`}<button class="btn xs warn" data-act="rmStaff" data-id="${p.id}">Remover</button></div></div>`).join('')||'<p class="empty">Ninguém ainda. Adicione garçons e cozinha para eles usarem o Pedivem no próprio celular.</p>');
@@ -1758,7 +1850,7 @@ const _ding=ding;ding=function(msg,f,k){_ding(msg,f,k);if(document.hidden)notify
 const _billEvent=billEvent;billEvent=async function(id){await _billEvent(id);const e=EVQ.find(x=>x.id===id);if(e&&document.hidden)notify(`Conta pedida · ${e.code}`,`${e.names} · ${brl(e.total)} · levar a maquininha`)};
 document.addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}},{once:true,capture:true});
 let lastSync=Date.now();
-async function resync(){if(!K)return;lastSync=Date.now();await loadAll();try{if(!chan||chan.state!=='joined')subscribe()}catch(e){subscribe()}}
+async function resync(){if(!K)return;const epoch=panelEpoch;lastSync=Date.now();await loadAll();if(epoch!==panelEpoch||!K)return;try{if(!chan||chan.state!=='joined')subscribe()}catch(e){subscribe()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(Date.now()-lastSync>5000)resync();keepAwake()}});
 const netBar=document.createElement('div');netBar.className='netbar';netBar.setAttribute('role','status');netBar.textContent='Sem internet. Os avisos voltam assim que a conexão voltar.';netBar.hidden=navigator.onLine;document.body.appendChild(netBar);
 addEventListener('offline',()=>netBar.hidden=false);addEventListener('online',()=>{netBar.hidden=true;resync()});
@@ -1772,7 +1864,9 @@ function route(){const v=(location.hash||'').slice(1);const home=ROLE==='cozinha
   for(const k in PAGES)$(PAGES[k]).hidden=k!==view;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===view));
   document.querySelectorAll('#bnav [data-v]').forEach(t=>t.classList.toggle('on',t.dataset.v===view));document.querySelector('#bnav [data-act=more]').classList.toggle('on',!['painel','cozinha','cardapio','historico'].includes(view));
-  renderAll();if(view==='painel'&&R)R.fit()}
+  renderAll();
+  if(view==='painel'){if(R)R.fit();else ensureMap()}
+  if(K&&view==='cardapio'&&!loading&&Date.now()-menuAt>=10000)loadAll();}
 addEventListener('hashchange',route);
 function renderAll(){if(!K)return;if(view==='painel'){renderPop();if(typeof sync==='function')sync();renderHead();renderQueue()}if(view==='cardapio')renderMenu();if(view==='guardasois')renderQR();if(view==='assinatura')renderPlan();if(view==='ajustes')renderCfg();if(view==='cozinha')renderKds();if(view==='historico')loadHist();if(view==='relatorios')loadReport();if(view==='equipe')loadStaff()}
 
