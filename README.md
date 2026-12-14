@@ -11,6 +11,7 @@ Pedidos pelo QR Code do guarda-sol para quiosques de praia. O cliente pede pelo 
 | `/p/?g=<token>` | Site do cliente, aberto pelo QR Code de cada guarda-sol |
 | `supabase/migrations/` | Banco (Postgres + RLS), em ordem: 001 a 006 |
 | `supabase/functions/asaas` | Cobrança da assinatura no Asaas (Pix R$ 95 / cartão R$ 110) + webhook |
+| `pos-app/` | App Android do Pedivem para maquininha (Moderninha Smart do PagBank e POS Android da Stone): abre o painel e cobra na própria máquina. O GitHub Actions gera os APKs em Releases › `pos-latest` |
 | `supabase/functions/ai-menu` | IA que monta o cardápio a partir de foto, PDF, texto, ditado ou link (qualquer provedor) |
 
 ## Segredos (Supabase → Edge Functions → Secrets)
