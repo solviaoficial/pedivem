@@ -734,6 +734,8 @@ span.vc{cursor:default}
         <b>Avisos neste aparelho</b><span class="small" id="ntTxt">Receba aviso de pedido novo e de conta pedida mesmo com o painel minimizado.</span>
         <button class="btn" type="button" data-act="notif" id="ntBtn">Ativar avisos</button>
         <b>Instalar como app</b><span class="small">No celular: abra o menu do navegador e toque em “Adicionar à tela inicial”. O Pedivem abre em tela cheia, como um aplicativo.</span>
+        <b>Tutorial</b><span class="small">Reveja, em 3 minutos, como usar o painel, o cardápio, o estoque e os QR Codes.</span>
+        <button class="btn" type="button" data-act="tourStart">Ver o tutorial</button>
         <b>Sua conta</b><span class="small" id="uEmail"></span>
         <button class="btn" data-act="logout">Sair</button>
       </div>
@@ -745,6 +747,23 @@ span.vc{cursor:default}
   </main>
 </div>
 
+<style id="tourcss">
+#tour[hidden]{display:none}
+#tour .tdim{position:fixed;z-index:90;background:rgba(4,22,27,.62);transition:all .25s ease}
+#tour .tring{position:fixed;z-index:91;border-radius:18px;box-shadow:0 0 0 3px var(--sun,#ff6b35),0 0 0 9px rgba(255,107,53,.25);pointer-events:none;transition:all .25s ease;animation:tpulse 1.8s ease-in-out infinite}
+@keyframes tpulse{50%{box-shadow:0 0 0 3px var(--sun,#ff6b35),0 0 0 14px rgba(255,107,53,.08)}}
+#tour .tcard{position:fixed;z-index:92;background:#fff;color:var(--ink);border-radius:22px;padding:20px;box-shadow:0 30px 70px -20px rgba(0,0,0,.55);display:grid;gap:10px;max-height:calc(100vh - 24px);overflow:auto;transition:top .25s ease,left .25s ease}
+#tour .tcard h3{margin:0;font:700 19px/1.25 'Unbounded',system-ui,sans-serif}
+#tour .tb{font-size:15px;line-height:1.55;color:#24383c}#tour .tb p{margin:0 0 8px}
+#tour .tdo{margin:8px 0 0!important;font-weight:800;color:var(--sun,#ff6b35)}
+#tour .tprog{display:grid;gap:6px}#tour .tprog span{font:800 11px/1 'Manrope',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+#tour .tprog:not(:empty)::after{content:'';display:none}#tour .tprog i{display:block;height:4px;border-radius:9px;background:var(--sun,#ff6b35);box-shadow:inset 0 0 0 0 #000}
+#tour .tprog:not(:empty){background:linear-gradient(#0000,#0000)}
+#tour .tacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}#tour .tacts .grow{flex:1}
+#tour.modal .tacts{display:grid}#tour .tskip{background:transparent;border-color:transparent;color:var(--mute);text-decoration:underline}
+@media(prefers-reduced-motion:reduce){#tour .tring{animation:none}#tour .tdim,#tour .tring,#tour .tcard{transition:none}}
+body.touring #tcFab{display:none}
+</style>
 <style id="premium">
 /* camada premium: mesma marca (oceano, sol, areia), acabamento mais sóbrio */
 :root{--bg:#f4eee4;--card:#fff;--line:rgba(6,38,46,.09);--ink:#0a1f24;--mute:#5d6e70;--deep:#06262e;--sh:0 1px 0 rgba(6,38,46,.04),0 24px 48px -28px rgba(6,38,46,.28)}
@@ -1351,6 +1370,7 @@ async function boot(){
   applyRole();renderTrial();await loadAll();
   if(epoch!==panelEpoch||!K)return;
   route();subscribe();tchatInit();
+  if(!window.__DB)setTimeout(()=>{if(epoch===panelEpoch&&K)tourStart(false)},900);
 }
 const ALLOWED={admin:['painel','cozinha','historico','relatorios','cardapio','estoque','guardasois','equipe','ajustes'],garcom:['painel','cozinha','historico','guardasois','ajustes'],cozinha:['cozinha','estoque','ajustes']};
 const canSee=v=>(v==='estoque'&&ROLE==='cozinha'&&!(K&&K.stock_enabled))?false:(ROLE==='owner'||!!ALLOWED[ROLE]?.includes(v));
@@ -3310,6 +3330,97 @@ document.addEventListener('click',async e=>{
     case'r_save':rSave();return;
   }
 });
+
+/* ===== Tutorial guiado (primeira entrada) ===== */
+const TOUR_KEY='pv_tour_v1';
+const TOUR={on:false,i:0,steps:[],raf:0,waitT:0,lastRect:''};
+const tq=s=>{for(const x of s.split('|')){const el=[...document.querySelectorAll(x)].find(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed');if(el)return el}return null};
+function tourSteps(){
+  const nome=(session&&session.user&&session.user.user_metadata&&String(session.user.user_metadata.nome||'').trim().split(' ')[0])||'';
+  const S=[];
+  S.push({modal:true,t:`Bem-vindo ao Pedivem${nome?', '+nome:''}!`,b:`Em 3 minutos você aprende a usar tudo, mexendo no seu próprio quiosque.<br><br><b>A ideia é simples:</b> o cliente no guarda-sol A3 aponta a câmera, pede 2 caipirinhas, e o pedido aparece aqui na hora. Sem chamar garçom, sem anotar errado.`});
+  if(canSee('painel')){
+    S.push({page:'painel',sel:'#map',t:'Sua praia ao vivo',b:'Cada guarda-sol é um círculo no mapa e muda de cor sozinho: <b>livre</b>, <b>ocupado</b>, <b>pedido novo</b>, <b>chamando o garçom</b> ou <b>pedindo a conta</b>. A legenda fica no canto do mapa.'});
+    S.push({page:'painel',sel:'#map',t:'Faça agora: toque num guarda-sol',b:'Toque em qualquer guarda-sol do mapa. Abre tudo o que ele está esperando: pedidos, contas e mensagens daquele cliente.',wait:()=>{const p=$('pop');return p&&!p.hidden},doit:true});
+    if(canOrder())S.push({page:'painel',sel:'#pop [data-act=loOpen]|#pop',need:'#pop:not([hidden])',t:'Cliente sem celular?',b:'Não tem problema. O garçom lança o pedido por aqui: escreve um apelido (ex.: <b>Seu João, camisa azul</b>), escolhe os itens e pronto. Vai para a cozinha igual.'});
+  }
+  if(canSee('cardapio')){
+    S.push({page:'cardapio',sel:'#pCardapio .ways',pre:()=>{try{pop=sel=null;$('pop').hidden=true}catch(e){}},t:'Monte o cardápio do jeito mais fácil',b:'Tire uma <b>foto do cardápio</b>, cole a lista, mande uma planilha ou <b>fale</b>. Exemplo: toque em <b>Ditar</b> e diga <i>“caipirinha de limão 22 reais, isca de peixe 68”</i>. A IA organiza e você confere antes de salvar.'});
+    S.push({page:'cardapio',sel:'#iVarBox|#fItem',t:'Produto com sabores',b:'Ex.: <b>Suco natural</b> com Morango, Abacaxi e Maracujá. Em “Variações” você cria cada sabor, com preço próprio se quiser. O cliente escolhe o sabor na hora de pedir.'});
+  }
+  if(canSee('estoque')){
+    if(canManage())S.push({page:'estoque',sel:'#stkOn',t:'Controle de estoque (opcional)',b:'Exemplo: você tem <b>30 morangos</b> e cada suco de morango gasta <b>3</b>. Depois de 10 sucos o morango acaba, e o <b>suco de morango some sozinho</b> do cardápio do cliente até você repor. Nunca mais vende o que não tem.'});
+    S.push({page:'estoque',sel:'#stkWays',t:'Cadastre falando ou por foto',b:'Toque em Falar e diga <i>“tenho 30 morangos, 2 litros de cachaça e 40 copos”</i>. Ou mande a foto da nota do fornecedor. Quando chegar mercadoria, marque <b>“É o que chegou”</b> e ele soma.'});
+    if(canManage())S.push({page:'estoque',sel:'#rcpCard .ways|#rcpCard',t:'Diga quanto cada produto gasta',b:'Toque em Falar receitas e diga <i>“no suco de morango vão 3 morangos e 1 copo”</i>. Para ligar o estoque, todo produto precisa de receita, assim a conta bate certinho.'});
+  }
+  if(canSee('cozinha')&&!canSee('painel'))S.push({page:'cozinha',sel:'#pCozinha',t:'Sua tela de trabalho',b:'Os pedidos chegam aqui na ordem. Marque <b>Preparando</b> quando começar e <b>Pronto</b> quando sair. O garçom vê na hora para qual guarda-sol levar.'});
+  if(canSee('guardasois')){
+    const man=canManage();
+    S.push({page:'guardasois',sel:man?'#qgrid a[target=_blank]|#qgrid':'#qgrid',t:man?'Faça agora: teste como cliente':'Mostre o QR ao cliente',b:man?'Cada guarda-sol tem seu QR Code: é só imprimir e colar. Toque em <b>Testar</b> e faça um pedido como se fosse cliente. Depois volte aqui e veja ele chegar no Painel.':'Se o cliente não achar o QR, toque no guarda-sol para ampliar o código e mostre na tela do celular.',doit:man,wait:man?'click':null});
+  }
+  if(canSee('equipe'))S.push({page:'equipe',sel:'#fStaff',t:'Traga sua equipe',b:'Ex.: <b>Zé, garçom</b> e <b>Rita, cozinha</b>. Cada um entra com o próprio e-mail e vê só o que precisa. Todos recebem os pedidos ao mesmo tempo.'});
+  S.push({modal:true,last:true,t:'Pronto, seu quiosque está no ar!',b:'Dica de ouro: deixe o painel aberto num celular ou tablet com o <b>som ligado</b> para ouvir cada pedido novo.<br><br>Quer rever? O tutorial fica em <b>Ajustes</b>.'});
+  return S;
+}
+function tourMark(v){try{localStorage.setItem(TOUR_KEY+':'+(session&&session.user.id),v)}catch(e){}
+  try{if(sb.auth.updateUser&&!window.__DB)sb.auth.updateUser({data:{tour_v1:v}}).catch(()=>{})}catch(e){}}
+function tourSeen(){if(!session)return true;const md=session.user.user_metadata||{};if(md.tour_v1)return true;try{return !!localStorage.getItem(TOUR_KEY+':'+session.user.id)}catch(e){return false}}
+function tourEl(){let r=$('tour');if(r)return r;r=document.createElement('div');r.id='tour';r.innerHTML=`<div class="tdim" data-p="t"></div><div class="tdim" data-p="l"></div><div class="tdim" data-p="r"></div><div class="tdim" data-p="b"></div><div class="tring" aria-hidden="true"></div><div class="tcard" role="dialog" aria-modal="false" aria-labelledby="tT"><div class="tprog" id="tP"></div><h3 id="tT"></h3><div class="tb" id="tB"></div><div class="tacts" id="tA"></div></div>`;document.body.append(r);return r}
+function tourStart(force){if(!K||(!force&&tourSeen()))return;TOUR.steps=tourSteps();TOUR.i=0;TOUR.on=true;tourEl().hidden=false;document.body.classList.add('touring');tourShow()}
+function tourEnd(v){TOUR.on=false;cancelAnimationFrame(TOUR.raf);clearInterval(TOUR.waitT);const r=$('tour');if(r)r.hidden=true;document.body.classList.remove('touring');if(v)tourMark(v)}
+function tourGo(d){clearInterval(TOUR.waitT);let i=TOUR.i+d;while(i>0&&i<TOUR.steps.length-1&&TOUR.steps[i].need&&!document.querySelector(TOUR.steps[i].need))i+=d;TOUR.i=Math.max(0,Math.min(TOUR.steps.length-1,i));tourShow()}
+async function tourShow(){
+  const s=TOUR.steps[TOUR.i],r=tourEl(),card=r.querySelector('.tcard');if(!s)return tourEnd('done');
+  r.classList.toggle('modal',!!s.modal);
+  if(s.pre)try{s.pre()}catch(e){}
+  if(s.page&&view!==s.page){location.hash=s.page;await new Promise(x=>setTimeout(x,350))}
+  let el=null;if(s.sel){for(let k=0;k<30&&!(el=tq(s.sel));k++)await new Promise(x=>setTimeout(x,100))}
+  if(!s.modal&&!el){if(TOUR.i<TOUR.steps.length-1){TOUR.i++;return tourShow()}}
+  TOUR.el=el;if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
+  const real=TOUR.steps.filter(x=>!x.modal).length,pos=TOUR.steps.slice(0,TOUR.i+1).filter(x=>!x.modal).length;
+  $('tP').innerHTML=s.modal?'':`<span>Passo ${pos} de ${real}</span><i style="width:${Math.round(pos/real*100)}%"></i>`;
+  $('tT').textContent=s.t;$('tB').innerHTML=s.b+(s.doit?'<p class="tdo">Faça agora ↑</p>':'');
+  const A=$('tA');
+  if(s.modal&&TOUR.i===0)A.innerHTML=`<button class="btn pri" data-act="tourNext">Começar tutorial · 3 min</button><button class="btn tskip" data-act="tourSkip">Pular</button>`;
+  else if(s.last)A.innerHTML=`<button class="btn" data-act="tourPrev">Voltar</button><button class="btn pri" data-act="tourDone">Ir para o painel</button>`;
+  else A.innerHTML=`<button class="btn tskip" data-act="tourSkip">Pular</button><span class="grow"></span><button class="btn" data-act="tourPrev">Voltar</button><button class="btn pri" data-act="tourNext">${s.doit?'Já fiz · próximo':'Próximo'}</button>`;
+  if(typeof s.wait==='function')TOUR.waitT=setInterval(()=>{if(TOUR.on&&TOUR.steps[TOUR.i]===s&&s.wait()){clearInterval(TOUR.waitT);setTimeout(()=>{if(TOUR.steps[TOUR.i]===s)tourGo(1)},500)}},250);
+  if(s.wait==='click'&&el){const h=()=>{el.removeEventListener('click',h,true);setTimeout(()=>{if(TOUR.on&&TOUR.steps[TOUR.i]===s)tourGo(1)},400)};el.addEventListener('click',h,true)}
+  cancelAnimationFrame(TOUR.raf);TOUR.lastRect='';const loop=()=>{tourPlace();TOUR.raf=requestAnimationFrame(loop)};loop();
+  setTimeout(()=>{const b=A.querySelector('.btn.pri');b&&b.focus({preventScroll:true})},60);
+}
+function tourPlace(){
+  const r=$('tour');if(!r||r.hidden)return;const s=TOUR.steps[TOUR.i],card=r.querySelector('.tcard'),W=innerWidth,H=innerHeight;
+  const d=k=>r.querySelector(`[data-p=${k}]`),ring=r.querySelector('.tring');
+  if(s.modal||!TOUR.el||!TOUR.el.isConnected){const key='m'+W+H;if(TOUR.lastRect===key)return;TOUR.lastRect=key;
+    Object.assign(d('t').style,{left:0,top:0,width:W+'px',height:H+'px'});['l','r','b'].forEach(k=>d(k).style.width='0');ring.style.display='none';
+    Object.assign(card.style,{left:Math.max(12,(W-Math.min(460,W-24))/2)+'px',top:'',bottom:'',transform:'',maxWidth:Math.min(460,W-24)+'px'});card.style.top=Math.max(12,(H-card.offsetHeight)/2)+'px';return}
+  const b=TOUR.el.getBoundingClientRect(),pad=8,x=Math.floor(Math.max(0,b.left-pad)),y=Math.floor(Math.max(0,b.top-pad)),w=Math.ceil(Math.min(W,b.right+pad))-x,h=Math.ceil(Math.min(H,b.bottom+pad))-y;
+  const key=[x,y,w,h,W,H,card.offsetHeight].map(Math.round).join();if(key===TOUR.lastRect)return;TOUR.lastRect=key;
+  Object.assign(d('t').style,{left:0,top:0,width:W+'px',height:Math.max(0,y)+'px'});
+  Object.assign(d('b').style,{left:0,top:(y+h)+'px',width:W+'px',height:Math.max(0,H-y-h)+'px'});
+  Object.assign(d('l').style,{left:0,top:y+'px',width:Math.max(0,x)+'px',height:h+'px'});
+  Object.assign(d('r').style,{left:(x+w)+'px',top:y+'px',width:Math.max(0,W-x-w)+'px',height:h+'px'});
+  Object.assign(ring.style,{display:'block',left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+  const cw=Math.min(400,W-24),ch=card.offsetHeight;card.style.maxWidth=cw+'px';
+  let cx=Math.min(Math.max(12,b.left+b.width/2-cw/2),W-cw-12),cy;
+  if(W<700){cx=12;card.style.maxWidth=(W-24)+'px';cy=(y+h/2>H/2)?12:H-ch-12}
+  else cy=(y+h+12+ch<H)?y+h+12:(y-12-ch>0?y-12-ch:H-ch-12);
+  Object.assign(card.style,{left:cx+'px',top:Math.max(12,cy)+'px',bottom:'',transform:''});
+}
+function tourSkipAsk(){const B=$('tB'),A=$('tA');TOUR.skipping=true;$('tT').textContent='Tem certeza que quer pular?';$('tP').innerHTML='';
+  B.innerHTML='<p><b>Não recomendamos.</b> O Pedivem foi feito para trabalhar por você na praia, e o tutorial mostra em 3 minutos, no seu próprio quiosque, como receber pedidos, montar o cardápio e controlar o estoque.</p><p>Quem faz o tutorial começa atendendo certo desde o primeiro cliente: menos erro de pedido, menos correria e clientes mais satisfeitos.</p><p class="small">Se pular, você pode ver depois em Ajustes.</p>';
+  A.innerHTML='<button class="btn pri" data-act="tourResume">Fazer o tutorial (recomendado)</button><button class="btn tskip" data-act="tourSkipYes">Pular mesmo assim</button>';
+  TOUR.lastRect='';setTimeout(()=>A.querySelector('.btn.pri').focus(),40)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='tourStart'){tourStart(true);return}
+  if(!TOUR.on||!a.startsWith('tour'))return;
+  if(a==='tourNext')tourGo(1);else if(a==='tourPrev')tourGo(-1);else if(a==='tourSkip')tourSkipAsk();
+  else if(a==='tourResume'){TOUR.skipping=false;tourShow()}
+  else if(a==='tourSkipYes'){tourEnd('skipped');toast('Tutorial pulado. Ele fica em Ajustes quando quiser.','livre')}
+  else if(a==='tourDone'){tourEnd('done');location.hash=canSee('painel')?'painel':'cozinha'}});
+document.addEventListener('keydown',e=>{if(TOUR.on&&e.key==='Escape'&&!TOUR.skipping){e.preventDefault();tourSkipAsk()}});
+addEventListener('resize',()=>{TOUR.lastRect=''});
 
 boot();
 }
