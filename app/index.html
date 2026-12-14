@@ -847,6 +847,47 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
   <button data-act="go" data-v="historico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 1-9 9h2a7 7 0 1 0 2.05-4.95L9 9H3V3l2.6 2.6A9 9 0 0 1 12 3zm-1 4h2v5l4 2.4-1 1.7-5-3z"/></svg><span>Histórico</span></button>
   <button data-act="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg><span>Mais</span></button>
 </nav>
+<style>
+/* ===== Lançar pedido pela equipe (cliente sem internet) ===== */
+#lpo[hidden]{display:none}
+/* o botão do chat some enquanto uma janela está aberta, para não cobrir botões */
+body:has(#modal:not([hidden])) #tcFab,body:has(.imp:not([hidden])) #tcFab{display:none}
+#lpo .ibox{width:min(640px,100%)}
+#lpo .ihd h2{margin:0;font:700 18px/1.2 'Unbounded',system-ui,sans-serif}
+#lpo .ihd p{margin:2px 0 0;color:var(--mute);font:600 13px/1.3 'Manrope',system-ui,sans-serif}
+#lpo .ihd .x{margin-left:auto}
+.lpsec{display:grid;gap:8px}
+.lpsec>b{font:800 12px/1 'Manrope',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.lpch{display:flex;flex-wrap:wrap;gap:7px}
+.lpch button{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:700 13.5px/1 'Manrope',system-ui,sans-serif;cursor:pointer}
+.lpch button[aria-pressed="true"]{background:var(--head,#06262e);border-color:transparent;color:#fff}
+.lpch button.new{border-style:dashed}
+.lpin{width:100%;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:600 15px 'Manrope',system-ui,sans-serif;outline:none}
+.lpin:focus{border-color:var(--sun);box-shadow:0 0 0 3px rgba(255,107,53,.15)}
+.lpcats{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.lpcats::-webkit-scrollbar{display:none}
+.lpcats button{flex:none;min-height:34px;padding:0 12px;border-radius:999px;border:0;background:#f4eee4;color:var(--ink);font:700 13px/1 'Manrope',system-ui,sans-serif;cursor:pointer}
+.lpcats button[aria-pressed="true"]{background:var(--sun);color:#fff}
+.lplist{display:grid;gap:8px}
+.lpit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.lpit.on{border-color:var(--sun);box-shadow:0 0 0 2px rgba(255,107,53,.12)}
+.lpit .n{font:700 15px/1.25 'Manrope',system-ui,sans-serif;color:var(--ink)}
+.lpit .d{display:block;margin-top:2px;font:500 12.5px/1.3 'Manrope',system-ui,sans-serif;color:var(--mute)}
+.lpit .p{display:block;margin-top:4px;font:800 14px 'Manrope',system-ui,sans-serif;color:var(--ink)}
+.lpq{display:flex;align-items:center;gap:6px}
+.lpq button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);font:800 20px/1 system-ui,sans-serif;cursor:pointer}
+.lpq button.add{background:var(--sun);border-color:transparent;color:#fff}
+.lpq span{min-width:22px;text-align:center;font:800 16px 'Manrope',system-ui,sans-serif}
+.lpempty{padding:18px;text-align:center;color:var(--mute);font:600 14px 'Manrope',system-ui,sans-serif}
+.lpsum{margin-right:auto;font:700 14px/1.3 'Manrope',system-ui,sans-serif;color:var(--ink)}
+.lpsum small{display:block;color:var(--mute);font-weight:600}
+.lpnote{margin:0;padding:10px 12px;border-radius:12px;background:#fff4e8;color:#7a4a12;font:600 13px/1.4 'Manrope',system-ui,sans-serif}
+</style>
+<div class="imp" id="lpo" hidden data-act="loBg"><div class="ibox" role="dialog" aria-modal="true" aria-labelledby="lpoT">
+  <div class="ihd"><div><h2 id="lpoT">Lançar pedido</h2><p id="lpoS"></p></div><button class="x" data-act="loClose" aria-label="Fechar">×</button></div>
+  <div class="ibd" id="lpoB"></div>
+  <div class="ift" id="lpoF"></div>
+</div></div>
 <div class="imp" id="imp" hidden><div class="ibox" role="dialog" aria-modal="true" aria-labelledby="impT"><div class="ihd"><h2 id="impT"></h2><button class="x" data-act="impClose" aria-label="Fechar">×</button></div><div class="ibd" id="impB"></div><div class="ift" id="impF"></div></div></div>
 <style>
 .gh .d-msg{background:var(--wa)}
@@ -1021,7 +1062,7 @@ function status(u){if(u.call||(u.checks&&u.checks.length))return'chamando';if(O.
 const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 2a7 7 0 1 1-3.6 13l-.3-.2-2.4.6.6-2.3-.2-.4A7 7 0 0 1 12 5z"/></svg>',bill:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>',ppl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg>',qr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg>'};
 
 /* ---------- auth ---------- */
-function showAuth(f){if($('tcFab')){$('tcFab').hidden=true;$('tcPanel').hidden=true;document.documentElement.style.overflow=''}$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
+function showAuth(f){if(typeof loClose==='function')loClose();if($('tcFab')){$('tcFab').hidden=true;$('tcPanel').hidden=true;document.documentElement.style.overflow=''}$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
 const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/weak_password|Password should|at least \d+ char/i.test(m))return'A senha precisa ter pelo menos 8 caracteres.';if(/ja_tem_quiosque/.test(m))return'Esta conta já tem um quiosque. Entre com ele ou use outro e-mail.';if(/periodo_invalido/.test(m))return'Escolha um período de até 400 dias.';if(/permission denied|row-level security/i.test(m))return'Sua função na equipe não permite essa ação.';if(/duplicate key.*slug/i.test(m))return'slug';return m};
 $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('lErr').hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});b.disabled=false;
@@ -1180,7 +1221,7 @@ async function readPanel(epoch,live){
     ptids.length?sb.from('tabs').select('id,umbrella_id').in('id',ptids):null,
     tids.length?Promise.all([
     sb.from('guests').select('id,tab_id,name,group_no,wa_phone,paid,created_at').in('tab_id',tids).order('created_at'),
-    sb.from('orders').select('id,tab_id,guest_id,number,status,created_at,order_items(name,qty,unit_price,guest_id)').in('tab_id',tids).neq('status','canceled').order('created_at'),
+    sb.from('orders').select('id,tab_id,guest_id,number,status,created_at,placed_by,order_items(name,qty,unit_price,guest_id)').in('tab_id',tids).neq('status','canceled').order('created_at'),
     sb.from('messages').select('*').in('tab_id',tids).order('created_at')]):[]
   ]);
   if(epoch!==panelEpoch||K?.id!==kid)return;
@@ -1208,7 +1249,7 @@ async function readPanel(epoch,live){
       msgs:t?messages(t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id||null,x:m.body,t:m.created_at,seen:m.seen,author_name:m.author_name,author_role:m.author_role})):[]}
   }).sort((a,b)=>a.id.localeCompare(b.id,'pt',{numeric:true}));
   const umbrellaByTab=new Map(U.filter(u=>u.tab).map(u=>[u.tab,u]));
-  O=os.filter(o=>o.status in STI).map(o=>{const u=umbrellaByTab.get(o.tab_id);return{id:o.id,n:o.number,u:u?.id,p:o.guest_id,items:o.order_items,t:o.created_at,st:STI[o.status]}});
+  O=os.filter(o=>o.status in STI).map(o=>{const u=umbrellaByTab.get(o.tab_id);return{id:o.id,n:o.number,u:u?.id,p:o.guest_id,items:o.order_items,t:o.created_at,st:STI[o.status],by:o.placed_by||''}});
   renderAll();
 }
 let rt=0,chan=null;
@@ -1652,12 +1693,12 @@ function renderPop(){
     (u.checks||[]).forEach((c,i)=>{const old=c.ps.map(id=>pOf(u,id)).filter(Boolean);if(old.length)w.push([c.t,row('call',`Conta parada de ${esc(gName(old))}`,`Chegou ${esc(nm(u,c.by))} · ${brl(totU(u,c.ps))} em aberto`,'Foram embora',`data-act="chkGone" data-u="${esc(u.id)}" data-i="${i}"`)])});
     if(u.call)w.push([u.callT,row('call',`${esc(nm(u,u.callP))} chamou o garçom`,ago(u.callT),'A caminho',`data-act="att" data-u="${u.id}"`)]);
     u.bills.forEach((x,i)=>{const ps=x.ps.map(id=>pOf(u,id)).filter(Boolean);w.push([x.t,row('bill',`Conta de ${esc(gName(ps))} · ${brl(totU(u,x.ps))}`,x.taken?`Maquininha a caminho · pediu ${ago(x.t)}`:`Pediu ${ago(x.t)}`,x.taken?'Recebido':'Levar maquininha',x.taken?`data-act="paidb" data-u="${esc(u.id)}" data-i="${i}"`:`data-act="takeb" data-u="${esc(u.id)}" data-i="${i}"`)])});
-    my.forEach(o=>w.push([o.t,row(['new','prep','way'][o.st],`#${o.n} · ${esc(nm(u,o.p))} · ${STN[o.st].toLowerCase()}`,`${o.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')} · ${ago(o.t)}`,NXT[o.st][1],`data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}"`)]));
+    my.forEach(o=>w.push([o.t,row(['new','prep','way'][o.st],`#${o.n} · ${esc(nm(u,o.p))} · ${STN[o.st].toLowerCase()}`,`${o.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')} · ${ago(o.t)}${o.by?` · lançado por ${esc(o.by)}`:''}`,NXT[o.st][1],`data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}"`)]));
     w.sort((a,b)=>new Date(a[0])-new Date(b[0]));const wl=w.map(x=>x[1]);
     if(wl.length)h+=`<p class="lbl">Esperando · mais antigo primeiro</p><div class="wl2">${wl.join('')}</div>`;
     else h+=`<div class="calm"><span class="cdot" style="--c:${SC[st]}"></span><b>${u.open?'Tudo entregue':'Vazio'}</b><span>${u.open?'Nada pendente neste guarda-sol.':'Pronto para receber clientes.'}</span></div>`;
     if(A.length)h+=`<p class="whohere">${ICO.ppl.replace('<svg','<svg class="si"')}${G.map(g=>esc(gName(g.ps))).join(' · ')}</p>`;
-    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}<button class="pl" data-act="qr" data-u="${esc(u.id)}">${ICO.qr}QR</button>${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
+    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}${canOrder()?`<button class="pl" data-act="loOpen" data-u="${esc(u.id)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>${u.open?'Lançar pedido':'Abrir comanda'}</button>`:''}<button class="pl" data-act="qr" data-u="${esc(u.id)}">${ICO.qr}QR</button>${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
   }else if(ptab==='contas'){
     if(!A.length)h+='<p class="empty">Nenhuma conta aberta.</p>';
     h+=G.map(({g,ps})=>{const ids=ps.map(p=>p.id),bl=u.bills.some(x=>x.ps.some(id=>ids.includes(id)));
@@ -1936,7 +1977,7 @@ function setSeg(v){const w=$('pwrap');w.classList.toggle('vm',v==='m');w.classLi
 function renderKds(){
   const col=(st,title)=>{const os=O.filter(o=>o.st===st).sort((a,b)=>new Date(a.t)-new Date(b.t));
     return `<section class="kcol"><h3>${title}<span>${os.length}</span></h3><div class="kl">${os.map(o=>{const u=uOf(o.u),mins=(Date.now()-new Date(o.t))/60000,late=mins>15;
-      return `<article class="ko${st?' prep':''}${late?' late':''}"><div class="koh"><b>#${o.n}</b><span>${ago(o.t)}</span></div><div class="kwho">Guarda-sol ${esc(o.u||'?')} · ${esc(u?nm(u,o.p):'Cliente')}</div><ul class="kit">${o.items.map(i=>`<li><em>${i.qty}×</em>${esc(i.name)}</li>`).join('')}</ul><button class="btn ${st?'dark':'pri'}" data-act="kgo" data-id="${o.id}" data-v="${st?'on_way':'preparing'}">${st?'Pronto · saiu para entrega':'Começar a preparar'}</button>${st?'':rejBtn(o.id,'Recusar pedido')}</article>`}).join('')||'<p class="empty">Nada aqui agora.</p>'}</div></section>`};
+      return `<article class="ko${st?' prep':''}${late?' late':''}"><div class="koh"><b>#${o.n}</b><span>${ago(o.t)}</span></div><div class="kwho">Guarda-sol ${esc(o.u||'?')} · ${esc(u?nm(u,o.p):'Cliente')}${o.by?` · lançado por ${esc(o.by)}`:''}</div><ul class="kit">${o.items.map(i=>`<li><em>${i.qty}×</em>${esc(i.name)}</li>`).join('')}</ul><button class="btn ${st?'dark':'pri'}" data-act="kgo" data-id="${o.id}" data-v="${st?'on_way':'preparing'}">${st?'Pronto · saiu para entrega':'Começar a preparar'}</button>${st?'':rejBtn(o.id,'Recusar pedido')}</article>`}).join('')||'<p class="empty">Nada aqui agora.</p>'}</div></section>`};
   const h=col(0,'Novos')+col(1,'Preparando');const el=$('kds');if(el._h!==h){el.innerHTML=h;el._h=h}
 }
 setInterval(()=>{if(view==='cozinha'){$('kds')._h='';renderKds()}},30000);
@@ -2500,6 +2541,77 @@ async function tchatSend(text){
   document.addEventListener('fullscreenchange',()=>{const host=document.fullscreenElement||document.body;host.append($('tcFab'),$('tcPanel'))});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&K&&TCHAT.loaded){tchatLoad();if(TCHAT.open)tchatMark()}});
 })();
+
+// ===== Lançar pedido pela equipe =====
+let LO=null;
+const canOrder=()=>ROLE==='owner'||ROLE==='admin'||ROLE==='garcom';
+const loErr=e=>{const m=(e&&e.message)||String(e||'');if(/sem_permissao/.test(m))return'Sua função na equipe não permite lançar pedidos.';if(/quiosque_inativo/.test(m))return'O teste grátis ou o plano acabou. Regularize a assinatura para lançar pedidos.';if(/conta_fechada/.test(m))return'A conta desse cliente já foi fechada. Escolha outro cliente.';if(/pedido_vazio/.test(m))return'Escolha pelo menos um item.';if(/guarda_sol_cheio/.test(m))return'Este guarda-sol já tem gente demais.';if(/muit/.test(m))return'Muitos pedidos seguidos. Espere um pouquinho.';if(/Failed to fetch|network|timeout/i.test(m))return'Sem conexão. Tente de novo, o pedido não vai duplicar.';return errMsg(e)};
+function loOpen(code){
+  const u=uOf(code);if(!u||!canOrder())return;
+  const ps=active(u);
+  LO={u:code,who:ps.length?ps[0].id:'new',name:'',grp:null,q:{},cat:'all',s:'',busy:false,ref:'staff-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),gid:null};
+  $('lpoT').textContent=u.open?'Lançar pedido':'Abrir comanda';
+  $('lpoS').textContent=`Guarda-sol ${u.id} · para cliente sem internet`;
+  $('lpo').hidden=false;document.documentElement.style.overflow='hidden';
+  loRender(true);
+  if(!ps.length)setTimeout(()=>$('loName')&&$('loName').focus(),60);
+}
+function loClose(){if(!LO)return;$('lpo').hidden=true;document.documentElement.style.overflow='';LO=null}
+const loItems=()=>MENU.items.filter(i=>i.available!==false);
+function loTotal(){let n=0,v=0;for(const id in LO.q){const it=MENU.items.find(i=>i.id===id);if(it){n+=LO.q[id];v+=LO.q[id]*(+it.price||0)}}return{n,v}}
+function loRender(full){
+  if(!LO)return;const u=uOf(LO.u);if(!u){loClose();return}
+  const ps=active(u),G=groupsOf(u);
+  if(full){
+    let h=`<div class="lpsec"><b>Para quem é o pedido?</b><div class="lpch">${ps.map(p=>`<button type="button" data-act="loWho" data-id="${esc(p.id)}" aria-pressed="${LO.who===p.id}">${esc(p.name)}</button>`).join('')}<button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">+ Cliente sem celular</button></div>`;
+    if(LO.who==='new'){
+      h+=`<input class="lpin" id="loName" maxlength="20" placeholder="Nome ou apelido (ex.: Seu João, camisa azul)" value="${esc(LO.name)}" autocomplete="off">`;
+      if(G.length)h+=`<b style="margin-top:4px">Conta</b><div class="lpch"><button type="button" data-act="loGrp" data-g="" aria-pressed="${LO.grp===null}">Conta separada</button>${G.map(x=>`<button type="button" data-act="loGrp" data-g="${x.g}" aria-pressed="${LO.grp===x.g}">Junto com ${esc(gName(x.ps))}</button>`).join('')}</div>`;
+    }
+    h+=`</div>`;
+    const cats=MENU.cats.filter(c=>loItems().some(i=>i.category_id===c.id));
+    h+=`<div class="lpsec"><b>Cardápio</b><input class="lpin" id="loSearch" type="search" placeholder="Buscar item…" value="${esc(LO.s)}" autocomplete="off">${cats.length>1?`<div class="lpcats"><button type="button" data-act="loCat" data-c="all" aria-pressed="${LO.cat==='all'}">Tudo</button>${cats.map(c=>`<button type="button" data-act="loCat" data-c="${esc(c.id)}" aria-pressed="${LO.cat===c.id}">${esc(c.name)}</button>`).join('')}</div>`:''}<div class="lplist" id="loList"></div></div>`;
+    if(!loItems().length)h=h.replace('<div class="lplist" id="loList"></div>','<p class="lpnote">O cardápio está vazio ou tudo esgotado. Cadastre os itens em Cardápio.</p><div class="lplist" id="loList"></div>');
+    $('lpoB').innerHTML=h;
+    const nm=$('loName');if(nm)nm.addEventListener('input',()=>{LO.name=nm.value});
+    const sr=$('loSearch');sr.addEventListener('input',()=>{LO.s=sr.value;loList();});
+  }
+  loList();loFoot();
+}
+function loList(){
+  if(!LO)return;const s=LO.s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  const its=loItems().filter(i=>(LO.cat==='all'||i.category_id===LO.cat)&&(!s||(i.name+' '+(i.description||'')).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').includes(s)));
+  $('loList').innerHTML=its.length?its.map(i=>{const q=LO.q[i.id]||0;return `<div class="lpit${q?' on':''}"><div><span class="n">${esc(i.name)}</span>${i.description?`<span class="d">${esc(i.description)}</span>`:''}<span class="p">${brl(+i.price||0)}</span></div><div class="lpq">${q?`<button type="button" data-act="loDec" data-id="${esc(i.id)}" aria-label="Tirar um ${esc(i.name)}">−</button><span>${q}</span>`:''}<button type="button" class="add" data-act="loInc" data-id="${esc(i.id)}" aria-label="Adicionar ${esc(i.name)}">+</button></div></div>`}).join(''):'<p class="lpempty">Nenhum item encontrado.</p>';
+}
+function loFoot(){
+  if(!LO)return;const {n,v}=loTotal();
+  $('lpoF').innerHTML=`<span class="lpsum">${n?`${n} ${n===1?'item':'itens'} · ${brl(v)}`:'Nenhum item ainda'}<small>Vai direto para a cozinha</small></span><button type="button" class="btn" data-act="loClose">Cancelar</button><button type="button" class="btn pri" data-act="loSend" ${!n||LO.busy?'disabled':''}>${LO.busy?'Enviando…':'Lançar pedido'}</button>`;
+}
+async function loSend(){
+  if(!LO||LO.busy)return;const u=uOf(LO.u);if(!u)return;
+  const items=Object.entries(LO.q).filter(([,q])=>q>0).map(([id,qty])=>({id,qty}));
+  if(!items.length){toast('Escolha pelo menos um item.','chamando');return}
+  let gid=LO.who!=='new'?LO.who:LO.gid,name=LO.who!=='new'?(active(u).find(p=>p.id===LO.who)||{}).name:(LO.name.trim()||'Cliente');
+  if(LO.who==='new'&&!LO.name.trim()){toast('Escreva um nome ou apelido para achar o cliente depois.','chamando');$('loName')&&$('loName').focus();return}
+  LO.busy=true;loFoot();
+  try{
+    if(!gid){const r=await sb.rpc('pv_staff_guest',{p_umbrella:u.uid,p_name:name,p_group:LO.grp});if(r.error)throw r.error;gid=r.data;if(LO)LO.gid=gid}
+    const r=await sb.rpc('pv_staff_order',{p_guest:gid,p_items:items,p_ref:LO?LO.ref:null});if(r.error)throw r.error;
+    toast(`Pedido #${r.data} lançado para ${name} · guarda-sol ${u.id}`,'pedido');loClose();loadAll(true);
+  }catch(e){if(LO){LO.busy=false;loFoot()}toast(loErr(e),'chamando')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='loOpen'){loOpen(b.dataset.u);return}
+  if(!LO)return;
+  if(a==='loClose'||(a==='loBg'&&e.target===b)){loClose();return}
+  if(a==='loWho'){LO.who=b.dataset.id;loRender(true);if(LO.who==='new')setTimeout(()=>$('loName')&&$('loName').focus(),30);return}
+  if(a==='loGrp'){LO.grp=b.dataset.g===''?null:+b.dataset.g;loRender(true);return}
+  if(a==='loCat'){LO.cat=b.dataset.c;document.querySelectorAll('[data-act=loCat]').forEach(x=>x.setAttribute('aria-pressed',x===b));loList();return}
+  if(a==='loInc'){const id=b.dataset.id;LO.q[id]=Math.min(50,(LO.q[id]||0)+1);loList();loFoot();return}
+  if(a==='loDec'){const id=b.dataset.id;LO.q[id]=Math.max(0,(LO.q[id]||0)-1);if(!LO.q[id])delete LO.q[id];loList();loFoot();return}
+  if(a==='loSend'){loSend();return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LO)loClose()});
 
 boot();
 }
