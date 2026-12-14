@@ -911,6 +911,72 @@ html:has(#chat[open]){overflow:hidden}
 </dialog>
 
 <div class="modal" id="modal" hidden><div class="box" id="mbox" role="dialog" aria-modal="true"></div></div>
+<style>
+/* ===== Chat interno da equipe ===== */
+.cfab{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:40;width:60px;height:60px;border:0;border-radius:20px;background:linear-gradient(145deg,#0b4a56,#06262e);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 14px 34px -12px rgba(6,38,46,.7),inset 0 1px 0 rgba(255,255,255,.12);transition:transform .2s ease,box-shadow .2s ease}
+.cfab:hover{transform:translateY(-2px)}
+.cfab:active{transform:scale(.96)}
+.cfab[hidden]{display:none}
+.cfab svg{width:27px;height:27px}
+.cfab b{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--sun);color:#fff;font:800 12px/22px 'Manrope',system-ui,sans-serif;box-shadow:0 0 0 3px var(--bg)}
+.cfab b:empty{display:none}
+.cfab.ping{animation:cping .9s ease}
+@keyframes cping{20%{transform:translateY(-6px) rotate(-6deg)}45%{transform:translateY(0) rotate(5deg)}70%{transform:rotate(-2deg)}}
+.tchat{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;align-items:stretch;padding:18px;background:rgba(4,22,27,.34);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.tchat[hidden]{display:none}
+.cbox{width:min(410px,100%);display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:#fffaf2;box-shadow:0 30px 80px -24px rgba(4,22,27,.6);animation:cin .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes cin{from{transform:translateX(30px);opacity:0}}
+.chd{position:relative;display:flex;align-items:center;gap:12px;padding:18px 18px 16px;background:radial-gradient(420px 160px at 100% 0,rgba(255,107,53,.28),transparent 70%),linear-gradient(160deg,#0b4a56,#06262e);color:#fff}
+.chd .ci{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.1);flex:none}
+.chd .ci svg{width:22px;height:22px;color:var(--sun)}
+.chd h2{margin:0;font:700 17px/1.15 'Unbounded',system-ui,sans-serif}
+.chd p{margin:3px 0 0;font:600 12.5px/1.3 'Manrope',system-ui,sans-serif;color:rgba(255,255,255,.68)}
+.chd .x{margin-left:auto;width:38px;height:38px;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.clist{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px 8px;display:flex;flex-direction:column;gap:4px}
+.cday{align-self:center;margin:10px 0 6px;padding:4px 12px;border-radius:999px;background:#f1e4cc;color:#6b5a3e;font:800 11px/1.4 'Manrope',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.cm{max-width:84%;align-self:flex-start;display:flex;flex-direction:column;gap:3px;margin-top:6px}
+.cm.cont{margin-top:0}
+.cm .cwho{display:flex;align-items:center;gap:6px;padding-left:4px;font:800 12px/1.2 'Manrope',system-ui,sans-serif;color:var(--ink)}
+.cm.cont .cwho{display:none}
+.crl{padding:2px 7px;border-radius:6px;font:800 10px/1.4 'Manrope',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.crl-owner,.crl-admin{background:#d6eef0;color:#0b4a56}.crl-garcom{background:#dde7fd;color:#2457c5}.crl-cozinha{background:#ffe3d6;color:#c2410c}
+.cm .cbb{padding:10px 13px;border-radius:6px 18px 18px 18px;background:#fff;border:1px solid var(--line);color:var(--ink);font:500 14.5px/1.42 'Manrope',system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 4px 12px -10px rgba(6,38,46,.5)}
+.cm.cont .cbb{border-radius:18px}
+.cm .ctm{padding:0 6px;font:600 11px/1 'Manrope',system-ui,sans-serif;color:var(--mute)}
+.cm.me{align-self:flex-end;align-items:flex-end}
+.cm.me .cwho{display:none}
+.cm.me .cbb{background:linear-gradient(150deg,#ff7d4d,#ff6b35);border-color:transparent;color:#fff;border-radius:18px 6px 18px 18px;box-shadow:0 8px 18px -12px rgba(255,107,53,.9)}
+.cm.me.cont .cbb{border-radius:18px}
+.cm.pend .cbb{opacity:.6}
+.cm.fail .cbb{background:#fde8e8;color:#b42318;border:1px solid #f5c2c2}
+.cempty{margin:auto;padding:26px 18px;text-align:center;color:var(--mute);font:500 14px/1.5 'Manrope',system-ui,sans-serif}
+.cempty b{display:block;margin-bottom:4px;color:var(--ink);font:700 15px/1.3 'Unbounded',system-ui,sans-serif}
+.cquick{display:flex;gap:7px;overflow-x:auto;padding:8px 14px 4px;scrollbar-width:none}
+.cquick::-webkit-scrollbar{display:none}
+.cquick button{flex:none;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:700 12.5px/1 'Manrope',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.cquick button:active{transform:scale(.97)}
+.cform{display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:#fffaf2}
+.cform textarea{flex:1;min-height:46px;max-height:120px;resize:none;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font:500 15px/1.35 'Manrope',system-ui,sans-serif;outline:none}
+.cform textarea:focus{border-color:var(--sun);box-shadow:0 0 0 3px rgba(255,107,53,.15)}
+.cform button{flex:none;width:46px;height:46px;border:0;border-radius:15px;background:var(--sun);color:#fff;display:grid;place-items:center;cursor:pointer}
+.cform button:disabled{opacity:.45;cursor:default}
+.cform button svg{width:21px;height:21px}
+@media(max-width:760px){
+  .cfab{right:16px;bottom:calc(92px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:18px}
+  .tchat{padding:0;align-items:flex-end}
+  .cbox{width:100%;height:88svh;border-radius:26px 26px 0 0;animation-name:cup}
+  @keyframes cup{from{transform:translateY(40px);opacity:0}}
+}
+.kfull:fullscreen .cfab{bottom:22px}
+@media (prefers-reduced-motion:reduce){.cbox,.cfab.ping{animation:none}}
+</style>
+<button class="cfab" id="tcFab" data-act="tchatOpen" aria-label="Abrir chat da equipe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 6a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 7 10zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg><b id="tcFabN"></b></button>
+<div class="tchat" id="tcPanel" hidden data-act="tcBg"><div class="cbox" role="dialog" aria-modal="true" aria-labelledby="tcT">
+  <div class="chd"><span class="ci"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg></span><div><h2 id="tcT">Chat da equipe</h2><p>Quiosque, garçons e cozinha · só a equipe vê</p></div><button class="x" data-act="tchatClose" aria-label="Fechar chat">×</button></div>
+  <div class="clist" id="tcList" aria-live="polite"></div>
+  <div class="cquick" id="tcQuick"></div>
+  <form class="cform" id="tcForm"><textarea id="tcIn" rows="1" maxlength="500" placeholder="Escreva para a equipe…" aria-label="Mensagem para a equipe"></textarea><button id="tcSend" type="submit" aria-label="Enviar" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z"/></svg></button></form>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -955,7 +1021,7 @@ function status(u){if(u.call||(u.checks&&u.checks.length))return'chamando';if(O.
 const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3zm0 2a7 7 0 1 1-3.6 13l-.3-.2-2.4.6.6-2.3-.2-.4A7 7 0 0 1 12 5z"/></svg>',bill:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>',ppl:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1 20c0-4 3.6-6 8-6s8 2 8 6zm16.5 0c0-2-.7-3.6-2-4.7 4 .1 7.5 1.6 7.5 4.7z"/></svg>',qr:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg>'};
 
 /* ---------- auth ---------- */
-function showAuth(f){$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
+function showAuth(f){if($('tcFab')){$('tcFab').hidden=true;$('tcPanel').hidden=true;document.documentElement.style.overflow=''}$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
 const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/duplicate key.*slug/i.test(m))return'slug';return m};
 $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('lErr').hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});b.disabled=false;
@@ -1006,7 +1072,7 @@ async function boot(){
   KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('bnav').hidden=false;$('uEmail').textContent=s.user.email;
   applyRole();renderTrial();await loadAll();
   if(epoch!==panelEpoch||!K)return;
-  route();subscribe();
+  route();subscribe();tchatInit();
 }
 const ALLOWED={admin:['painel','cozinha','historico','relatorios','cardapio','guardasois','equipe','ajustes'],garcom:['painel','cozinha','historico','guardasois','ajustes'],cozinha:['cozinha','ajustes']};
 const canSee=v=>ROLE==='owner'||!!ALLOWED[ROLE]?.includes(v);
@@ -1154,7 +1220,8 @@ function subscribe(){
     if(epoch!==panelEpoch||!K)return;
     if(p.eventType==='INSERT'){if(t==='orders')ding('Novo pedido',880,'pedido');if(t==='requests'){if(p.new.kind==='bill')billEvent(p.new.id);else if(p.new.kind==='check')ding('Gente nova num guarda-sol com conta parada',600,'chamando');else ding('Chamaram o garçom',660,'chamando')}if(t==='messages'&&p.new.sender==='guest')ding('Nova mensagem: “'+p.new.body.slice(0,40)+'”',740,'msg');if(t==='guests')ding(p.new.name+' entrou num guarda-sol',990,'ocupado')}
     clearTimeout(rt);rt=setTimeout(()=>loadAll(true),350)});
-  chan.subscribe();
+  chan.on('postgres_changes',{event:'INSERT',schema:'public',table:'staff_chat',filter:'kiosk_id=eq.'+K.id},p=>{if(epoch!==panelEpoch||!K)return;tchatIncoming(p.new)});
+  chan.subscribe(st=>{if(st==='SUBSCRIBED'&&epoch===panelEpoch&&TCHAT.loaded)tchatLoad()});
 }
 setInterval(async()=>{if(!K)return;const epoch=panelEpoch;const {data}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(epoch!==panelEpoch||!K)return;if(data){K=data;renderTrial();if(view==='assinatura')renderPlan()}if(view==='painel')loadAll()},30000);
 
@@ -2368,6 +2435,71 @@ map.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-d
 async function endDrag(){if(!drag)return;const u=uOf(drag.id),d=drag;drag=null;
   if(u){if(d.moved){const[c,r]=d.cell;if(!U.some(x=>x!==u&&x.c===c&&x.r===r)&&(c!==u.c||r!==u.r)){u.c=c;u.r=r;sync();await act(sb.from('umbrellas').update({col:c,row:r}).eq('id',u.uid))}else sync()}else select(u.id)}renderAll()}
 map.addEventListener('pointerup',endDrag);map.addEventListener('pointercancel',endDrag);
+
+// ===== Chat interno da equipe =====
+const TCHAT={msgs:[],open:false,loaded:false,ids:new Set()};
+const TC_ROLE={owner:'Proprietário',admin:'Administrador',garcom:'Garçom',cozinha:'Cozinha'};
+const TC_QUICK={admin:['Tudo certo?','Preciso de você no caixa','Acabou um item do cardápio','Atenção no guarda-sol '],owner:['Tudo certo?','Preciso de você no caixa','Acabou um item do cardápio','Atenção no guarda-sol '],garcom:['Já estou indo','Pedido entregue','Cliente pediu para caprichar','Pode mandar o próximo','Mesa reclamando da demora'],cozinha:['Pedido pronto, pode buscar','Saindo em 5 min','Acabou um ingrediente','Preciso de ajuda aqui','Pedido atrasado, já vai']};
+const tchatSeenKey=()=>'pv-chat-seen:'+(K&&K.id);
+const tchatSeen=()=>{try{return localStorage.getItem(tchatSeenKey())||''}catch(e){return''}};
+function tchatMark(){const last=TCHAT.msgs.length?TCHAT.msgs[TCHAT.msgs.length-1].created_at:new Date().toISOString();try{localStorage.setItem(tchatSeenKey(),last)}catch(e){}tchatBadge()}
+function tchatBadge(){const me=session&&session.user.id,s=tchatSeen();const n=TCHAT.open?0:TCHAT.msgs.filter(m=>m.user_id!==me&&m.created_at>s).length;$('tcFabN').textContent=n?(n>9?'9+':n):'';$('tcFab').setAttribute('aria-label',n?`Abrir chat da equipe, ${n} nova${n>1?'s':''}`:'Abrir chat da equipe')}
+function tchatDay(d){const x=new Date(d),t=new Date();t.setHours(0,0,0,0);const y=new Date(t);y.setDate(y.getDate()-1);if(x>=t)return'Hoje';if(x>=y)return'Ontem';return x.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})}
+function tchatRender(){
+  const L=$('tcList');if(!L)return;const me=session&&session.user.id;
+  if(!TCHAT.msgs.length){L.innerHTML=`<div class="cempty"><b>Converse com a equipe</b>Mande recados para a cozinha e os garçons sem sair do painel. As mensagens ficam guardadas por 7 dias.${(ROLE==='owner'||ROLE==='admin')?'<br><br>Para chamar o pessoal, convide em Mais › Equipe.':''}</div>`;return}
+  let h='',day='',prev=null;
+  for(const m of TCHAT.msgs){const d=tchatDay(m.created_at);if(d!==day){h+=`<div class="cday">${esc(d)}</div>`;day=d;prev=null}
+    const mine=m.user_id===me,cont=prev&&prev.user_id===m.user_id&&(new Date(m.created_at)-new Date(prev.created_at))<300000;
+    h+=`<div class="cm${mine?' me':''}${cont?' cont':''}${m._p?' pend':''}${m._f?' fail':''}"><span class="cwho">${esc(m.name)}<span class="crl crl-${esc(m.role)}">${TC_ROLE[m.role]||''}</span></span><div class="cbb">${esc(m.body)}</div><span class="ctm">${m._f?'Não enviou · toque em enviar de novo':m._p?'Enviando…':new Date(m.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span></div>`;prev=m}
+  const atEnd=L.scrollHeight-L.scrollTop-L.clientHeight<120;L.innerHTML=h;if(atEnd||TCHAT._jump){L.scrollTop=L.scrollHeight;TCHAT._jump=false}
+}
+function tchatAdd(m){if(m.id&&TCHAT.ids.has(m.id))return false;if(m.id)TCHAT.ids.add(m.id);TCHAT.msgs.push(m);TCHAT.msgs.sort((a,b)=>a.created_at<b.created_at?-1:1);if(TCHAT.msgs.length>300)TCHAT.msgs.splice(0,TCHAT.msgs.length-300);return true}
+async function tchatLoad(){
+  if(!K)return;const since=new Date(Date.now()-7*864e5).toISOString();
+  const {data,error}=await sb.from('staff_chat').select('id,user_id,name,role,body,created_at').eq('kiosk_id',K.id).gte('created_at',since).order('created_at',{ascending:false}).limit(200);
+  if(error)return;TCHAT.msgs=TCHAT.msgs.filter(m=>m._p||m._f);TCHAT.ids=new Set();(data||[]).reverse().forEach(tchatAdd);TCHAT.loaded=true;
+  if(!tchatSeen())tchatMark();tchatRender();tchatBadge();
+}
+function tchatInit(){
+  $('tcFab').hidden=false;TCHAT.msgs=[];TCHAT.ids=new Set();
+  $('tcQuick').innerHTML=(TC_QUICK[ROLE]||TC_QUICK.garcom).map(q=>`<button type="button" data-act="tcQ" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  tchatLoad();
+}
+function tchatIncoming(m){
+  if(!tchatAdd(m))return;const me=session&&session.user.id;
+  if(TCHAT.open&&!document.hidden){tchatRender();tchatMark();return}
+  tchatRender();tchatBadge();
+  if(m.user_id!==me){const f=$('tcFab');f.classList.remove('ping');void f.offsetWidth;f.classList.add('ping');
+    beep(1175);setTimeout(()=>beep(1568),140);
+    if(!TCHAT.open)toast(`${m.name} (${TC_ROLE[m.role]||'Equipe'}): ${m.body.slice(0,70)}`,'conta');
+    if(document.hidden&&typeof notify==='function')notify(`Chat da equipe · ${m.name}`,m.body.slice(0,120))}
+}
+function tchatOpen(){TCHAT.open=true;$('tcPanel').hidden=false;TCHAT._jump=true;tchatRender();tchatMark();document.documentElement.style.overflow='hidden';if(!TCHAT.loaded)tchatLoad();if(matchMedia('(min-width:761px)').matches)setTimeout(()=>$('tcIn').focus(),60)}
+function tchatClose(){TCHAT.open=false;$('tcPanel').hidden=true;document.documentElement.style.overflow='';tchatMark()}
+async function tchatSend(text){
+  text=String(text||'').trim();if(!text||!K)return;
+  const tmp={_tmp:Math.random().toString(36).slice(2),user_id:session.user.id,name:'Você',role:ROLE,body:text.slice(0,500),created_at:new Date().toISOString(),_p:true};
+  TCHAT.msgs.push(tmp);TCHAT._jump=true;tchatRender();
+  const {data,error}=await sb.from('staff_chat').insert({kiosk_id:K.id,body:tmp.body}).select('id,user_id,name,role,body,created_at').single();
+  const i=TCHAT.msgs.indexOf(tmp);
+  if(error){tmp._p=false;tmp._f=true;tchatRender();toast(/muitas/.test(error.message||'')?'Muitas mensagens seguidas. Espere um pouquinho.':'Sem sinal agora. A mensagem não foi enviada.','chamando');return false}
+  if(i>=0)TCHAT.msgs.splice(i,1);tchatAdd(data);TCHAT._jump=true;tchatRender();tchatMark();return true
+}
+(function(){
+  const ta=$('tcIn'),bt=$('tcSend');
+  const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,120)+'px';bt.disabled=!ta.value.trim()};
+  ta.addEventListener('input',fit);
+  ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(min-width:761px)').matches){e.preventDefault();$('tcForm').requestSubmit()}});
+  $('tcForm').addEventListener('submit',async e=>{e.preventDefault();const v=ta.value;if(!v.trim())return;ta.value='';fit();const ok=await tchatSend(v);if(ok===false&&!ta.value){ta.value=v;fit()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&TCHAT.open)tchatClose()});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+    if(a==='tchatOpen')tchatOpen();else if(a==='tchatClose')tchatClose();else if(a==='tcBg'&&e.target===b)tchatClose();
+    else if(a==='tcQ'){const q=b.dataset.q;if(/ $/.test(q)){ta.value=q;fit();ta.focus()}else tchatSend(q)}});
+  // tela cheia da cozinha: o chat acompanha
+  document.addEventListener('fullscreenchange',()=>{const host=document.fullscreenElement||document.body;host.append($('tcFab'),$('tcPanel'))});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&K&&TCHAT.loaded){tchatLoad();if(TCHAT.open)tchatMark()}});
+})();
 
 boot();
 }
