@@ -388,7 +388,15 @@ input{font:16px 'Manrope',system-ui,sans-serif;min-height:52px;padding:0 16px;bo
 input:focus{outline:none;border-color:var(--sun)}
 .ok{display:none;text-align:center;padding:30px 10px}
 .ok b{display:block;font:800 22px 'Unbounded',system-ui,sans-serif;margin:10px 0 6px}
-form.sent .fld{display:none}form.sent .ok{display:block}
+form.sent .fld{display:none!important}form.sent .ok{display:block}
+.pw{position:relative;display:block}.pw input{width:100%;padding-right:86px}.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:40px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:800 13px 'Manrope',system-ui,sans-serif;cursor:pointer}
+.ferr{margin:0;padding:12px 14px;border-radius:14px;background:#fdecea;color:#9b1c14;font-size:14px;font-weight:600}.ferr a{color:inherit;font-weight:800}
+.fhint{color:var(--mute);font-size:13px;font-weight:600}
+input[aria-invalid=true]{border-color:#e5383b}
+.ok .em{display:inline-block;margin:6px 0 2px;padding:6px 12px;border-radius:99px;background:var(--sand);font-weight:800;word-break:break-all}
+.ok p{margin:10px 0 0;color:var(--mute);font-size:14px}.ok .acts2{display:grid;gap:8px;margin-top:16px}
+.lnk{background:none;border:0;padding:6px;font:800 14px 'Manrope',system-ui,sans-serif;color:var(--ink);text-decoration:underline;cursor:pointer}
+.lnk:disabled{opacity:.5;text-decoration:none;cursor:default}
 .foot{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;margin-top:80px;padding-top:24px;border-top:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.65);font-size:14px}
 @media(max-width:900px){.fgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -402,14 +410,21 @@ form.sent .fld{display:none}form.sent .ok{display:block}
       <form id="lead" class="rv" novalidate>
         <div class="fld" style="display:grid;gap:12px">
           <h3>Começar teste grátis</h3>
-          <label for="f-nome">Seu nome<input id="f-nome" name="nome" autocomplete="name" required></label>
-          <label for="f-neg">Nome do quiosque<input id="f-neg" name="negocio" required></label>
-          <label for="f-cid">Cidade<input id="f-cid" name="cidade" placeholder="Ex.: Santos" required></label>
-          <label for="f-wa">Telefone<input id="f-wa" name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="(13) 99999-9999" required></label>
-          <button class="btn sun" type="submit">Quero testar 7 dias grátis</button>
-          <small style="color:var(--mute);text-align:center">Sem cartão de crédito para começar.</small>
+          <label for="f-nome">Seu nome<input id="f-nome" name="nome" autocomplete="name" maxlength="60" required></label>
+          <label for="f-neg">Nome do quiosque<input id="f-neg" name="negocio" maxlength="60" placeholder="Ex.: Quiosque Maré Alta" required></label>
+          <label for="f-cid">Cidade<input id="f-cid" name="cidade" maxlength="60" placeholder="Ex.: Santos" required></label>
+          <label for="f-wa">WhatsApp<input id="f-wa" name="whatsapp" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(13) 99999-9999" required></label>
+          <label for="f-em">E-mail<input id="f-em" name="email" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="voce@email.com" required></label>
+          <label for="f-pw">Crie uma senha<span class="pw"><input id="f-pw" name="senha" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="f-pwh"><button type="button" id="f-pwt" aria-controls="f-pw" aria-pressed="false">Mostrar</button></span><span class="fhint" id="f-pwh">Pelo menos 8 caracteres. É com ela que você entra no painel.</span></label>
+          <p class="ferr" id="f-err" role="alert" hidden></p>
+          <button class="btn sun" type="submit">Criar conta e testar 7 dias</button>
+          <small style="color:var(--mute);text-align:center">Sem cartão de crédito. Já tem conta? <a href="app/" style="color:var(--ink);font-weight:800">Entrar</a></small>
         </div>
-        <div class="ok" role="status"><svg width="56" height="56" viewBox="0 0 24 24" style="margin:auto"><path fill="#1f9d5c" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.2 13.6 6.4-6.4-1.4-1.4-5 5-2.4-2.4L7 11.8z"/></svg><b>Pediu, veio!</b><span id="okmsg">Recebemos seu pedido de teste. Vamos entrar em contato em breve.</span></div>
+        <div class="ok" role="status" aria-live="polite"><svg width="56" height="56" viewBox="0 0 24 24" style="margin:auto" aria-hidden="true"><path fill="#1f9d5c" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1.2 13.6 6.4-6.4-1.4-1.4-5 5-2.4-2.4L7 11.8z"/></svg><b id="okT">Falta só confirmar o e&#8209;mail</b><span>Mandamos um link para</span><br><span class="em" id="okEm"></span>
+          <p>Abra o e-mail do <strong>Pedivem</strong> e toque em <strong>Confirmar e-mail</strong>. Você cai direto no painel com o quiosque já preenchido, é só dizer quantos guarda-sóis tem.</p>
+          <p>Não chegou em 2 minutos? Olhe no Spam ou em Promoções.</p>
+          <div class="acts2"><button type="button" class="btn glass" id="okRe" style="background:var(--sand);color:var(--ink)">Reenviar e-mail</button><button type="button" class="lnk" id="okBack">Errei o e-mail</button></div>
+        </div>
       </form>
     </div>
     <footer class="foot"><span>© 2026 Pedivem</span><span>pedivem.com.br</span></footer>
@@ -459,13 +474,52 @@ const POOL=[['B4','Pedido #149 · Duda','1× Água de coco'],['C4','Pedido #150 
 const drawQ=()=>{qEl.innerHTML=Q.slice(0,4).map(([id,c,t,s])=>`<div class="qc"><span class="a" style="background:${c}">${id}</span><div><b>${t}</b><small>${s}</small></div></div>`).join('');qn.textContent=Q.length+' itens'};
 drawQ();let pi=0;
 if(!R)setInterval(()=>{const [id,t,s]=POOL[pi++%POOL.length];Q.unshift([id,'#ff7a1a',t,s]);if(Q.length>6)Q.pop();const u=U.find(x=>x.id===id);if(u){U.filter(x=>x.s==='new'&&x.id!=='A3').forEach(x=>x.s='occ');u.s='new'}draw();drawQ()},4200);
-// lead form
-const f=document.getElementById('lead');
-f.addEventListener('submit',e=>{e.preventDefault();const bad=[...f.querySelectorAll('input')].find(i=>!i.value.trim());if(bad){bad.focus();bad.style.borderColor='#e5383b';return}
-  const d=Object.fromEntries(new FormData(f)),btn=f.querySelector('button');btn.disabled=true;
-  fetch('https://kxffsjrgtgqhcscjfkmq.supabase.co/rest/v1/leads',{method:'POST',headers:{apikey:'sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV','Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome:d.nome.trim(),negocio:d.negocio.trim(),cidade:d.cidade.trim(),whatsapp:d.whatsapp.trim()})})
-  .then(r=>{if(!r.ok)throw 0;const ok=document.getElementById('okmsg');ok.innerHTML='';ok.append(`Obrigado, ${d.nome.split(' ')[0]}! Já pode criar a conta do ${d.negocio} e montar o cardápio agora.`);const a=document.createElement('a');a.className='btn sun';a.href='app/#signup';a.textContent='Criar minha conta';a.style.marginTop='14px';ok.after(a);f.classList.add('sent')})
-  .catch(()=>{btn.disabled=false;btn.textContent='Não enviou. Tentar de novo'})});
+// cadastro direto pela página: cria a conta (com os dados do quiosque) e guarda o contato
+const SBU='https://kxffsjrgtgqhcscjfkmq.supabase.co',SBK='sb_publishable_BldKBTUK4uv4LSE_VZJEYg_WVAEOZMV';
+const f=document.getElementById('lead'),fe=document.getElementById('f-err'),APP=new URL('app/',location.href).href;
+const pwt=document.getElementById('f-pwt'),pw=document.getElementById('f-pw');
+pwt.onclick=()=>{const on=pw.type==='password';pw.type=on?'text':'password';pwt.textContent=on?'Esconder':'Mostrar';pwt.setAttribute('aria-pressed',on)};
+f.addEventListener('input',e=>{if(e.target.matches('input')){e.target.removeAttribute('aria-invalid');e.target.style.borderColor=''}});
+const showErr=h=>{fe.innerHTML=h;fe.hidden=!h;if(h)fe.scrollIntoView({block:'nearest',behavior:'smooth'})};
+function check(d){
+  const bad=(id,m)=>{const el=document.getElementById(id);el.setAttribute('aria-invalid','true');el.focus();return m};
+  if(d.nome.length<2)return bad('f-nome','Escreva seu nome.');
+  if(d.negocio.length<2)return bad('f-neg','Escreva o nome do quiosque.');
+  if(d.cidade.length<2)return bad('f-cid','Escreva a cidade.');
+  if(d.whatsapp.replace(/\D/g,'').length<10)return bad('f-wa','Coloque o WhatsApp com DDD.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email))return bad('f-em','Confira o e-mail.');
+  if(d.senha.length<8)return bad('f-pw','A senha precisa ter pelo menos 8 caracteres.');
+  return null;
+}
+const ERRS={weak_password:'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.',email_address_invalid:'Esse e-mail não parece válido. Confira e tente de novo.',over_email_send_rate_limit:'Muitos cadastros em pouco tempo. Espere alguns minutos e tente de novo.',over_request_rate_limit:'Muitas tentativas. Espere um minuto e tente de novo.',signup_disabled:'Os cadastros estão pausados agora. Fale com a gente pelo WhatsApp.',user_already_exists:'JA',email_exists:'JA'};
+async function signup(d){
+  const r=await fetch(SBU+'/auth/v1/signup?redirect_to='+encodeURIComponent(APP),{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},
+    body:JSON.stringify({email:d.email,password:d.senha,data:{nome:d.nome,negocio:d.negocio,cidade:d.cidade,whatsapp:d.whatsapp}})});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok){const c=j.error_code||j.code;if(ERRS[c])return ERRS[c];if(/already|registered|exists/i.test(j.msg||''))return'JA';if(/password/i.test(j.msg||''))return ERRS.weak_password;return'Não conseguimos criar a conta agora. Tente de novo em instantes.'}
+  const u=j.user||j;if(u&&Array.isArray(u.identities)&&!u.identities.length)return'JA';
+  return null;
+}
+let D=null,cool=0;
+f.addEventListener('submit',async e=>{e.preventDefault();showErr('');
+  const fd=Object.fromEntries(new FormData(f));const d={nome:(fd.nome||'').trim(),negocio:(fd.negocio||'').trim(),cidade:(fd.cidade||'').trim(),whatsapp:(fd.whatsapp||'').trim(),email:(fd.email||'').trim().toLowerCase(),senha:fd.senha||''};
+  const v=check(d);if(v){showErr(v);return}
+  const btn=f.querySelector('button[type=submit]'),bt=btn.textContent;btn.disabled=true;btn.textContent='Criando sua conta…';
+  let err;try{err=await signup(d)}catch(x){err='Sem conexão. Confira a internet e tente de novo.'}
+  btn.disabled=false;btn.textContent=bt;
+  if(err==='JA'){showErr(`Este e-mail já tem conta no Pedivem. <a href="${APP}">Entrar no painel</a> ou use outro e-mail.`);document.getElementById('f-em').setAttribute('aria-invalid','true');return}
+  if(err){showErr(err);return}
+  fetch(SBU+'/rest/v1/leads',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({nome:d.nome,negocio:d.negocio,cidade:d.cidade,whatsapp:d.whatsapp,email:d.email})}).catch(()=>{});
+  D=d;document.getElementById('okEm').textContent=d.email;f.classList.add('sent');cool=Date.now()+60000;tick();f.scrollIntoView({block:'center',behavior:'smooth'});
+});
+const re=document.getElementById('okRe');
+function tick(){const s=Math.ceil((cool-Date.now())/1000);if(s>0){re.disabled=true;re.textContent=`Reenviar e-mail (${s}s)`;setTimeout(tick,1000)}else{re.disabled=false;re.textContent='Reenviar e-mail'}}
+re.onclick=async()=>{if(!D||Date.now()<cool)return;re.disabled=true;re.textContent='Enviando…';
+  try{const r=await fetch(SBU+'/auth/v1/resend?redirect_to='+encodeURIComponent(APP),{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({type:'signup',email:D.email,options:{email_redirect_to:APP}})});
+    cool=Date.now()+60000;tick();if(!r.ok){let j={};try{j=await r.json()}catch(e){}re.insertAdjacentHTML('afterend','');alert0(/rate/i.test(j.error_code||j.msg||'')?'Espere um pouco antes de pedir de novo.':'Não deu para reenviar agora. Tente em instantes.')}else alert0('E-mail reenviado. Confira também o Spam.')}
+  catch(x){cool=0;tick();alert0('Sem conexão. Tente de novo.')}};
+function alert0(m){let n=document.getElementById('okMsg');if(!n){n=document.createElement('p');n.id='okMsg';n.setAttribute('role','status');re.parentNode.after(n)}n.textContent=m}
+document.getElementById('okBack').onclick=()=>{f.classList.remove('sent');const em=document.getElementById('f-em');em.focus();em.select();showErr('Corrija o e-mail e toque em criar conta de novo.')};
 }
 </script>
 </body>
