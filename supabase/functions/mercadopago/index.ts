@@ -188,6 +188,7 @@ async function createCard(k: any, user: any) {
     if (old?.status === "authorized") return { id: old.id, status: old.status, url: null, already: true };
     if (old?.status === "pending" && old.init_point) return { id: old.id, status: old.status, url: old.init_point };
   }
+  if ((await ambiente()) === "teste" && !TEST_PAYER) throw new Error("Para testar o cartão no modo de teste, cadastre no Supabase o segredo MP_TEST_PAYER_EMAIL com o e-mail de um comprador de teste do Mercado Pago.");
   const trialLeft = k.plan_status === "trial" && new Date(k.trial_ends_at) > new Date();
   const paidLeft = k.paid_until && new Date(k.paid_until) > new Date();
   const start = paidLeft ? new Date(k.paid_until) : trialLeft ? new Date(k.trial_ends_at) : null;
@@ -207,7 +208,9 @@ async function createCard(k: any, user: any) {
 }
 
 const FRIENDLY: [RegExp, string][] = [
-  [/live credentials/i, "O Mercado Pago recusou porque, no modo de teste, quem paga precisa ser um comprador de teste."],
+  [/live credentials/i, "O Mercado Pago recusou esta chave de teste para Pix. Use as credenciais de um vendedor de teste ou a chave de produção."],
+  [/MP_TEST_PAYER_EMAIL/, "Para testar o cartão no modo de teste, cadastre no Supabase o segredo MP_TEST_PAYER_EMAIL com o e-mail de um comprador de teste do Mercado Pago."],
+  [/user bad request/i, "O Mercado Pago não aceitou o pagador. No modo de teste, o e-mail precisa ser de um comprador de teste que exista na sua conta."],
   [/payer.*collector|collector.*payer|same user/i, "O e-mail do pagador não pode ser o mesmo da conta que recebe. Em modo de teste, use um comprador de teste do Mercado Pago."],
   [/test user|real or test/i, "Em modo de teste, o pagamento precisa ser feito com um usuário comprador de teste do Mercado Pago."],
   [/invalid.*token|unauthorized|401/i, "A chave do Mercado Pago não foi aceita. Confira o MP_ACCESS_TOKEN no Supabase."],
