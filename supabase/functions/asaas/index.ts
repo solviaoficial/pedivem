@@ -63,8 +63,15 @@ async function ensureWebhook(email: string) {
   return { ok: true, created: true };
 }
 
+function sameText(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
 async function handleWebhook(req: Request) {
-  if (req.headers.get("asaas-access-token") !== (await hookToken())) return json({ error: "forbidden" }, 401);
+  if (!sameText(req.headers.get("asaas-access-token") ?? "", await hookToken())) return json({ error: "forbidden" }, 401);
   const ev = await req.json();
   const pay = ev.payment, sub = ev.subscription;
   const kioskId = pay?.externalReference ?? sub?.externalReference;
@@ -76,6 +83,13 @@ async function handleWebhook(req: Request) {
   switch (ev.event) {
     case "PAYMENT_CONFIRMED":
     case "PAYMENT_RECEIVED": {
+      // Nunca confiar só no aviso: confere o pagamento direto no Asaas antes de liberar o plano.
+      if (!pay?.id || !k.asaas_subscription_id) return json({ ok: true, ignored: "sem_assinatura" });
+      const real = await asaas(`/payments/${pay.id}`).catch(() => null);
+      if (!real || real.deleted || real.subscription !== k.asaas_subscription_id || !["CONFIRMED", "RECEIVED", "RECEIVED_IN_CASH"].includes(real.status)) {
+        return json({ ok: true, ignored: "pagamento_nao_confirmado" });
+      }
+      pay.dueDate = real.dueDate; pay.billingType = real.billingType;
       const until = addMonth(pay.dueDate);
       if (!k.paid_until || new Date(until) > new Date(k.paid_until)) upd.paid_until = until;
       upd.plan_status = "active";
