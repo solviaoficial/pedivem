@@ -1,0 +1,47 @@
+name: App da maquininha (APK)
+
+on:
+  push:
+    paths: ['pos-app/**', '.github/workflows/pos-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pos-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Gerar APKs (PagBank e Stone)
+        run: gradle --no-daemon assemblePagbankDebug assembleStoneDebug
+      - name: Renomear
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/pagbank/debug/*.apk out/pedivem-pos-pagbank.apk
+          cp app/build/outputs/apk/stone/debug/*.apk out/pedivem-pos-stone.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pedivem-pos-apks
+          path: pos-app/out/*.apk
+      - name: Publicar em Releases (pos-latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pos-latest
+          name: Pedivem na maquininha (teste)
+          prerelease: true
+          body: |
+            APKs de teste do Pedivem para maquininha.
+            - pedivem-pos-pagbank.apk: Moderninha Smart (PagBank)
+            - pedivem-pos-stone.apk: POS Android da Stone
+          files: pos-app/out/*.apk
