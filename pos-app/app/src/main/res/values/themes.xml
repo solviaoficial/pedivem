@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Pedivem" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">#0B4A56</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>
