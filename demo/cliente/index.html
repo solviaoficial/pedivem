@@ -218,24 +218,6 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
  setTimeout(()=>{hit.classList.add('on');document.querySelector('.vf').style.opacity='.35'},1900);
  hit.onclick=go;setTimeout(go,4200);})();
 </script>
-<header class="top"><div class="wrap">
-  <div class="brand"><span class="mark"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11a10 8 0 0 1 20 0z" fill="#fff"/><path d="M12 3v18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></span>pedivem</div>
-  <div class="where"><div><h1 id="kname">Carregando…</h1><p id="ksub">Peça direto do seu guarda-sol</p></div><div class="gs" id="gsBox" hidden><small>Guarda-sol</small><b id="gsCode"></b></div></div>
-</div></header>
-
-<main class="wrap" id="app"><div class="center"><div class="spin" aria-label="Carregando"></div></div></main>
-
-<div class="dock" id="dock" hidden><div class="wrap">
-  <button class="cartb" id="cartBtn" data-act="cart" hidden><span id="cartN"></span><span id="cartT"></span></button>
-  <div class="acts">
-    <button class="ab" id="aConta" data-act="conta"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2z"/></svg>Conta</button>
-    <button class="ab" id="aCall" data-act="call"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a2 2 0 0 1 2 2v.3A7 7 0 0 1 19 11v5l2 2v1H3v-1l2-2v-5a7 7 0 0 1 5-6.7V4a2 2 0 0 1 2-2zm-2 18h4a2 2 0 0 1-4 0z"/></svg><span id="callL">Garçom</span></button>
-    <button class="ab" id="aMsg" data-act="msgs"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v12H9l-5 4z"/></svg>Mensagem<span class="nb" id="msgN" hidden></span></button>
-  </div>
-</div></div>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-
 <script>
 (function(){
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -287,6 +269,8 @@ const hm=t=>{const d=new Date(t);return isNaN(d)?d.toString():clockFmt.format(d)
 const ini=n=>esc((n||'?').trim()[0].toUpperCase());
 const TOKEN='demo-guarda-sol-12';
 const SKEY='pv:'+TOKEN;
+// demonstração: os dados recomeçam a cada abertura, então começa sempre do zero (sem sessão nem carrinho antigos)
+try{Object.keys(localStorage).filter(k=>k.startsWith(SKEY)).forEach(k=>localStorage.removeItem(k))}catch(e){}
 const app=$('app');
 let pendRef=(()=>{try{return localStorage.getItem(SKEY+':ref')}catch(e){return null}})();
 const clearRef=()=>{pendRef=null;try{localStorage.removeItem(SKEY+':ref')}catch(e){}};
@@ -302,7 +286,7 @@ async function rpc(fn,args,tries=4){let last;for(let i=0;i<tries;i++){try{const 
 const errText=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return'Sem conexão. Tente de novo.'};
 
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('in');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('in'),3200);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
-const loadSess=()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch(e){return null}};
+const loadSess=()=>null;
 const saveSess=s=>{try{s?localStorage.setItem(SKEY,JSON.stringify(s)):localStorage.removeItem(SKEY)}catch(e){}};
 
 async function start(){
