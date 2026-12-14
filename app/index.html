@@ -106,7 +106,7 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
     <form id="fSignup" hidden>
       <h2>Comece grátis por 7 dias</h2>
       <label for="sEmail">E-mail<input id="sEmail" type="email" autocomplete="email" required></label>
-      <label for="sPass">Crie uma senha<input id="sPass" type="password" autocomplete="new-password" required minlength="6"></label>
+      <label for="sPass">Crie uma senha <span class="small">(mínimo 8 caracteres)</span><input id="sPass" type="password" autocomplete="new-password" required minlength="8"></label>
       <p class="err" id="sErr" hidden></p>
       <div class="okbox" id="sOk" hidden>Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme e depois entre aqui.</div>
       <button class="btn pri">Criar conta</button>
@@ -1022,7 +1022,7 @@ const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentCo
 
 /* ---------- auth ---------- */
 function showAuth(f){if($('tcFab')){$('tcFab').hidden=true;$('tcPanel').hidden=true;document.documentElement.style.overflow=''}$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
-const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/ja_tem_quiosque/.test(m))return'Esta conta já tem um quiosque. Entre com ele ou use outro e-mail.';if(/periodo_invalido/.test(m))return'Escolha um período de até 400 dias.';if(/permission denied|row-level security/i.test(m))return'Sua função na equipe não permite essa ação.';if(/duplicate key.*slug/i.test(m))return'slug';return m};
+const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/weak_password|Password should|at least \d+ char/i.test(m))return'A senha precisa ter pelo menos 8 caracteres.';if(/ja_tem_quiosque/.test(m))return'Esta conta já tem um quiosque. Entre com ele ou use outro e-mail.';if(/periodo_invalido/.test(m))return'Escolha um período de até 400 dias.';if(/permission denied|row-level security/i.test(m))return'Sua função na equipe não permite essa ação.';if(/duplicate key.*slug/i.test(m))return'slug';return m};
 $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('lErr').hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});b.disabled=false;
   if(error){$('lErr').textContent=errMsg(error);$('lErr').hidden=false}});
