@@ -115,6 +115,13 @@ input:focus,textarea:focus{outline:none;border-color:var(--sun)}
 .qty{display:flex;align-items:center;gap:6px}
 .qb{width:44px;height:44px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:800 22px/1 'Manrope',system-ui,sans-serif;color:var(--ink);cursor:pointer;display:grid;place-items:center}
 .qb.add{background:var(--sun);border-color:var(--sun);color:#fff}
+.qb.opt{width:auto;padding:0 14px;font-size:15px;display:flex;gap:8px;align-items:center}
+.qb.opt .on{background:#fff;color:var(--sun);border-radius:99px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;padding:0 6px}
+.it .vn{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.optq{margin:2px 0 4px;font:800 12px 'Manrope',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.opt-l{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.opt-l b{display:block;font-size:16px}.opt-l .pr{display:block}
+.opt-l.on b{color:var(--sun)}
 .qn{min-width:22px;text-align:center;font-weight:800}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
 .dock .wrap{display:grid;gap:8px}
@@ -203,11 +210,11 @@ let MENU=null,S=null,ME=null,cart=(()=>{try{return JSON.parse(localStorage.getIt
 const OST={new:['Recebido','#ff7a1a',1],preparing:['Preparando','#0b4a56',2],on_way:['A caminho','#1b9a5a',3]};
 const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao',muitos_pedidos:'Calma! Muitos pedidos em sequência. Espere um minutinho.',pedido_grande:'Pedido grande demais. Divida em duas vezes.',guarda_sol_cheio:'Este guarda-sol já tem gente demais conectada. Chame o garçom.',muitas_entradas:'Muita gente entrando ao mesmo tempo. Tente de novo em 1 minuto.',muitas_mensagens:'Espere um pouco antes de mandar outra mensagem.'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const isBiz=e=>!!e&&(e.code==='P0001'||/qr_invalido|quiosque_inativo|pedido_|conta_fechada|sessao_invalida|muit|guarda_sol_cheio|expirado/.test(e.message||''));
+const isBiz=e=>!!e&&(e.code==='P0001'||/qr_invalido|quiosque_inativo|pedido_|conta_fechada|sessao_invalida|muit|guarda_sol_cheio|expirado|esgotado|escolha_variacao/.test(e.message||''));
 let NET=true;
 function net(ok){if(ok===NET)return;NET=ok;const b=$('netb');if(b)b.hidden=ok;if(ok&&ME&&S)pollState().then(r=>{if(r===true){renderStatus();renderDock();if(sheet)renderSheet()}})}
 async function rpc(fn,args,tries=4){let last;for(let i=0;i<tries;i++){try{const r=await Promise.race([sb.rpc(fn,args),sleep(15000).then(()=>({error:{message:'timeout'}}))]);if(!r.error){net(true);return r}last=r;if(isBiz(r.error)){net(true);return r}}catch(e){last={error:{message:String(e&&e.message||e)}}}if(i<tries-1)await sleep(Math.min(6000,800*2**i)+Math.random()*400)}net(false);return last}
-const errText=e=>{const m=(e&&e.message)||'';for(const k in ERR)if(m.includes(k))return ERR[k];return'Sem conexão. Tente de novo.'};
+const errText=e=>{const m=(e&&e.message)||'';let x=m.match(/esgotado: ?([^\n]+)/);if(x)return'Não tem mais o suficiente de '+x[1]+' agora. Confira seu pedido e diminua a quantidade ou escolha outra opção.';x=m.match(/escolha_variacao: ?([^\n]+)/);if(x)return'Escolha o sabor de '+x[1]+'.';for(const k in ERR)if(m.includes(k))return ERR[k];return'Sem conexão. Tente de novo.'};
 
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('in');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('in'),3200);try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
 const loadSess=()=>{try{return JSON.parse(localStorage.getItem(SKEY))}catch(e){return null}};
@@ -217,8 +224,7 @@ async function start(){
   if(!TOKEN){fatal('QR Code incompleto','Aponte a câmera de novo para o QR Code do seu guarda-sol.');return}
   const {data,error}=await rpc('pv_menu',{p_token:TOKEN},5);
   if(error){if(isBiz(error)){fatal('Ops',errText(error));return}connecting();return}
-  MENU=data;itemsById=new Map(data.categories.flatMap(c=>c.items.map(i=>[i.id,i])));$('kname').textContent=data.kiosk.name;$('gsCode').textContent=data.umbrella;$('gsBox').hidden=false;document.title=data.kiosk.name+' · Guarda-sol '+data.umbrella;
-  {for(const k in cart)if(!itemsById.has(k))delete cart[k]}
+  setMenu(data);$('kname').textContent=data.kiosk.name;$('gsCode').textContent=data.umbrella;$('gsBox').hidden=false;document.title=data.kiosk.name+' · Guarda-sol '+data.umbrella;
   if(!data.kiosk.active){fatal('Pedidos pelo celular pausados',ERR.quiosque_inativo);return}
   ME=loadSess();
   if(ME){const ok=await refresh();if(ok===true){renderMain();loop();return}if(ok==='closed')return;if(ok==='net'){connecting();return}}
@@ -323,20 +329,29 @@ function showClosed(){
 }
 
 /* ---------- cardápio ---------- */
-let itemsById=new Map();
+let itemsById=new Map(),lineById=new Map(),optItem=null;
 const allItems=()=>Array.from(itemsById.values());
+const hasVars=i=>Array.isArray(i&&i.variants)&&i.variants.length>0;
+function setMenu(data){MENU=data;itemsById=new Map(data.categories.flatMap(c=>c.items.map(i=>[i.id,i])));lineById=new Map();
+  for(const i of itemsById.values()){if(hasVars(i))for(const v of i.variants)lineById.set(i.id+'|'+v.id,{key:i.id+'|'+v.id,item:i.id,name:i.name+' · '+v.name,price:+v.price});else lineById.set(i.id,{key:i.id,item:i.id,name:i.name,price:+i.price})}
+  for(const k in cart)if(!lineById.has(k))delete cart[k]}
+async function reloadMenu(){const {data,error}=await rpc('pv_menu',{p_token:TOKEN},2);if(error||!data||!MENU)return;const same=JSON.stringify(data.categories)===JSON.stringify(MENU.categories);setMenu(data);saveCart();if(!same&&S&&ME&&!S.me.paid&&$('dock')&&!$('dock').hidden){const y=scrollY;renderMain();scrollTo(0,y);if(sheet)renderSheet()}}
+setInterval(()=>{if(ME&&S&&MENU&&document.visibilityState==='visible'&&!busy)reloadMenu()},90000);
+const nOfItem=id=>Object.keys(cart).reduce((s,k)=>s+(k===id||k.startsWith(id+'|')?cart[k]:0),0);
+const priceLabel=i=>{if(!hasVars(i))return brl(i.price);const ps=i.variants.map(v=>+v.price);const lo=Math.min(...ps);return (Math.max(...ps)>lo?'a partir de ':'')+brl(lo)};
 const cartCount=()=>Object.values(cart).reduce((a,b)=>a+b,0);
-const cartTotal=()=>Object.keys(cart).reduce((s,id)=>s+cart[id]*(itemsById.get(id)?.price||0),0);
+const cartTotal=()=>Object.keys(cart).reduce((s,id)=>s+cart[id]*(lineById.get(id)?.price||0),0);
 function renderMain(){
   const cats=MENU.categories.filter(c=>c.items.length);
   app.innerHTML=`<div class="hello"><div><small>Pedindo como</small><b>${esc(S.me.name)}</b></div></div><div id="stat"></div>
     <nav class="chips" aria-label="Categorias">${cats.map((c,i)=>`<button class="chip${i?'':' on'}" data-act="cat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}</nav>
-    ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it${i.photo?' wp':''}">${i.photo?`<img class="ip" src="${esc(i.photo)}" alt="" loading="lazy" decoding="async" width="76" height="76">`:''}<div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}<span class="pr">${brl(i.price)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
+    ${cats.map(c=>`<section class="cat" id="c-${c.id}"><h3>${esc(c.name)}</h3>${c.items.map(i=>`<div class="it${i.photo?' wp':''}">${i.photo?`<img class="ip" src="${esc(i.photo)}" alt="" loading="lazy" decoding="async" width="76" height="76">`:''}<div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}${hasVars(i)?`<span class="vn">${i.variants.map(v=>esc(v.name)).join(' · ')}</span>`:''}<span class="pr">${priceLabel(i)}</span></div><div class="qty" id="q-${i.id}"></div></div>`).join('')}</section>`).join('')||'<p class="stage empty">O cardápio ainda está sendo montado.</p>'}
     <div class="spacer"></div>`;
   $('dock').hidden=false;
   renderQty();renderStatus();renderDock();
 }
-function renderQty(changed){saveCart();for(const i of changed?[itemsById.get(changed)]:itemsById.values()){if(!i)continue;const el=$('q-'+i.id);if(!el)continue;const n=cart[i.id]||0;el.innerHTML=n?`<button class="qb" data-act="dec" data-id="${i.id}" aria-label="Tirar um ${esc(i.name)}">−</button><span class="qn">${n}</span><button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Mais um ${esc(i.name)}">+</button>`:`<button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Adicionar ${esc(i.name)}">+</button>`}
+function renderQty(changed){saveCart();if(changed)changed=String(changed).split('|')[0];for(const i of changed?[itemsById.get(changed)]:itemsById.values()){if(!i)continue;const el=$('q-'+i.id);if(!el)continue;if(hasVars(i)){const n=nOfItem(i.id);el.innerHTML=`<button class="qb add opt" data-act="opts" data-id="${i.id}" aria-label="Escolher ${esc(i.name)}">${n?`<span class="on">${n}</span>`:''}Escolher</button>`;continue}const n=cart[i.id]||0;el.innerHTML=n?`<button class="qb" data-act="dec" data-id="${i.id}" aria-label="Tirar um ${esc(i.name)}">−</button><span class="qn">${n}</span><button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Mais um ${esc(i.name)}">+</button>`:`<button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Adicionar ${esc(i.name)}">+</button>`}
+  if(sheet==='opts')renderSheet();
   const n=cartCount();$('cartBtn').hidden=!n;$('cartN').textContent=`Ver pedido · ${n} ${n>1?'itens':'item'}`;$('cartT').textContent=brl(cartTotal())}
 function renderStatus(){
   const el=$('stat');if(!el)return;
@@ -359,9 +374,14 @@ function closeSheet(){sheet=null;const sc=document.querySelector('.scrim');if(sc
 function renderSheet(){
   const T=$('shT'),B=$('shB'),F=$('shF');if(!T)return;
   if(sheet==='cart'){
-    T.textContent='Seu pedido';const its=allItems().filter(i=>cart[i.id]);
-    B.innerHTML=its.length?its.map(i=>`<div class="line"><span>${cart[i.id]}× ${esc(i.name)}</span><span>${brl(cart[i.id]*i.price)}</span></div>`).join('')+`<div class="tot"><span>Total</span><b>${brl(cartTotal())}</b></div><p class="lead" style="font-size:14px">Vai para a sua conta. Você paga só no fim.</p>`:'<p class="empty">Nada no carrinho ainda.</p>';
+    T.textContent='Seu pedido';const its=Object.keys(cart).filter(k=>cart[k]&&lineById.has(k)).map(k=>lineById.get(k));
+    B.innerHTML=its.length?its.map(i=>`<div class="line"><span>${cart[i.key]}× ${esc(i.name)}</span><span>${brl(cart[i.key]*i.price)}</span></div>`).join('')+`<div class="tot"><span>Total</span><b>${brl(cartTotal())}</b></div><p class="lead" style="font-size:14px">Vai para a sua conta. Você paga só no fim.</p>`:'<p class="empty">Nada no carrinho ainda.</p>';
     F.innerHTML=its.length?`<button class="btn pri" data-act="send">Enviar pedido</button><button class="btn" data-act="clear">Limpar</button>`:'';
+  }else if(sheet==='opts'){
+    const i=itemsById.get(optItem);if(!i||!hasVars(i)){closeSheet();return}
+    T.textContent=i.name;
+    B.innerHTML=(i.description?`<p class="lead" style="font-size:14px;margin:0 0 6px">${esc(i.description)}</p>`:'')+`<p class="optq">Escolha uma opção</p>`+i.variants.map(v=>{const k=i.id+'|'+v.id,n=cart[k]||0;return `<div class="opt-l${n?' on':''}"><div><b>${esc(v.name)}</b><span class="pr">${brl(v.price)}</span></div><div class="qty">${n?`<button class="qb" data-act="dec" data-id="${k}" aria-label="Tirar um ${esc(i.name+' '+v.name)}">−</button><span class="qn">${n}</span>`:''}<button class="qb add" data-act="inc" data-id="${k}" aria-label="Adicionar ${esc(i.name+' '+v.name)}">+</button></div></div>`}).join('');
+    const n=nOfItem(i.id);F.innerHTML=`<button class="btn pri" data-act="close">${n?`Pronto · ${n} no pedido`:'Fechar'}</button>${cartCount()?'<button class="btn" data-act="cart">Ver pedido</button>':''}`;
   }else if(sheet==='conta'){
     T.textContent='Conta';const my=S.me.group_no,ps=S.people,mine=ps.filter(p=>p.group_no===my),others=ps.filter(p=>p.group_no!==my);
     const groups={};others.forEach(p=>(groups[p.group_no]=groups[p.group_no]||[]).push(p));
@@ -391,7 +411,8 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   switch(a){
     case'pick':{const g=+b.dataset.g;if(picked.has(g))picked.delete(g);else{picked.clear();picked.add(g)}if(sheet==='regroup')renderSheet();else stepShare.draw();return}
-    case'inc':cart[id]=(cart[id]||0)+1;renderQty(id);return;
+    case'inc':if(!lineById.has(id))return;cart[id]=(cart[id]||0)+1;renderQty(id);return;
+    case'opts':optItem=id;openSheet('opts');return;
     case'dec':cart[id]=Math.max(0,(cart[id]||0)-1);if(!cart[id])delete cart[id];renderQty(id);return;
     case'cat':{document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b));$('c-'+id).scrollIntoView({behavior:'smooth'});return}
     case'cart':openSheet('cart');return;
@@ -399,11 +420,11 @@ document.addEventListener('click',async e=>{
     case'msgs':openSheet('msgs');return;
     case'close':closeSheet();return;
     case'clear':cart={};renderQty();closeSheet();return;
-    case'send':{if(busy)return;busy=true;b.disabled=true;const items=Object.entries(cart).map(([id,qty])=>({id,qty}));
+    case'send':{if(busy)return;busy=true;b.disabled=true;const items=Object.entries(cart).map(([id,qty])=>{const [item,variant]=id.split('|');return variant?{id:item,variant,qty}:{id:item,qty}});
       if(!pendRef){pendRef=(Date.now().toString(36)+Math.random().toString(36).slice(2,10));try{localStorage.setItem(SKEY+':ref',pendRef)}catch(e){}}
       b.textContent='Enviando…';
       const {data,error}=await rpc('pv_order',{p_guest:ME.g,p_secret:ME.s,p_items:items,p_ref:pendRef},5);busy=false;b.disabled=false;
-      if(error){if(isBiz(error)){clearRef()}else{b.textContent='Tentar enviar de novo'}toast(isBiz(error)?errText(error):'Sem sinal agora. Seu pedido está guardado: toque em enviar de novo, ele não vai duplicar.');return}clearRef();cart={};saveCart();closeSheet();renderQty();toast(`Pedido #${data} enviado! Já vai sair.`);await refresh();lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);renderStatus();scrollTo({top:0,behavior:'smooth'});return}
+      if(error){if(isBiz(error)){clearRef();if(/esgotado|escolha_variacao/.test(error.message||'')){await reloadMenu();if(sheet==='cart')renderSheet()}}else{b.textContent='Tentar enviar de novo'}toast(isBiz(error)?errText(error):'Sem sinal agora. Seu pedido está guardado: toque em enviar de novo, ele não vai duplicar.');return}clearRef();cart={};saveCart();closeSheet();renderQty();toast(`Pedido #${data} enviado! Já vai sair.`);await refresh();reloadMenu();lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);renderStatus();scrollTo({top:0,behavior:'smooth'});return}
     case'call':{if(S.waiter_open){toast('O garçom já está a caminho.');return}const {error}=await rpc('pv_call',{p_guest:ME.g,p_secret:ME.s});if(error){toast(errText(error));return}toast('Garçom chamado! Já vem.');await refresh();renderDock();return}
     case'bill':{b.disabled=true;const {error}=await rpc('pv_bill',{p_guest:ME.g,p_secret:ME.s,p_all:b.dataset.all==='1'},1);if(error){b.disabled=false;toast(errText(error));return}toast('Conta pedida! O quiosque já foi avisado.');await refresh();renderDock();renderSheet();return}
     case'regroup':{picked=new Set(S.people.filter(p=>p.group_no===S.me.group_no&&p.id!==S.me.id).map(p=>p.group_no));sheet='regroup';renderSheet();return}
