@@ -492,6 +492,17 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
   </main>
 
 <style>
+.smode{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}.smode input{width:20px;height:20px;min-height:0;flex:none;margin:0;padding:0;accent-color:var(--sun)}.smode label{display:flex;gap:10px;align-items:center;justify-content:flex-start;text-align:left;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;font-weight:600;cursor:pointer;flex:1 1 200px}.smode label:has(input:checked){border-color:var(--sun);background:#fff4ee}
+.srv{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,1fr) 34px;gap:6px;align-items:center;padding:10px;border-top:1px solid var(--line)}.srv [data-f=name]{grid-column:2/4;font-weight:600}.srv .rm{grid-column:4;grid-row:1}.srv [data-f=qty]{grid-column:2}.srv select{grid-column:3}.srv.off{opacity:.55}.rrh input[type=checkbox],.srv input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;padding:0;accent-color:var(--sun)}.srv input:not([type=checkbox]),.srv select,.rri input,.rri select,.rrh select{min-width:0;width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:#fff}
+.srv small,.rri small{grid-column:2/-1;margin-top:-2px;color:var(--mut,#5b6b70);font-size:12.5px}.srv small.new,.rri small.new{color:#0a7a4f;font-weight:600}.srv small.bad,.rri small.bad,.rrv small.bad{color:#b3261e;font-weight:600}
+.srv .rm,.rri .rm{width:34px;height:34px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:18px;cursor:pointer;color:var(--ink)}
+.rrv{border:1.5px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px;display:grid;gap:6px}.rrv.off{opacity:.55}.rrh{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:center}.rrh select{font-weight:700}
+.rri{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px;gap:6px;align-items:center;padding-top:6px;border-top:1px dashed var(--line)}.rri [data-f=name]{grid-column:1/3;font-weight:600}.rri .rm{grid-column:3;grid-row:1}.rri [data-f=qty]{grid-column:1}.rri select{grid-column:2}.rri small{grid-column:1/-1}
+@media(min-width:700px){.srv{grid-template-columns:22px minmax(0,2fr) 90px 110px 34px}.srv [data-f=name]{grid-column:2/3}.srv [data-f=qty]{grid-column:3;grid-row:1}.srv select{grid-column:4;grid-row:1}.srv .rm{grid-column:5}.rri{grid-template-columns:minmax(0,2fr) 90px 110px 34px}.rri [data-f=name]{grid-column:1/2}.rri [data-f=qty]{grid-column:2;grid-row:1}.rri select{grid-column:3;grid-row:1}.rri .rm{grid-column:4}}.rrv .btn.xs{justify-self:start}
+.ways.mini{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin:12px 0}.ways.mini .way{min-height:0;padding:12px}
+.rcl{display:grid;gap:0}.rcr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.rcr b{grid-column:1}.rcr .btn{grid-column:2;grid-row:1/3}.rks{display:flex;flex-wrap:wrap;gap:4px}.rk{font-size:12.5px;padding:3px 8px;border-radius:999px;font-weight:600}.rk.ok{background:#e3f5ec;color:#0a6b45}.rk.no{background:#fdecea;color:#b3261e}
+.mmiss{margin:8px 0 4px;padding-left:20px;display:grid;gap:6px}.mmiss .switch{padding:0;text-align:left;font-weight:700}
+.stkok{color:#0a6b45;font-weight:600;margin:4px 0}.btn.xs{padding:6px 12px;font-size:13.5px;min-height:0}
 .ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;margin-bottom:18px}
 .way{position:relative;display:grid;gap:4px;justify-items:start;text-align:left;padding:16px;border-radius:20px;border:1.5px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);font:inherit;box-shadow:var(--sh);min-height:120px}
 .way:hover{border-color:var(--sun)}
@@ -597,6 +608,15 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
   <main class="page" id="pEstoque" hidden>
     <div class="ph1"><div><h2>Estoque</h2><p class="small">Cadastre os ingredientes e, em Cardápio, diga quanto cada produto usa. Com o controle ligado, cada pedido desconta sozinho, e o que acabar sai do cardápio do cliente até você repor.</p></div></div>
     <div class="card" id="stkOn"></div>
+    <div class="card" id="stkWays"><h3 class="stt">Cadastrar ou atualizar o estoque</h3><p class="small" style="margin-top:-4px">Mande do jeito que for mais fácil. Antes de salvar você confere tudo e escolhe se é o total que tem agora ou o que chegou.</p>
+      <div class="ways" role="list" style="margin-bottom:0">
+        <button class="way" role="listitem" data-act="sImp" data-v="photo"><b>Foto ou print</b><small>Lista, nota do fornecedor ou print do seu sistema</small></button>
+        <button class="way" role="listitem" data-act="sImp" data-v="voice"><b>Falar</b><small>“Tenho 5 morangos, 30 abacates e 2 litros de cachaça”</small></button>
+        <button class="way" role="listitem" data-act="sImp" data-v="text"><b>Escrever ou colar</b><small>Uma linha por insumo</small></button>
+        <button class="way" role="listitem" data-act="sImp" data-v="sheet"><b>Planilha</b><small>Excel ou CSV, com modelo pronto</small></button>
+        <button class="way" role="listitem" data-act="sImp" data-v="xml"><b>XML</b><small>Nota fiscal (NF-e) ou arquivo do seu sistema</small></button>
+      </div></div>
+    <div class="card" id="rcpCard" hidden></div>
     <div class="two">
       <div class="card" id="stkList"></div>
       <div class="stkside">
@@ -1121,8 +1141,8 @@ const DB={kiosks:[{id:K,owner_id:'own1',name:'Quiosque Maré Alta',slug:'mare-al
 DB.staff_chat=[{id:uid(),kiosk_id:K,user_id:'st1',name:'Pedro',role:'garcom',body:'Bom dia! Já abri os guarda-sóis da fileira A.',created_at:ago(95)},{id:uid(),kiosk_id:K,user_id:'st2',name:'Rita',role:'cozinha',body:'Camarão chegou agora, pode vender.',created_at:ago(62)},{id:uid(),kiosk_id:K,user_id:'own1',name:'Diego',role:'owner',body:'Perfeito. Hoje a praia vai encher, capricha na isca.',created_at:ago(58)},{id:uid(),kiosk_id:K,user_id:'st1',name:'Pedro',role:'garcom',body:'A5 pediu a conta, já tô levando a maquininha.',created_at:ago(3)}];
 // variações e estoque de exemplo
 DB.menu_variants=[['v1','Morango',14],['v2','Abacaxi',null],['v3','Maracujá',null]].map(([id,name,price],i)=>({id,kiosk_id:K,item_id:'m13',name,price,available:true,position:i,created_at:ago(3000)}));
-DB.ingredients=[['g1','Polpa de morango','un',6,3],['g2','Polpa de abacaxi','un',2,3],['g3','Polpa de maracujá','un',0,3],['g4','Copo 400 ml','un',40,10],['g5','Coco verde','un',12,5]].map(([id,name,unit,qty,low_alert],i)=>({id,kiosk_id:K,name,unit,qty,low_alert,position:i,created_at:ago(3000)}));
-DB.menu_recipes=[['m13',null,'g4',1],['m13','v1','g1',1],['m13','v2','g2',1],['m13','v3','g3',1],['m2',null,'g5',1]].map(([item_id,variant_id,ingredient_id,qty])=>({id:uid(),kiosk_id:K,item_id,variant_id,ingredient_id,qty}));
+DB.ingredients=[['g1','Polpa de morango','un',6,3],['g2','Polpa de abacaxi','un',2,3],['g3','Polpa de maracujá','un',0,3],['g4','Copo 400 ml','un',40,10],['g5','Coco verde','un',12,5],['g6','Cerveja lata','un',72,24],['g7','Refrigerante lata','un',30,12],['g8','Água mineral 500 ml','un',24,12],['g9','Cachaça','l',3.5,1],['g10','Limão','un',45,20],['g11','Açúcar','kg',2,0.5],['g12','Vodka','l',1.8,1],['g13','Morango','un',60,20],['g14','Peixe em isca','kg',4,1.5],['g15','Camarão','kg',3,1],['g16','Batata congelada','kg',6,2],['g17','Açaí','l',5,2],['g18','Banana','un',18,6],['g19','Granola','kg',1.2,0.3],['g20','Picolé','un',40,10]].map(([id,name,unit,qty,low_alert],i)=>({id,kiosk_id:K,name,unit,qty,low_alert,position:i,created_at:ago(3000)}));
+DB.menu_recipes=[['m13',null,'g4',1],['m13','v1','g1',1],['m13','v2','g2',1],['m13','v3','g3',1],['m2',null,'g5',1],['m1',null,'g6',1],['m3',null,'g7',1],['m4',null,'g8',1],['m5',null,'g9',0.05],['m5',null,'g10',2],['m5',null,'g11',0.03],['m5',null,'g4',1],['m6',null,'g12',0.05],['m6',null,'g13',4],['m6',null,'g11',0.03],['m6',null,'g4',1],['m7',null,'g14',0.5],['m8',null,'g15',0.5],['m9',null,'g16',0.4],['m11',null,'g17',0.3],['m11',null,'g18',0.5],['m11',null,'g19',0.03],['m12',null,'g20',1]].map(([item_id,variant_id,ingredient_id,qty])=>({id:uid(),kiosk_id:K,item_id,variant_id,ingredient_id,qty}));
 DB.stock_moves=[[1,'g3',-1,'pedido','',40],[2,'g4',-1,'pedido','',40],[3,'g5',24,'reposicao','Rita',180],[4,'g1',-2,'pedido','',25],[5,'g4',-2,'pedido','',25],[6,'g2',-1,'pedido','Zé',12],[7,'g4',-1,'pedido','Zé',12]].map(([id,ingredient_id,delta,reason,by_name,m])=>({id,kiosk_id:K,ingredient_id,delta,reason,by_name,created_at:ago(m)})).reverse();
 let moveSeq=7;
 const stockNeed=lines=>{const n={};lines.forEach(l=>DB.menu_recipes.filter(r=>r.item_id===l.m.id&&(!r.variant_id||r.variant_id===(l.v&&l.v.id))).forEach(r=>{n[r.ingredient_id]=(n[r.ingredient_id]||0)+r.qty*l.q}));return n};
@@ -1130,7 +1150,7 @@ window.__DB=DB;
 const HANDLERS=[];
 class Q{constructor(t){this.t=t;this.f=[];this.op='select';this.sel='*';this.opt={}}
  select(s,o){if(this.op==='select'){this.sel=s||'*';this.opt=o||{}}else this.ret=true;return this}
- eq(k,v){this.f.push(r=>r[k]===v);return this} neq(k,v){this.f.push(r=>r[k]!==v);return this}
+ eq(k,v){this.f.push(r=>r[k]===v);return this} is(k,v){this.f.push(r=>(r[k]??null)===v);return this} neq(k,v){this.f.push(r=>r[k]!==v);return this}
  gte(k,v){this.f.push(r=>r[k]>=v);return this} lt(k,v){this.f.push(r=>r[k]<v);return this} in(k,v){this.f.push(r=>v.includes(r[k]));return this}
  order(k,o){this.ord=[k,!(o&&o.ascending===false)];return this} limit(n){this.lim=n;return this} maybeSingle(){this.one=1;return this} single(){this.one=1;return this}
  insert(o){this.op='insert';this.val=o;return this} update(o){this.op='update';this.val=o;return this} delete(){this.op='delete';return this}
@@ -1192,6 +1212,11 @@ window.supabase={createClient:()=>({from:t=>new Q(t),rpc,
  auth:{getSession:async()=>({data:{session:{user:{id:'own1',email:'dono@maredalta.com.br'}}}}),onAuthStateChange(){},signInWithPassword:async()=>({error:null}),signUp:async()=>({data:{session:null},error:null}),signOut:async()=>{alert('Na prévia não dá para sair.');return{}}},
  functions:{invoke:async(n,o)=>{await new Promise(r=>setTimeout(r,1800));const k=o.body&&o.body.kind;
    if(n==='admin'&&o.body.action==='invite_staff'){const p=DB.kiosk_staff.find(x=>x.id===o.body.staff_id);return{data:{demo:true,existing:!!p?.user_id,email_sent:true,email:p?.email},error:null}}
+   if(n==='ai-menu'&&o&&o.body&&o.body.target==='stock'){const t=o.body.text;
+     if(t){const it=stockLocal(t);return it.length?{data:{items:it},error:null}:{data:null,error:{context:{json:async()=>({error:'A IA não encontrou insumos. Escreva a quantidade e o nome, por exemplo: 5 morangos.'})}}}}
+     return{data:{items:[{name:'Morango',qty:5,unit:'un'},{name:'Abacate',qty:30,unit:'un'},{name:'Cachaça',qty:2,unit:'l'},{name:'Cerveja lata',qty:48,unit:'un'},{name:'Limão',qty:3,unit:'kg'}]},error:null}}
+   if(n==='ai-menu'&&o&&o.body&&o.body.target==='recipes'){
+     return{data:{recipes:[{product:'Suco natural',variant:'Morango',ingredients:[{name:'Morango',qty:8,unit:'un'},{name:'Copo 400 ml',qty:1,unit:'un'}]},{product:'Caipiroska de morango',variant:'',ingredients:[{name:'Morango',qty:3,unit:'un'},{name:'Vodka',qty:50,unit:'ml'},{name:'Açúcar',qty:30,unit:'g'}]},{product:'Saquê',variant:'Morango',ingredients:[{name:'Morango',qty:3,unit:'un'},{name:'Saquê',qty:200,unit:'ml'}]}]},error:null}}
    if(n==='ai-menu')return{data:{items:[{name:'Caipirinha de maracujá',description:'Cachaça e maracujá',price:24,category:'Drinks'},{name:'Lula à dorê',description:'Serve 2 pessoas',price:72,category:'Porções'},{name:'Mandioca frita',description:'',price:36,category:'Porções'},{name:'Suco de abacaxi com hortelã',description:'',price:12,category:'Bebidas'},{name:'Bolinho de bacalhau',description:'6 unidades',price:null,category:'Porções'}]},error:null};
    if(n==='mercadopago'){const a=o.body&&o.body.action;
      if(a==='pix')return{data:{ambiente:'demo',pix:{id:'demo',status:'pending',value:95,qr:'00020126580014br.gov.bcb.pix0136demonstracao-pedivem-nao-pague5204000053039865406950.005802BR5907PEDIVEM6008SANTOS62070503***6304ABCD',qr64:null,expires:new Date(Date.now()+3*864e5).toISOString()}},error:null};
@@ -2425,7 +2450,7 @@ const IMP={mode:null,files:[],items:[],busy:false,rec:null,chunks:[],t0:0,timer:
 const loadScript=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Sem internet para carregar '+src.split('/').pop()));document.head.appendChild(s)});
 const TITLES={photo:'Foto ou PDF do cardápio',voice:'Ditar produtos',paste:'Colar uma lista',sheet:'Importar planilha',link:'Link de outro cardápio',model:'Cardápio pronto de praia',review:'Confira antes de salvar'};
 function impShow(title,body,foot){$('impT').textContent=title;$('impB').innerHTML=body;$('impF').innerHTML=foot||'';$('impB').scrollTop=0}
-function openImp(m){IMP.mode=m;IMP.files=[];IMP.items=[];IMP.text='';$('imp').hidden=false;document.body.style.overflow='hidden';({photo:stepPhoto,voice:stepVoice,paste:stepPaste,sheet:stepSheet,link:stepLink,model:stepModel})[m]()}
+function openImp(m){IMP.afterVoice=null;IMP.mode=m;IMP.files=[];IMP.items=[];IMP.text='';$('imp').hidden=false;document.body.style.overflow='hidden';({photo:stepPhoto,voice:stepVoice,paste:stepPaste,sheet:stepSheet,link:stepLink,model:stepModel})[m]()}
 function closeImp(){stopRec(true);$('imp').hidden=true;document.body.style.overflow=''}
 $('imp').addEventListener('click',e=>{if(e.target.id==='imp'&&!IMP.busy)closeImp()});
 const busyView=(t,sub,prog)=>`<div class="busy"><div class="spin" aria-hidden="true"></div><b>${t}</b>${sub?`<span class="small">${sub}</span>`:''}${prog?'<div class="prog"><i id="impProg"></i></div>':''}</div>`;
@@ -2434,7 +2459,7 @@ async function callAI(body){
   if(error){let m='A IA não respondeu. Tente de novo.';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
   return data.items;
 }
-function aiFail(msg,back){impShow($('impT').textContent,`<div class="tip2"><b>Não deu certo.</b> ${esc(msg)}</div><p class="small">Você pode tentar de novo, ou usar outra forma: colar a lista, planilha ou escrever um por um.</p>`,`<button class="btn" data-act="i_back" data-v="${back}">Voltar</button>`)}
+function aiFail(msg,back){if(IMP.afterVoice){sFail(msg,IMP.voiceBack||'voice');return}impShow($('impT').textContent,`<div class="tip2"><b>Não deu certo.</b> ${esc(msg)}</div><p class="small">Você pode tentar de novo, ou usar outra forma: colar a lista, planilha ou escrever um por um.</p>`,`<button class="btn" data-act="i_back" data-v="${back}">Voltar</button>`)}
 
 /* foto / PDF */
 function stepPhoto(){
@@ -2503,7 +2528,7 @@ async function transcribe(blob){
   w.onmessage=e=>{const d=e.data;
     if(d.t==='prog'&&d.p&&d.p.status==='progress'&&d.p.total){files[d.p.file]=[d.p.loaded,d.p.total];let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}const bar=$('impProg');if(bar)bar.style.width=(l/t*100).toFixed(0)+'%';const b=$('impB').querySelector('.busy b');if(b)b.textContent=`Baixando o reconhecimento de voz… ${(l/t*100).toFixed(0)}%`}
     if(d.t==='busy'){const b=$('impB').querySelector('.busy b');if(b)b.textContent='Transformando sua voz em texto…';const bar=$('impProg');if(bar)bar.parentNode.remove()}
-    if(d.t==='done'){IMP.busy=false;IMP.text=d.text;stepText(true)}
+    if(d.t==='done'){IMP.busy=false;IMP.text=d.text;if(IMP.afterVoice)IMP.afterVoice();else stepText(true)}
     if(d.t==='err'){IMP.busy=false;aiFail('O reconhecimento de voz não funcionou neste aparelho ('+d.m+'). Use “Colar uma lista” e o microfone do teclado do celular.','paste')}};
   w.postMessage({audio},[audio.buffer]);
 }
@@ -2929,8 +2954,8 @@ function renderStockHist(){
     return `<div class="sth"><span class="${d<0?'neg':'pos'}">${d>0?'+':''}${fq(d,g?g.unit:'un')}</span><div><b>${esc(g?g.name:'Ingrediente removido')}</b><small>${RS[m.reason]||m.reason}${m.by_name?' · '+esc(m.by_name):''} · ${new Date(m.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div></div>`}).join('');
 }
 function renderStock(){
-  if(!K)return;const on=!!K.stock_enabled,man=canManage();
-  $('stkOn').innerHTML=`<div class="stkrow"><div><b>Controle de estoque ${on?'ligado':'desligado'}</b><p class="small">${on?'Cada pedido desconta os ingredientes. O que acabar sai sozinho do cardápio do cliente e volta quando você repor.':'Os pedidos não descontam nada. Ligue quando os ingredientes e as receitas estiverem cadastrados.'}</p></div>${man?`<button type="button" class="tgl${on?' on':''}" data-act="stkToggle" role="switch" aria-checked="${on}" aria-label="Controle de estoque"></button>`:`<span class="stkst ${on?'on':''}">${on?'Ligado':'Desligado'}</span>`}</div>`;
+  if(!K)return;try{renderRecipes()}catch(e){}const on=!!K.stock_enabled,man=canManage();
+  $('stkOn').innerHTML=`<div class="stkrow"><div><b>Controle de estoque ${on?'ligado':'desligado'}</b><p class="small">${on?'Cada pedido desconta os ingredientes. O que acabar sai sozinho do cardápio do cliente e volta quando você repor.':'Os pedidos não descontam nada. Para ligar, cadastre os ingredientes e a receita de todos os produtos.'}</p></div>${man?`<button type="button" class="tgl${on?' on':''}" data-act="stkToggle" role="switch" aria-checked="${on}" aria-label="Controle de estoque"></button>`:`<span class="stkst ${on?'on':''}">${on?'Ligado':'Desligado'}</span>`}</div>`;
   $('fIng').hidden=!man;
   const key=JSON.stringify([K.id,on,ING,MENU.recipes,MENU.vars,MENU.items.map(i=>[i.id,i.name]),ROLE]);
   if($('stkList')._key!==key){$('stkList')._key=key;
@@ -2972,9 +2997,8 @@ document.addEventListener('submit',async e=>{
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='stkToggle'){if(!canManage())return;const on=!K.stock_enabled;
-    if(on&&!(MENU.recipes||[]).length){$('mbox').innerHTML=`<h2>Ligar o controle de estoque?</h2><p>Ainda nenhum produto tem ingredientes cadastrados, então nada vai ser descontado. Em <b>Cardápio</b>, abra um produto e diga quanto ele usa de cada ingrediente.</p><div class="acts"><button class="btn" data-act="mclose">Agora não</button><button class="btn pri" data-act="stkToggleYes">Ligar mesmo assim</button></div>`;$('modal').hidden=false;return}
+    if(on){const miss=missingRecipes();if(!MENU.items.length||miss.length){$('mbox').innerHTML=`<h2>Falta a receita de ${miss.length} ${miss.length>1?'produtos':'produto'}</h2><p>Para o estoque bater certinho, cada produto (e cada variação) precisa dizer quanto gasta de cada ingrediente. Cadastre as receitas abaixo e depois ligue o controle.</p><ul class="mmiss">${miss.slice(0,12).map(m=>`<li><button class="switch" data-act="rcpGo" data-id="${m.item.id}">${esc(m.label)}</button></li>`).join('')}${miss.length>12?`<li>e mais ${miss.length-12}</li>`:''}</ul><div class="acts"><button class="btn" data-act="mclose">Fechar</button><button class="btn pri" data-act="rcpList">Cadastrar receitas</button></div>`;$('modal').hidden=false;return}}
     await stkSetOn(on);return}
-  if(a==='stkToggleYes'){$('modal').hidden=true;await stkSetOn(true);return}
   if(a==='stkAdd'||a==='stkSet'){if(!canStock())return;const g=ING.find(x=>x.id===id);if(!g)return;const add=a==='stkAdd';
     stkModal(add?`Repor ${esc(g.name)}`:`Ajustar ${esc(g.name)}`,`<p class="small">Agora: <b>${fq(g.qty,g.unit)}</b></p><label for="sQ">${add?'Quanto chegou':'Quantidade certa agora'} (${UNITN[g.unit]||g.unit}${g.unit==='un'?'s':'s'})<input id="sQ" inputmode="decimal" autocomplete="off" required placeholder="${add?'Ex.: 10':'Ex.: 25'}"></label>`,add?'Repor':'Salvar',async f=>{const v=pnum(f.querySelector('#sQ').value);if(!(v>0)&&add)return'Digite quanto chegou.';if(!(v>=0))return'Quantidade inválida.';const r=await stkCall(g.id,add?null:v,add?v:null);if(!r)toast(add?`${g.name}: +${fq(v,g.unit)}`:`${g.name} ajustado`,'livre');return r});return}
   if(a==='stkZero'){if(!canStock())return;const g=ING.find(x=>x.id===id);if(!g)return;
@@ -3029,6 +3053,11 @@ function checkVR(){
   readVR();const seen=new Set();
   for(const v of FV){const n=v.name.trim();if(!n)return'Dê um nome para cada variação (ou remova a vazia).';if(seen.has(n.toLowerCase()))return`A variação "${n}" está repetida.`;seen.add(n.toLowerCase());if(v.price.trim()&&!(pnum(v.price)>=0))return`Preço inválido na variação "${n}".`}
   for(const r of FR){if(!r.ing&&!String(r.qty).trim())continue;if(!r.ing)return'Escolha o ingrediente em cada linha (ou remova a linha).';if(!(pnum(r.qty)>0))return'Coloque a quantidade de cada ingrediente (maior que zero).'}
+  if(K&&K.stock_enabled&&!(editingItem&&editingItem.available===false)){const ok=r=>r.ing&&pnum(r.qty)>0;
+    if(FR.some(r=>r.for==='all'&&ok(r)))return null;
+    const act=FV.filter(v=>v.available!==false&&v.name.trim());
+    if(!act.length)return'O estoque está ligado: diga quanto este produto gasta de cada ingrediente em “Ingredientes por unidade”.';
+    const sem=act.filter(v=>!FR.some(r=>r.for===v.k&&ok(r)));if(sem.length)return`O estoque está ligado: falta a receita de ${sem.map(v=>v.name.trim()).join(', ')}. Use “Vale para: todas” ou cadastre uma para cada.`}
   return null;
 }
 async function saveVR(itemId){
@@ -3062,6 +3091,206 @@ function loRows(){const out=[];for(const i of MENU.items){if(i.available===false
   else if(stockOk(i.id,null))out.push({id:i.id,name:i.name,description:i.description,price:+i.price,category_id:i.category_id})}return out}
 
 {const _fi=fillItem;fillItem=function(i){_fi(i);try{fillVR(i)}catch(e){}}}
+/* ===== Estoque: cadastrar por foto, voz, texto, planilha e XML · receitas por voz ===== */
+const SIMP={items:[],mode:'set',src:'',recipes:[]};
+const ntx=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+const sing=w=>w.length>3?w.replace(/oes$|aes$/,'ao').replace(/ns$/,'m').replace(/res$/,'r').replace(/([aeiou])s$/,'$1'):w;
+const nkey=s=>ntx(s).split(' ').filter(w=>!/^(de|do|da|dos|das|com|e)$/.test(w)).map(sing).join(' ');
+function findIng(name){const k=nkey(name);if(!k)return null;return ING.find(g=>nkey(g.name)===k)||null}
+function uNorm(u){const t=ntx(u);if(['un','g','kg','ml','l'].includes(t))return t;if(/^(kg|kilo|quilo)/.test(t))return'kg';if(/^(g|gr|grama)/.test(t))return'g';if(/^(ml|mililitro)/.test(t))return'ml';if(/^(l|lt|litro)/.test(t))return'l';return'un'}
+function convQty(q,from,to){if(from===to)return q;const f={kg:['g',1000],l:['ml',1000]};if(f[from]&&f[from][0]===to)return q*f[from][1];if(f[to]&&f[to][0]===from)return q/f[to][1];return null}
+const U_OPTS=u=>Object.keys(UNIT).map(x=>`<option value="${x}"${x===u?' selected':''}>${UNIT[x]}</option>`).join('');
+async function aiStock(body,target){
+  const {data,error}=await sb.functions.invoke('ai-menu',{body:{...body,target,kiosk_id:K.id}});
+  if(error){let m='A IA não respondeu. Tente de novo.';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
+  return target==='recipes'?data.recipes:data.items;
+}
+function sOpen(fn){IMP.mode='stock';IMP.files=[];IMP.items=[];IMP.text='';IMP.afterVoice=null;IMP.voiceBack=null;$('imp').hidden=false;document.body.style.overflow='hidden';fn()}
+function sFail(msg,back){impShow($('impT').textContent,`<div class="tip2"><b>Não deu certo.</b> ${esc(msg)}</div><p class="small">Tente de novo ou use outra forma.</p>`,`<button class="btn" data-act="s_back" data-v="${back}">Voltar</button>`)}
+async function sRun(fn,back,label){IMP.busy=true;impShow($('impT').textContent,busyView(label,'Costuma levar de 10 a 40 segundos.'),'');try{await fn();IMP.busy=false}catch(e){IMP.busy=false;sFail(e.message,back)}}
+
+/* passos de entrada (estoque: s · receitas: r) */
+const S_TIT={photo:'Foto, print ou nota do estoque',voice:'Falar o estoque',text:'Escrever o estoque',sheet:'Planilha do estoque',xml:'Arquivo XML (nota fiscal)',review:'Confira antes de salvar',rphoto:'Foto da ficha técnica',rvoice:'Falar as receitas',rtext:'Escrever as receitas',rreview:'Confira as receitas'};
+function sPhoto(kind){const rec=kind==='r';
+  const th=IMP.files.map((f,i)=>`<div style="background-image:url('${f.url}')"><button data-act="s_rmf" data-k="${kind}" data-i="${i}" aria-label="Tirar esta imagem">×</button></div>`).join('');
+  impShow(S_TIT[rec?'rphoto':'photo'],`<div class="drop" id="drop"><b>${rec?'Fotografe a ficha técnica ou a anotação das receitas':'Fotografe a lista, a nota do fornecedor ou tire um print do seu sistema'}</b><span class="small">Até 8 imagens. Também aceita PDF.</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><label class="btn pri" for="iCam">Tirar foto</label><label class="btn" for="iFiles">Escolher imagens ou PDF</label></div>
+    <input type="file" id="iCam" accept="image/*" capture="environment" class="vh"><input type="file" id="iFiles" accept="image/*,application/pdf" multiple class="vh"></div>
+    ${th?`<div class="thumbs">${th}</div>`:''}<p class="small">As imagens vão para a IA só para ler ${rec?'as receitas':'os insumos'}.</p>`,
+    `<span class="grow">${IMP.files.length?`${IMP.files.length} ${IMP.files.length>1?'imagens':'imagem'}`:''}</span><button class="btn pri" data-act="s_readPhotos" data-k="${kind}"${IMP.files.length?'':' disabled'}>Ler com IA</button>`);
+  const add=async fl=>{for(const f of fl){if(IMP.files.length>=8)break;try{if(f.type==='application/pdf'){for(const u of await pdfPages(f,8-IMP.files.length))IMP.files.push({url:u})}else if(f.type.startsWith('image/'))IMP.files.push({url:await shrinkData(f,1600,.78)})}catch(e){toast(e.message||'Não consegui abrir esse arquivo','chamando')}}sPhoto(kind)};
+  $('iCam').onchange=e=>add([...e.target.files]);$('iFiles').onchange=e=>add([...e.target.files]);
+  const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');add([...e.dataTransfer.files])};
+}
+function sVoice(kind){const rec=kind==='r';IMP.afterVoice=()=>sText(kind,true);IMP.voiceBack=rec?'rvoice':'voice';
+  impShow(S_TIT[rec?'rvoice':'voice'],`<div class="rec"><button class="recb" id="recB" data-act="i_rec" aria-label="Começar a gravar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zm7 9a7 7 0 0 1-6 6.9V21h3v2H8v-2h3v-3.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z"/></svg></button><span class="rt" id="recT">Toque para falar</span></div>
+    <div class="tip2"><b>Fale assim:</b> ${rec?'“No saquê de morango vão três morangos e duzentos mililitros de saquê. Na caipirinha de limão vão dois limões e cinquenta mililitros de cachaça.”':'“Tenho cinco morangos, trinta abacates, dois litros de cachaça e quarenta copos.”'}</div>
+    <p class="small">A voz vira texto aqui mesmo, no seu aparelho. Na primeira vez ele baixa o reconhecimento de voz (cerca de 80 MB).</p>`,
+    `<button class="btn" data-act="s_back" data-v="${kind}text">Prefiro escrever</button>`);
+}
+function sText(kind,spoken){const rec=kind==='r';IMP.spoken=!!spoken;
+  impShow(spoken?'Confira o que você falou':S_TIT[rec?'rtext':'text'],`<p class="small">${spoken?'Corrija o que precisar antes de organizar.':rec?'Escreva cada produto e o que vai em uma unidade dele.':'Uma linha por insumo, com a quantidade e a unidade.'}</p>
+    <label class="vh" for="impTxt">Texto</label><textarea id="impTxt" rows="10" style="min-height:220px;font-size:16px" placeholder="${rec?'Saquê de morango: 3 morangos, 200 ml de saquê&#10;Caipirinha de limão: 2 limões, 50 ml de cachaça, 1 copo':'5 morangos&#10;30 abacates&#10;2 litros de cachaça&#10;Copo 400 ml: 40'}">${esc(IMP.text||'')}</textarea>`,
+    `${spoken?`<button class="btn" data-act="s_back" data-v="${kind}voice">Gravar de novo</button>`:''}${rec?'':'<button class="btn" data-act="s_local">Organizar sem IA</button>'}<button class="btn pri" data-act="s_aiText" data-k="${kind}">Organizar com IA</button>`);
+}
+function sSheet(){
+  impShow(S_TIT.sheet,`<div class="drop" id="drop"><b>Escolha a planilha (.xlsx ou .csv)</b><span class="small">Colunas: nome, quantidade e unidade. A ordem e os nomes podem variar, a gente reconhece.</span><label class="btn pri" for="iSheet">Escolher planilha</label><input type="file" id="iSheet" accept=".xlsx,.xls,.csv,.ods,text/csv" class="vh"></div>
+    <p class="small">Não tem planilha? <button class="switch" data-act="s_tpl" style="padding:0">Baixe o modelo</button>, preencha e envie aqui.</p>`,'');
+  $('iSheet').onchange=async e=>{const f=e.target.files[0];if(!f)return;impShow(S_TIT.sheet,busyView('Lendo a planilha…'),'');
+    try{await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');let wb;if(/\.csv$/i.test(f.name)||f.type==='text/csv'){const buf=await f.arrayBuffer();let txt=new TextDecoder('utf-8').decode(buf);if(txt.includes('�'))txt=new TextDecoder('windows-1252').decode(buf);wb=XLSX.read(txt.replace(/^﻿/,''),{type:'string'})}else wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      let items=[];for(const n of wb.SheetNames)items=items.concat(stockRows(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:false,defval:''})));
+      if(!items.length)throw new Error('Não achei insumos com nome e quantidade nessa planilha.');sReview(items,'set','planilha')}catch(err){sFail(err.message,'sheet')}};
+}
+function stockRows(rows){
+  rows=rows.filter(r=>r.some(c=>String(c).trim()));if(!rows.length)return[];
+  const n=s=>ntx(s);let hi=rows.findIndex(r=>r.some(c=>/^(nome|insumo|ingrediente|produto|item|descricao|name)/.test(n(c))));
+  let col={name:0,qty:1,unit:2};
+  if(hi>=0){const h=rows[hi].map(n);col={name:h.findIndex(c=>/^(nome|insumo|ingrediente|produto|item|descricao|name)/.test(c)),qty:h.findIndex(c=>/(qtd|quant|estoque|saldo|qty|total)/.test(c)),unit:h.findIndex(c=>/(unid|^un$|medida|unit)/.test(c))};rows=rows.slice(hi+1)}
+  return rows.map(r=>{let q=pnum(r[col.qty]??''),u=col.unit>=0?uNorm(r[col.unit]):'un';return{name:String(r[col.name]??'').trim().slice(0,60),qty:isFinite(q)?q:null,unit:u}}).filter(i=>i.name.length>1&&!/^\d+([.,]\d+)?$/.test(i.name));
+}
+function sXml(){
+  impShow(S_TIT.xml,`<div class="drop" id="drop"><b>Escolha o arquivo XML</b><span class="small">Nota fiscal eletrônica (NF-e) do fornecedor ou o XML exportado do seu sistema.</span><label class="btn pri" for="iXml">Escolher XML</label><input type="file" id="iXml" accept=".xml,text/xml,application/xml" class="vh"></div>
+    <p class="small">Na nota fiscal, a gente pega a descrição, a quantidade e a unidade de cada produto. Preços e impostos são ignorados.</p>`,'');
+  const go=async f=>{if(!f)return;try{const txt=await f.text();const r=xmlRows(txt);if(!r.items.length)throw new Error('Não achei itens com nome e quantidade nesse XML.');sReview(r.items,r.nfe?'add':'set','xml')}catch(err){sFail(err.message,'xml')}};
+  $('iXml').onchange=e=>go(e.target.files[0]);
+  const d=$('drop');d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');d.ondrop=e=>{e.preventDefault();d.classList.remove('over');go(e.dataTransfer.files[0])};
+}
+function xmlRows(txt){
+  const doc=new DOMParser().parseFromString(txt,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('Esse arquivo não é um XML válido.');
+  const nfe=!!doc.getElementsByTagName('xProd').length,out=[];
+  const NAME=/^(xprod|nome|name|descricao|descr|produto|insumo|ingrediente|item)$/,QTY=/^(qcom|qtrib|quantidade|qtd|qtde|qty|quantity|estoque|saldo)$/,UN=/^(ucom|utrib|unidade|un|unid|unit|medida)$/;
+  for(const el of doc.getElementsByTagName('*')){
+    const kids={};for(const c of el.children)if(!c.children.length)kids[c.localName.toLowerCase()]=c.textContent.trim();
+    for(const a of el.attributes)kids[a.localName.toLowerCase()]=a.value.trim();
+    const nk=Object.keys(kids).find(k=>NAME.test(k)),qk=Object.keys(kids).find(k=>QTY.test(k));if(!nk||!qk)continue;
+    const uk=Object.keys(kids).find(k=>UN.test(k));let q=Number(String(kids[qk]).replace(',','.'));if(!isFinite(q))continue;
+    let name=kids[nk].replace(/\s+/g,' ').trim();name=name===name.toUpperCase()?name.toLowerCase().replace(/^./,c=>c.toUpperCase()):name;
+    const ur=uk?kids[uk]:'',u=uNorm(ur);if(/^(dz|duzia)/.test(ntx(ur)))q*=12;
+    out.push({name:name.slice(0,60),qty:Math.round(q*1000)/1000,unit:u});if(out.length>=300)break;
+  }
+  return{items:out,nfe};
+}
+function stockLocal(raw){
+  let t=(typeof wordsToNum==='function'?wordsToNum(raw):raw).replace(/\r/g,'');const out=[];
+  for(let line of t.split(/\n|;|,(?!\d)|\s+e\s+(?=\d)/)){line=line.replace(/^(tenho|temos|chegou|chegaram|sobrou|sobraram|estoque)\s+/i,'').trim().replace(/[.!]+$/,'');if(!line)continue;
+    let m=line.match(/^(\d+(?:[.,]\d+)?)\s*(quilos?|kg|gramas?|gr?|mililitros?|ml|litros?|lts?|l|unidades?|un|garrafas?|latas?|caixas?|pacotes?|p[cç]s?)?\b\s*(?:de\s+)?(.+)$/i);
+    if(m){out.push({name:m[3].trim().replace(/^./,c=>c.toUpperCase()).slice(0,60),qty:pnum(m[1]),unit:uNorm(m[2]||'un')});continue}
+    m=line.match(/^(.+?)\s*[:=\-–]?\s*(\d+(?:[.,]\d+)?)\s*(quilos?|kg|gramas?|g|ml|litros?|lts?|l|unidades?|un)?$/i);
+    if(m)out.push({name:m[1].trim().replace(/^./,c=>c.toUpperCase()).slice(0,60),qty:pnum(m[2]),unit:uNorm(m[3]||'un')});}
+  return out.filter(i=>i.name.length>1);
+}
+
+/* conferência do estoque */
+function sReview(items,mode,src){SIMP.mode=mode||'set';SIMP.src=src||'';
+  const seen=new Map();for(const i of items){const k=nkey(i.name);if(!k)continue;const p=seen.get(k);if(p&&p.unit===i.unit&&p.qty!=null&&i.qty!=null)p.qty+=i.qty;else if(!p)seen.set(k,{...i})}
+  SIMP.items=[...seen.values()].map(i=>({...i,on:i.qty!=null}));sDraw();
+}
+function sRowState(i){const g=findIng(i.name);if(!g)return{g:null,txt:canManage()?'Novo':'Novo (só dono ou admin cadastra)',bad:!canManage()};
+  const q=i.qty==null?null:convQty(i.qty,i.unit,g.unit);if(i.qty!=null&&q==null)return{g,txt:`Unidade diferente: cadastrado em ${UNITN[g.unit]}`,bad:true};
+  const nq=q==null?null:(SIMP.mode==='add'?+g.qty+q:q);return{g,q,txt:`Agora ${fq(g.qty,g.unit)}${nq!=null?` → ${fq(Math.round(nq*1000)/1000,g.unit)}`:''}`,bad:false};}
+function sDraw(){
+  const n=SIMP.items.filter(i=>i.on&&!sRowState(i).bad).length;
+  impShow(S_TIT.review,`<div class="smode"><label><input type="radio" name="smode" value="set"${SIMP.mode==='set'?' checked':''}> É o total que tenho agora</label><label><input type="radio" name="smode" value="add"${SIMP.mode==='add'?' checked':''}> É o que chegou (somar)</label></div>
+    <div class="rv"><div class="rvh"><span>${SIMP.items.length} ${SIMP.items.length>1?'insumos encontrados':'insumo encontrado'}</span></div>
+    ${SIMP.items.map((i,k)=>{const st=sRowState(i);return `<div class="srv${i.on?'':' off'}"><input type="checkbox" data-k="${k}" data-f="on"${i.on?' checked':''} aria-label="Usar ${esc(i.name)}"><input data-k="${k}" data-f="name" value="${esc(i.name)}" aria-label="Nome"><input data-k="${k}" data-f="qty" inputmode="decimal" value="${i.qty==null?'':String(i.qty).replace('.',',')}" placeholder="Qtd" aria-label="Quantidade"><select data-k="${k}" data-f="unit" aria-label="Unidade">${U_OPTS(i.unit)}</select><button class="rm" data-act="s_rm" data-k="${k}" aria-label="Tirar da lista">×</button><small class="${st.bad?'bad':st.g?'':'new'}">${esc(st.txt)}</small></div>`}).join('')}</div>`,
+    `<span class="grow">${n} ${n===1?'selecionado':'selecionados'}</span><button class="btn pri" data-act="s_save"${n?'':' disabled'}>Salvar no estoque</button>`);
+  const B=$('impB');
+  B.oninput=e=>{const el=e.target,k=+el.dataset.k,f=el.dataset.f;if(!f||f==='on'||f==='unit')return;const it=SIMP.items[k];if(f==='qty'){const q=pnum(el.value);it.qty=el.value.trim()&&q>=0?q:null}else it[f]=el.value;const sm=el.closest('.srv').querySelector('small'),st=sRowState(it);sm.textContent=st.txt;sm.className=st.bad?'bad':st.g?'':'new'};
+  B.onchange=e=>{const el=e.target;if(el.name==='smode'){SIMP.mode=el.value;sDraw();return}const k=+el.dataset.k,f=el.dataset.f;if(!f)return;const it=SIMP.items[k];
+    if(f==='on'){it.on=el.checked;if(it.on&&it.qty==null){it.on=false;toast('Coloque a quantidade antes de marcar','chamando')}sDraw()}else if(f==='unit'){it.unit=el.value;sDraw()}else if(f==='qty'||f==='name'){if(f==='qty'&&it.qty!=null&&!it.on)it.on=true;sDraw()}};
+}
+async function sSave(){
+  const sel=SIMP.items.filter(i=>i.on&&i.qty!=null&&i.name.trim());if(!sel.length)return;
+  IMP.busy=true;impShow(S_TIT.review,busyView(`Salvando ${sel.length} insumos…`),'');
+  let ok=0,skip=0,err=null;
+  for(const i of sel){const st=sRowState(i);if(st.bad){skip++;continue}
+    try{if(st.g){const r=SIMP.mode==='add'?await sb.rpc('pv_stock_set',{p_ingredient:st.g.id,p_qty:null,p_add:st.q}):await sb.rpc('pv_stock_set',{p_ingredient:st.g.id,p_qty:st.q,p_add:null});if(r.error)throw r.error;st.g.qty=r.data}
+      else{const {data,error}=await sb.from('ingredients').insert({kiosk_id:K.id,name:i.name.trim().slice(0,60),unit:i.unit,qty:Math.round(i.qty*1000)/1000}).select('id,name,unit,qty,low_alert,position').single();if(error)throw error;ING.push(data)}
+      ok++}catch(e){err=errMsg(e);skip++}}
+  IMP.busy=false;closeImp();stkhAt=0;menuAt=0;clearTimeout(rt);loadAll();
+  toast(`${ok} ${ok===1?'insumo salvo':'insumos salvos'} no estoque${skip?` · ${skip} não ${skip>1?'foram':'foi'} (${err||'confira a unidade'})`:''}`,skip?'chamando':'livre');
+}
+function sTpl(){const csv='﻿nome;quantidade;unidade\nMorango;5;un\nAbacate;30;un\nCachaça;2;l\nCopo 400 ml;40;un\nAçúcar;1,5;kg\n';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='modelo-estoque-pedivem.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+/* ---- receitas ---- */
+function recTargets(){const out=[];for(const i of MENU.items){const vs=varsOf(i.id);if(vs.length){out.push({key:i.id+'|',item:i,v:null,label:`${i.name} (todas as variações)`});for(const v of vs)out.push({key:i.id+'|'+v.id,item:i,v,label:`${i.name} · ${v.name}`})}else out.push({key:i.id+'|',item:i,v:null,label:i.name})}return out}
+function hasRec(itemId,varId){return (MENU.recipes||[]).some(r=>r.item_id===itemId&&(!r.variant_id||(varId&&r.variant_id===varId)))}
+function missingRecipes(){const out=[];for(const i of MENU.items){if(i.available===false)continue;const vs=varsOf(i.id).filter(v=>v.available);if(vs.length){for(const v of vs)if(!hasRec(i.id,v.id))out.push({item:i,v,label:`${i.name} · ${v.name}`})}else if(!varsOf(i.id).length&&!hasRec(i.id,null))out.push({item:i,v:null,label:i.name})}return out}
+function matchTarget(prod,variant){const T=recTargets(),p=nkey(prod),v=nkey(variant);
+  let t=T.find(x=>x.v&&nkey(x.item.name)===p&&nkey(x.v.name)===v)||(!v?T.find(x=>!x.v&&nkey(x.item.name)===p):null);
+  if(!t){t=T.find(x=>x.v&&(nkey(x.item.name+' '+x.v.name)===p||nkey(x.item.name+' de '+x.v.name)===p))||T.find(x=>!x.v&&nkey(x.item.name)===nkey(prod+' '+variant))}
+  if(!t&&p)t=T.find(x=>!x.v&&(nkey(x.item.name).includes(p)||p.includes(nkey(x.item.name))));
+  return t?t.key:'';}
+function renderRecipes(){
+  const el=$('rcpCard');if(!el)return;if(!canManage()){el.hidden=true;return}el.hidden=false;
+  const miss=missingRecipes(),on=!!(K&&K.stock_enabled);
+  const rows=MENU.items.filter(i=>i.available!==false).map(i=>{const vs=varsOf(i.id).filter(v=>v.available);
+    const parts=vs.length?vs.map(v=>{const ok=hasRec(i.id,v.id);return `<span class="rk ${ok?'ok':'no'}">${esc(v.name)}</span>`}).join(''):`<span class="rk ${hasRec(i.id,null)?'ok':'no'}">${hasRec(i.id,null)?`${(MENU.recipes||[]).filter(r=>r.item_id===i.id).length} ingrediente${(MENU.recipes||[]).filter(r=>r.item_id===i.id).length>1?'s':''}`:'Sem receita'}</span>`;
+    return `<div class="rcr"><b>${esc(i.name)}</b><span class="rks">${parts}</span><button type="button" class="btn xs" data-act="rcpEdit" data-id="${i.id}">Editar</button></div>`}).join('');
+  el.innerHTML=`<div class="stkrow" style="align-items:flex-start"><div><h3 class="stt">Receitas dos produtos</h3><p class="small" style="margin:0">Quanto cada produto gasta de cada ingrediente. ${on?'Com o estoque ligado, todos precisam ter receita.':'Para ligar o estoque, todos precisam ter receita.'}</p></div></div>
+    <div class="ways mini" role="list"><button class="way" role="listitem" data-act="rImp" data-v="voice"><b>Falar receitas</b><small>“No saquê de morango vão 3 morangos e 200 ml de saquê”</small></button><button class="way" role="listitem" data-act="rImp" data-v="text"><b>Escrever receitas</b><small>Várias de uma vez</small></button><button class="way" role="listitem" data-act="rImp" data-v="photo"><b>Foto da ficha técnica</b><small>A IA lê a anotação</small></button></div>
+    ${miss.length?`<p class="stkwarn"><b>${miss.length} ${miss.length>1?'produtos sem receita':'produto sem receita'}</b>${on?' · não estão sendo descontados do estoque':''}: ${esc(miss.slice(0,6).map(m=>m.label).join(', '))}${miss.length>6?` e mais ${miss.length-6}`:''}</p>`:(MENU.items.length?'<p class="stkok">Todos os produtos têm receita.</p>':'')}
+    <div class="rcl">${rows||'<p class="empty">Cadastre os produtos no Cardápio primeiro.</p>'}</div>`;
+}
+function rReview(recs){
+  const T=recTargets();
+  SIMP.recipes=recs.map(r=>({on:true,target:matchTarget(r.product,r.variant),said:r.product+(r.variant?' · '+r.variant:''),ings:r.ingredients.map(i=>({name:i.name,qty:i.qty,unit:i.unit}))}));
+  rDraw(T);
+}
+function rIngState(i){const g=findIng(i.name);if(!g)return{g:null,txt:'novo ingrediente',bad:false};const q=convQty(i.qty,i.unit,g.unit);if(q==null)return{g,txt:`cadastrado em ${UNITN[g.unit]}`,bad:true};return{g,q,txt:g.unit===i.unit?'cadastrado':`= ${fq(q,g.unit)}`,bad:false}}
+function rDraw(T){T=T||recTargets();const opt=t=>`<option value="">Escolha o produto…</option>${T.map(x=>`<option value="${x.key}"${x.key===t?' selected':''}>${esc(x.label)}</option>`).join('')}`;
+  const n=SIMP.recipes.filter(r=>r.on&&r.target&&r.ings.length).length;
+  impShow(S_TIT.rreview,`<p class="small">Confira o produto de cada receita. Ingredientes novos são cadastrados com estoque zero (depois é só repor). Salvar troca a receita antiga desse produto.</p>
+    <datalist id="ingNames">${ING.map(g=>`<option value="${esc(g.name)}">`).join('')}</datalist>
+    ${SIMP.recipes.map((r,k)=>`<div class="rrv${r.on?'':' off'}"><div class="rrh"><input type="checkbox" data-k="${k}" data-f="on"${r.on?' checked':''} aria-label="Usar esta receita"><select data-k="${k}" data-f="target" aria-label="Produto">${opt(r.target)}</select></div>${r.target?'':`<small class="bad">A IA entendeu “${esc(r.said)}”, mas esse produto não está no cardápio. Escolha o produto certo ou desmarque.</small>`}
+      ${r.ings.map((i,j)=>{const st=rIngState(i);return `<div class="rri"><input data-k="${k}" data-j="${j}" data-f="name" list="ingNames" value="${esc(i.name)}" aria-label="Ingrediente"><input data-k="${k}" data-j="${j}" data-f="qty" inputmode="decimal" value="${String(i.qty).replace('.',',')}" aria-label="Quantidade"><select data-k="${k}" data-j="${j}" data-f="unit" aria-label="Unidade">${U_OPTS(i.unit)}</select><button class="rm" data-act="r_rmi" data-k="${k}" data-j="${j}" aria-label="Tirar ingrediente">×</button><small class="${st.bad?'bad':st.g?'':'new'}">${esc(st.txt)}</small></div>`}).join('')}
+      <button type="button" class="btn xs" data-act="r_addi" data-k="${k}">+ Ingrediente</button></div>`).join('')}`,
+    `<span class="grow">${n} ${n===1?'receita':'receitas'}</span><button class="btn pri" data-act="r_save"${n?'':' disabled'}>Salvar receitas</button>`);
+  const B=$('impB');
+  B.oninput=e=>{const el=e.target,k=+el.dataset.k,j=el.dataset.j,f=el.dataset.f;if(!f||j==null||f==='unit')return;const i=SIMP.recipes[k].ings[+j];if(f==='qty'){const q=pnum(el.value);i.qty=q>0?q:0}else i.name=el.value;const sm=el.closest('.rri').querySelector('small'),st=rIngState(i);sm.textContent=st.txt;sm.className=st.bad?'bad':st.g?'':'new'};
+  B.onchange=e=>{const el=e.target,k=+el.dataset.k,j=el.dataset.j,f=el.dataset.f;if(!f)return;const r=SIMP.recipes[k];
+    if(f==='on'){r.on=el.checked;rDraw()}else if(f==='target'){r.target=el.value;rDraw()}else if(f==='unit'&&j!=null){r.ings[+j].unit=el.value;rDraw()}else if(j!=null)rDraw()};
+}
+async function rSave(){
+  const sel=SIMP.recipes.filter(r=>r.on&&r.target&&r.ings.some(i=>i.name.trim()&&i.qty>0));if(!sel.length)return;
+  for(const r of sel)for(const i of r.ings)if(i.name.trim()&&i.qty>0&&rIngState(i).bad){toast(`Unidade diferente em ${i.name}. Ajuste antes de salvar.`,'chamando');return}
+  const seenT=new Set();for(const r of sel){if(seenT.has(r.target)){toast('Tem duas receitas para o mesmo produto. Desmarque uma.','chamando');return}seenT.add(r.target)}
+  IMP.busy=true;impShow(S_TIT.rreview,busyView(`Salvando ${sel.length} receitas…`),'');
+  try{
+    for(const r of sel)for(const i of r.ings){if(!i.name.trim()||!(i.qty>0)||findIng(i.name))continue;
+      const {data,error}=await sb.from('ingredients').insert({kiosk_id:K.id,name:i.name.trim().slice(0,60),unit:i.unit,qty:0}).select('id,name,unit,qty,low_alert,position').single();if(error)throw error;ING.push(data)}
+    for(const r of sel){const [itemId,varId]=r.target.split('|');const want={};
+      for(const i of r.ings){if(!i.name.trim()||!(i.qty>0))continue;const g=findIng(i.name),q=convQty(i.qty,i.unit,g.unit);want[g.id]=(want[g.id]||0)+q}
+      let d=sb.from('menu_recipes').delete().eq('item_id',itemId);d=varId?d.eq('variant_id',varId):d.is('variant_id',null);const dr=await d;if(dr.error)throw dr.error;
+      const rows=Object.entries(want).map(([ing,q])=>({kiosk_id:K.id,item_id:itemId,variant_id:varId||null,ingredient_id:ing,qty:Math.round(q*1000)/1000}));
+      if(rows.length){const {error}=await sb.from('menu_recipes').insert(rows);if(error)throw error}}
+    IMP.busy=false;const fora=SIMP.recipes.filter(r=>r.on&&!r.target).length;closeImp();toast(`${sel.length} ${sel.length>1?'receitas salvas':'receita salva'}${fora?` · ${fora} sem produto ${fora>1?'ficaram':'ficou'} de fora`:''}`,fora?'chamando':'livre');menuAt=0;clearTimeout(rt);loadAll();
+  }catch(e){IMP.busy=false;sFail(errMsg(e),'rtext')}
+}
+
+/* ações */
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act;
+  if(a==='sImp'){if(!canStock())return;const v=b.dataset.v;sOpen(()=>({photo:()=>sPhoto('s'),voice:()=>sVoice('s'),text:()=>sText('s',false),sheet:sSheet,xml:sXml})[v]());return}
+  if(a==='rImp'){if(!canManage())return;if(!MENU.items.length){toast('Cadastre os produtos no Cardápio primeiro','chamando');return}const v=b.dataset.v;sOpen(()=>({photo:()=>sPhoto('r'),voice:()=>sVoice('r'),text:()=>sText('r',false)})[v]());return}
+  if(a==='rcpEdit'||a==='rcpGo'){const it=MENU.items.find(x=>x.id===b.dataset.id);$('modal').hidden=true;location.hash='cardapio';setTimeout(()=>{if(it){fillItem(it);$('fItem').scrollIntoView({behavior:'smooth',block:'start'})}else $('rcpCard')&&$('rcpCard').scrollIntoView({behavior:'smooth'})},350);return}
+  if(a==='rcpList'){$('modal').hidden=true;location.hash='estoque';setTimeout(()=>$('rcpCard')&&$('rcpCard').scrollIntoView({behavior:'smooth'}),350);return}
+  if(!a.startsWith('s_')&&!a.startsWith('r_'))return;
+  switch(a){
+    case's_rmf':IMP.files.splice(+b.dataset.i,1);sPhoto(b.dataset.k);return;
+    case's_readPhotos':{const rec=b.dataset.k==='r';sRun(async()=>{const r=await aiStock({kind:'images',images:IMP.files.map(f=>f.url)},rec?'recipes':'stock');rec?rReview(r):sReview(r,'set','foto')},rec?'rphoto':'photo',rec?'A IA está lendo as receitas…':'A IA está lendo o estoque…');return}
+    case's_back':{const v=b.dataset.v;({photo:()=>sPhoto('s'),voice:()=>sVoice('s'),text:()=>sText('s',false),stext:()=>sText('s',false),svoice:()=>sVoice('s'),sheet:sSheet,xml:sXml,rphoto:()=>sPhoto('r'),rvoice:()=>sVoice('r'),rtext:()=>sText('r',false)})[v]?.();return}
+    case's_local':{IMP.text=$('impTxt').value;const it=stockLocal(IMP.text);if(!it.length){toast('Não achei insumos com quantidade nesse texto','chamando');return}sReview(it,'set','texto');return}
+    case's_aiText':{const rec=b.dataset.k==='r';IMP.text=$('impTxt').value.trim();if(IMP.text.length<3){toast('Escreva primeiro','chamando');return}sRun(async()=>{const r=await aiStock({kind:'text',text:IMP.text,spoken:!!IMP.spoken},rec?'recipes':'stock');rec?rReview(r):sReview(r,'set','texto')},rec?(IMP.spoken?'rvoice':'rtext'):(IMP.spoken?'voice':'text'),rec?'A IA está montando as receitas…':'A IA está organizando o estoque…');return}
+    case's_tpl':sTpl();return;
+    case's_rm':SIMP.items.splice(+b.dataset.k,1);sDraw();return;
+    case's_save':sSave();return;
+    case'r_rmi':SIMP.recipes[+b.dataset.k].ings.splice(+b.dataset.j,1);rDraw();return;
+    case'r_addi':SIMP.recipes[+b.dataset.k].ings.push({name:'',qty:1,unit:'un'});rDraw();return;
+    case'r_save':rSave();return;
+  }
+});
+
 boot();
 }
 </script>
