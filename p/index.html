@@ -267,7 +267,7 @@ function groupBtn(g,on){return `<button type="button" class="grp" data-act="pick
 const joinNames=n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' e '+n[n.length-1];
 function stepShare(name){
   picked=new Set();
-  const draw=()=>{app.innerHTML=`<div class="stage stack"><div><h2>Oi, ${esc(name)}! Você está com alguém daqui?</h2><p class="lead">Já tem gente com conta aberta neste guarda-sol. Se está com eles, marque e eles confirmam no celular deles. Se acabou de chegar, siga com uma conta só sua: você não vê nem paga nada de ninguém.</p></div>${MENU.groups.map(g=>groupBtn(g,picked.has(g.group_no))).join('')}<button class="btn pri" id="goJoin">${picked.size?'Pedir para dividir com eles':'Acabei de chegar · conta só minha'}</button><p class="lead" style="margin:0;font-size:14px">Dá para mudar isso depois, na Conta.</p></div>`;
+  const draw=()=>{app.innerHTML=`<div class="stage stack"><div><h2>Oi, ${esc(name)}! Você está com alguém daqui?</h2><p class="lead">Já tem gente com conta aberta neste guarda-sol. Se está com eles, marque e eles confirmam no celular deles. Se acabou de chegar, siga com uma conta só sua: você não vê nem paga nada de ninguém.</p></div>${MENU.groups.map(g=>groupBtn(g,picked.has(g.group_no))).join('')}<button class="btn pri" id="goJoin">${picked.size?'Pedir para dividir com eles':'Conta separada · só minha'}</button><p class="lead" style="margin:0;font-size:14px">Dá para mudar isso depois, na Conta.</p></div>`;
     $('goJoin').onclick=()=>join(name,[...picked])};
   stepShare.draw=draw;draw();
 }
