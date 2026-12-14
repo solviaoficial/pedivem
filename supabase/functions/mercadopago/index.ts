@@ -20,6 +20,12 @@ function serviceKey() {
 }
 const admin = createClient(SB_URL, serviceKey(), { auth: { persistSession: false } });
 const HOOK_URL = `${SB_URL}/functions/v1/mercadopago`;
+const TEST_PAYER = (Deno.env.get("MP_TEST_PAYER_EMAIL") ?? "").trim();   // opcional: e-mail do comprador de teste
+// Em teste, o pagador precisa ser um comprador de teste; usar o e-mail real do dono gera "Unauthorized use of live credentials".
+async function payerEmail(user: any, k: any) {
+  if ((await ambiente()) !== "teste") return user.email;
+  return TEST_PAYER || `test_user_${String(k.id).replace(/-/g, "").slice(0, 10)}@testuser.com`;
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -169,7 +175,7 @@ async function createPix(k: any, user: any) {
       notification_url: HOOK_URL,
       date_of_expiration: exp,
       metadata: { kiosk_id: k.id },
-      payer: { email: user.email },
+      payer: { email: await payerEmail(user, k) },
     }),
   });
   await admin.from("kiosks").update({ mp_pix_payment_id: String(p.id) }).eq("id", k.id);
@@ -190,7 +196,7 @@ async function createCard(k: any, user: any) {
     body: JSON.stringify({
       reason: `Pedivem · ${k.name} · mensalidade (cartão)`,
       external_reference: k.id,
-      payer_email: user.email,
+      payer_email: await payerEmail(user, k),
       back_url: SITE + "#assinatura",
       status: "pending",
       auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: PRICE.card, currency_id: "BRL", ...(start ? { start_date: start.toISOString() } : {}) },
@@ -201,6 +207,7 @@ async function createCard(k: any, user: any) {
 }
 
 const FRIENDLY: [RegExp, string][] = [
+  [/live credentials/i, "O Mercado Pago recusou porque, no modo de teste, quem paga precisa ser um comprador de teste."],
   [/payer.*collector|collector.*payer|same user/i, "O e-mail do pagador não pode ser o mesmo da conta que recebe. Em modo de teste, use um comprador de teste do Mercado Pago."],
   [/test user|real or test/i, "Em modo de teste, o pagamento precisa ser feito com um usuário comprador de teste do Mercado Pago."],
   [/invalid.*token|unauthorized|401/i, "A chave do Mercado Pago não foi aceita. Confira o MP_ACCESS_TOKEN no Supabase."],
