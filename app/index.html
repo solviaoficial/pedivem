@@ -1177,6 +1177,7 @@ async function boot(){
   KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('bnav').hidden=false;$('uEmail').textContent=s.user.email;
   applyRole();renderTrial();await loadAll();
   if(epoch!==panelEpoch||!K)return;
+  posResume();
   route();subscribe();tchatInit();
 }
 const ALLOWED={admin:['painel','cozinha','historico','relatorios','cardapio','estoque','guardasois','equipe','ajustes'],garcom:['painel','cozinha','historico','guardasois','ajustes'],cozinha:['cozinha','estoque','ajustes']};
@@ -1777,7 +1778,7 @@ function renderPop(){
     }
     (u.checks||[]).forEach((c,i)=>{const old=c.ps.map(id=>pOf(u,id)).filter(Boolean);if(old.length)w.push([c.t,row('call',`Conta parada de ${esc(gName(old))}`,`Chegou ${esc(nm(u,c.by))} · ${brl(totU(u,c.ps))} em aberto`,'Foram embora',`data-act="chkGone" data-u="${esc(u.id)}" data-i="${i}"`)])});
     if(u.call)w.push([u.callT,row('call',`${esc(nm(u,u.callP))} chamou o garçom`,ago(u.callT),'A caminho',`data-act="att" data-u="${u.id}"`)]);
-    u.bills.forEach((x,i)=>{const ps=x.ps.map(id=>pOf(u,id)).filter(Boolean);w.push([x.t,row('bill',`Conta de ${esc(gName(ps))} · ${brl(totU(u,x.ps))}`,x.taken?`Maquininha a caminho · pediu ${ago(x.t)}`:`Pediu ${ago(x.t)}`,x.taken?'Recebido':'Levar maquininha',x.taken?`data-act="paidb" data-u="${esc(u.id)}" data-i="${i}"`:`data-act="takeb" data-u="${esc(u.id)}" data-i="${i}"`)])});
+    u.bills.forEach((x,i)=>{const ps=x.ps.map(id=>pOf(u,id)).filter(Boolean);w.push([x.t,row('bill',`Conta de ${esc(gName(ps))} · ${brl(totU(u,x.ps))}`,x.taken?`Maquininha a caminho · pediu ${ago(x.t)}`:`Pediu ${ago(x.t)}`,POS?'Cobrar':x.taken?'Recebido':'Levar maquininha',POS?`data-act="posb" data-u="${esc(u.id)}" data-i="${i}"`:x.taken?`data-act="paidb" data-u="${esc(u.id)}" data-i="${i}"`:`data-act="takeb" data-u="${esc(u.id)}" data-i="${i}"`)])});
     my.forEach(o=>w.push([o.t,row(['new','prep','way'][o.st],`#${o.n} · ${esc(nm(u,o.p))} · ${STN[o.st].toLowerCase()}`,`${o.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')} · ${ago(o.t)}${o.by?` · lançado por ${esc(o.by)}`:''}`,NXT[o.st][1],`data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}"`)]));
     w.sort((a,b)=>new Date(a[0])-new Date(b[0]));const wl=w.map(x=>x[1]);
     if(wl.length)h+=`<p class="lbl">Esperando · mais antigo primeiro</p><div class="wl2">${wl.join('')}</div>`;
@@ -2095,7 +2096,7 @@ function billCard(u,b,i){
   const st=b.taken?`<span class="stg on"><i></i>Maquininha a caminho · ${ago(b.taken)}</span>`:`<span class="stg"><i></i>Esperando a maquininha</span>`;
   return `<div class="qc k-bill bc${b.taken?' tk':''}"><button class="av${u.id.length>3?' long':''}" data-act="sel" data-u="${esc(u.id)}" aria-label="Abrir guarda-sol ${esc(u.id)}">${esc(u.id)}</button><div class="qm"><div class="qt"><b>${esc(gName(ps))}</b><small><span class="wt2${(Date.now()-new Date(b.t))/60000>=10&&!b.taken?' late':''}">${ago(b.t)}</span></small></div>
     <div class="btot">${brl(tot)}</div>${ps.length>1?`<ul class="its">${per}</ul>`:''}${st}
-    <div class="qa">${b.taken?`<button class="btn sm pri paid" data-act="paidb" data-u="${esc(u.id)}" data-i="${i}">Pagamento recebido</button>`:`<button class="btn sm pri take" data-act="takeb" data-u="${esc(u.id)}" data-i="${i}">Levar maquininha</button>`}</div></div></div>`;
+    <div class="qa">${POS?`<button class="btn sm pri take" data-act="posb" data-u="${esc(u.id)}" data-i="${i}">Cobrar na maquininha</button><button class="btn sm" data-act="paidb" data-u="${esc(u.id)}" data-i="${i}">Recebi em dinheiro</button>`:b.taken?`<button class="btn sm pri paid" data-act="paidb" data-u="${esc(u.id)}" data-i="${i}">Pagamento recebido</button>`:`<button class="btn sm pri take" data-act="takeb" data-u="${esc(u.id)}" data-i="${i}">Levar maquininha</button>`}</div></div></div>`;
 }
 function chime(seq){if(!som)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();let t=ac.currentTime;for(const[f,d]of seq){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.05);t+=d*.6}}catch(e){}}
 function rain(kind,n){
@@ -2116,7 +2117,7 @@ function showEvt(){
   if(chat.open)closeChat();
   box.innerHTML=`<div class="evc" role="alertdialog" aria-labelledby="evT"><div class="evg" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="14" y="6" width="36" height="52" rx="8" fill="#fff"/><rect x="20" y="13" width="24" height="14" rx="3" fill="#17b3b6"/><g fill="#06262e"><circle cx="24" cy="36" r="3"/><circle cx="32" cy="36" r="3"/><circle cx="40" cy="36" r="3"/><circle cx="24" cy="45" r="3"/><circle cx="32" cy="45" r="3"/><circle cx="40" cy="45" r="3"/></g><rect x="22" y="1" width="20" height="9" rx="2" fill="#ffb07f"/></svg></div>
     <span class="eyebrow">Pediram a conta · guarda-sol ${esc(e.code)}</span><h2 id="evT">${brl(e.total)}</h2><p>${esc(e.names)}${e.n>1?` · ${e.n} pessoas`:''}</p>
-    <div class="evb"><button class="btn pri" data-act="evtTake">Levar a maquininha</button><button class="btn ghost" data-act="evtLater">Depois</button></div>${EVQ.length>1?`<small>+${EVQ.length-1} ${EVQ.length>2?'contas esperando':'conta esperando'}</small>`:''}</div>`;
+    <div class="evb">${POS?`<button class="btn pri" data-act="evtPos">Cobrar agora</button>`:`<button class="btn pri" data-act="evtTake">Levar a maquininha</button>`}<button class="btn ghost" data-act="evtLater">Depois</button></div>${EVQ.length>1?`<small>+${EVQ.length-1} ${EVQ.length>2?'contas esperando':'conta esperando'}</small>`:''}</div>`;
   box.hidden=false;box.classList.remove('in');void box.offsetWidth;box.classList.add('in');
   chime([[784,.18],[988,.18],[1319,.42]]);rain('coin',18);try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(_){}
   clearTimeout(box._t);box._t=setTimeout(()=>{if(EVQ[0]===e)closeEvt(e.id)},20000);
@@ -2128,6 +2129,65 @@ function celebrate(total,code,names){
   chime([[523,.12],[659,.12],[784,.12],[1047,.5]]);rain('bill',26);rain('coin',22);
   const hv=document.querySelector('.hval');if(hv){hv.classList.remove('bump');void hv.offsetWidth;hv.classList.add('bump')}
   clearTimeout(el._t);el._t=setTimeout(()=>{el.hidden=true},2600);
+}
+
+/* ---------- maquininha integrada (app Pedivem POS: PagBank Smart / Stone) ---------- */
+var POS=(()=>{try{const p=window.PedivemPOS;return p&&typeof p.charge==='function'?p:null}catch(_){return null}})();
+var POSV=POS?(()=>{try{return POS.vendor()}catch(_){return''}})():'';
+if(POS)document.documentElement.classList.add('pos');
+var POSCUR=null,POSBUSY=new Set();
+function posStore(){try{return JSON.parse(localStorage.getItem('pv_pos')||'{}')}catch(_){return{}}}
+function posSave(o){try{localStorage.setItem('pv_pos',JSON.stringify(o))}catch(_){}}
+function posAsk(u,i){
+  const x=u&&u.bills[i];if(!x)return;
+  const ps=x.ps.map(id=>pOf(u,id)).filter(Boolean),total=totU(u,x.ps);
+  if(!(total>0)){toast('Essa conta está zerada.','chamando');return}
+  POSCUR={u:u.id,tab:u.tab,ps:x.ps,req:x.id,total,names:gName(ps)};
+  $('mbox').innerHTML=`<h2>Cobrar ${brl(total)}</h2><p>${esc(POSCUR.names)} · guarda-sol ${esc(u.id)}</p><p class="small">Como o cliente vai pagar?</p>
+    <div class="mlist"><button data-act="posGo" data-m="credito"><b>Crédito</b><small>À vista</small><span>›</span></button><button data-act="posGo" data-m="debito"><b>Débito</b><small>Cartão de débito</small><span>›</span></button><button data-act="posGo" data-m="pix"><b>Pix</b><small>QR Code na tela da maquininha</small><span>›</span></button></div>
+    <div class="acts"><button class="btn" data-act="mclose">Voltar</button></div>`;
+  $('modal').hidden=false;
+}
+function posCharge(m){
+  const c=POSCUR;if(!c||!POS)return;
+  const ref='PV'+Date.now().toString(36).slice(-8).toUpperCase(),cents=Math.round(c.total*100);
+  const st=posStore();st[ref]={...c,m,cents,at:Date.now()};posSave(st);
+  $('mbox').innerHTML=`<h2>${brl(c.total)}</h2><p id="posMsg"><b>Siga as instruções na maquininha.</b></p><p class="small">Não feche o Pedivem até o pagamento terminar.</p>`;
+  $('modal').hidden=false;
+  try{POS.charge(JSON.stringify({ref,amount:cents,method:m,label:'Guarda-sol '+c.u}))}catch(e){posResult({ref,ok:false,message:'Não consegui abrir o pagamento da maquininha.'})}
+}
+window.pvPosEvent=msg=>{const el=$('posMsg');if(el&&msg)el.innerHTML='<b>'+esc(String(msg))+'</b>'};
+async function posResult(r){
+  if(typeof r==='string'){try{r=JSON.parse(r)}catch(_){return}}
+  if(!r||!r.ref)return;
+  if(!K||POSBUSY.has(r.ref))return; // antes do login: posResume() entrega depois
+  const st=posStore(),p=st[r.ref];
+  if(!p){try{POS&&POS.ack(r.ref)}catch(_){}return}
+  POSBUSY.add(r.ref);try{await posApply(r,st,p)}finally{POSBUSY.delete(r.ref)}
+}
+async function posApply(r,st,p){
+  if(!r.ok){
+    delete st[r.ref];posSave(st);try{POS&&POS.ack(r.ref)}catch(_){}
+    POSCUR={u:p.u,tab:p.tab,ps:p.ps,req:p.req,total:p.total,names:p.names};
+    $('mbox').innerHTML=`<h2>Pagamento não aprovado</h2><p class="err" style="display:block">${esc(r.message||'A maquininha recusou ou o pagamento foi cancelado.')}</p><p class="small">Nada foi cobrado do cliente. A conta continua aberta.</p><div class="acts"><button class="btn" data-act="mclose">Fechar</button><button class="btn pri" data-act="posGo" data-m="${esc(p.m)}">Tentar de novo</button></div>`;
+    $('modal').hidden=false;return;
+  }
+  const {error}=await sb.rpc('pv_close_guests',{p_tab:p.tab,p_guests:p.ps});
+  if(error){
+    $('mbox').innerHTML=`<h2>Pagamento aprovado</h2><p>O cliente pagou <b>${brl(p.total)}</b>, mas não consegui fechar a conta no Pedivem agora (${esc(errMsg(error))}).</p><p class="small">Vou tentar de novo quando o painel abrir. Se preferir, toque em "Recebi em dinheiro" nessa conta. Não cobre o cliente de novo.</p><div class="acts"><button class="btn pri" data-act="posDone">Entendi</button></div>`;
+    $('modal').hidden=false;return;
+  }
+  delete st[r.ref];posSave(st);try{POS&&POS.ack(r.ref)}catch(_){}
+  $('modal').hidden=true;closeEvt(p.req);
+  celebrate(p.total,p.u,p.names+(r.brand?' · '+r.brand:''));clearTimeout(rt);rt=setTimeout(loadAll,150);
+}
+window.pvPosResult=posResult;
+function posResume(){
+  if(!POS)return;
+  try{const r=POS.takeResult();if(r)posResult(r)}catch(_){}
+  const st=posStore(),now=Date.now();let ch=false;
+  for(const k in st)if(now-st[k].at>36e5){delete st[k];ch=true}
+  if(ch)posSave(st);
 }
 
 /* ---------- abas Mapa / Fila no celular ---------- */
@@ -2578,6 +2638,10 @@ document.addEventListener('click',async e=>{
       const {error}=await sb.rpc('pv_close_guests',{p_tab:u.tab,p_guests:ids});if(error){toast('Não deu certo: '+errMsg(error),'chamando');return}await sb.from('requests').update({status:'done'}).eq('id',c.id);celebrate(tot,u.id,names);clearTimeout(rt);rt=setTimeout(loadAll,150);return}
     case'chkLeft':{const c=u&&u.checks[+b.dataset.i];if(!c)return;$('modal').hidden=true;const ids=c.ps.filter(id=>{const p=pOf(u,id);return p&&!p.paid});await act(sb.rpc('pv_mark_left',{p_tab:u.tab,p_guests:ids}),'Registrado como saída sem pagamento');return}
     case'evtLater':closeEvt(EVQ[0]&&EVQ[0].id);return;
+    case'evtPos':{const e=EVQ[0];if(!e)return;const u2=U.find(x=>x.bills.some(y=>y.id===e.id));const i=u2?u2.bills.findIndex(y=>y.id===e.id):-1;closeEvt(e.id);if(i>=0)posAsk(u2,i);return}
+    case'posb':if(u)posAsk(u,+b.dataset.i);return;
+    case'posGo':posCharge(b.dataset.m);return;
+    case'posDone':$('modal').hidden=true;return;
     case'qk':sendChat(b.dataset.v);return;
     case'inbox':showChat(null,null,b.dataset.tab||null);return;
     case'sel':select(u.id);setSeg('m');location.hash='painel';break;
