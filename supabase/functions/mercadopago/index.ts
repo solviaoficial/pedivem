@@ -35,7 +35,7 @@ async function mp(path: string, init: RequestInit = {}) {
   let j: any = null; try { j = t ? JSON.parse(t) : null; } catch { /* texto */ }
   if (!r.ok) {
     const cause = j?.cause?.[0]?.description || j?.message || t || `erro ${r.status}`;
-    const e = new Error(String(cause)); (e as any).status = r.status; throw e;
+    const e = new Error(String(cause)); (e as any).status = r.status; (e as any).raw = `${init.method ?? "GET"} ${path.replace(/\d{6,}/g, "#")} -> ${r.status} ${t.slice(0, 1500)}`; throw e;
   }
   return j;
 }
@@ -233,6 +233,7 @@ Deno.serve(async (req) => {
     }
     return json({ error: "ação desconhecida" }, 400);
   } catch (e) {
+    console.error("mp_erro", body.action, (e as any).raw ?? (e as Error).message);
     return json({ error: friendly((e as Error).message) }, 400);
   }
 });
