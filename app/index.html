@@ -108,13 +108,13 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
       <label for="sEmail">E-mail<input id="sEmail" type="email" autocomplete="email" required></label>
       <label for="sPass">Crie uma senha <span class="small">(mínimo 8 caracteres)</span><input id="sPass" type="password" autocomplete="new-password" required minlength="8"></label>
       <p class="err" id="sErr" hidden></p>
-      <div class="okbox" id="sOk" hidden>Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme e depois entre aqui.</div>
+      <div class="okbox" id="sOk" hidden>Conta criada! Mandamos um link para o seu e-mail. Toque em <b>Confirmar e-mail</b> e você volta direto para cá. Não chegou? Olhe no Spam ou em Promoções. <button type="button" class="switch inl" data-act="reSignup">Reenviar e-mail</button></div>
       <button class="btn pri">Criar conta</button>
       <button type="button" class="switch" data-act="toLogin">Já tenho conta</button>
     </form>
     <form id="fOnb" hidden>
-      <h2>Seu quiosque</h2>
-      <p class="small">Esses dados aparecem para o seu cliente no celular.</p>
+      <h2 id="oTitle">Seu quiosque</h2>
+      <p class="small" id="oSub">Esses dados aparecem para o seu cliente no celular.</p>
       <label for="oName">Nome do quiosque<input id="oName" required maxlength="60" placeholder="Ex.: Quiosque Maré Alta"></label>
       <label for="oCity">Cidade<input id="oCity" required placeholder="Ex.: Santos"></label>
       <label for="oWa">WhatsApp do quiosque<input id="oWa" inputmode="tel" placeholder="(13) 99999-9999"></label>
@@ -1155,6 +1155,9 @@ $('fSignup').addEventListener('submit',async e=>{e.preventDefault();const b=e.ta
   const {data,error}=await sb.auth.signUp({email:$('sEmail').value.trim(),password:$('sPass').value,options:{emailRedirectTo:BASE+'app/'}});b.disabled=false;
   if(error){$('sErr').textContent=errMsg(error);$('sErr').hidden=false;return}
   if(!data.session){$('sOk').hidden=false;b.hidden=true}});
+let reAt=0;document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=reSignup]');if(!b)return;const em=$('sEmail').value.trim();if(!em)return;
+  if(Date.now()<reAt){b.textContent='Espere um pouco para reenviar';return}reAt=Date.now()+60000;b.disabled=true;b.textContent='Enviando…';
+  const {error}=await sb.auth.resend({type:'signup',email:em,options:{emailRedirectTo:BASE+'app/'}});b.disabled=false;b.textContent=error?(/rate/i.test(error.message)?'Espere um pouco para reenviar':'Não deu. Tentar de novo'):'Reenviado. Confira o Spam também';if(error)reAt=0});
 $('fOnb').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('oErr').hidden=true;
   const name=$('oName').value.trim();let slug=slugify(name),tries=0,res;
   do{res=await sb.rpc('pv_create_kiosk',{p_name:name,p_slug:slug,p_city:$('oCity').value.trim(),p_whatsapp:$('oWa').value.trim()});if(res.error&&errMsg(res.error)==='slug'){slug=slugify(name).slice(0,24)+'-'+Math.random().toString(36).slice(2,6);tries++}else break}while(tries<4);
@@ -1193,7 +1196,9 @@ async function boot(){
     let isAdm=false;try{isAdm=(await sb.rpc('pv_is_admin')).data===true}catch(e){}
     if(epoch!==panelEpoch)return;
     if(isAdm){await sb.auth.signOut({scope:'local'});showAuth('fLogin');$('lErr').textContent='Esta conta não tem quiosque. Entre com o e-mail do seu quiosque.';$('lErr').hidden=false;return}
-    showAuth('fOnb');return}
+    const md=s.user.user_metadata||{};if(md.negocio&&!$('oName').value){$('oName').value=String(md.negocio).slice(0,60);$('oCity').value=String(md.cidade||'').slice(0,60);$('oWa').value=String(md.whatsapp||'').slice(0,20);
+      $('oTitle').textContent=`Falta só um passo${md.nome?', '+String(md.nome).split(' ')[0]:''}!`;$('oSub').textContent='Seus dados já estão aqui. Confira e diga quantos guarda-sóis você tem.'}
+    showAuth('fOnb');if(md.negocio)setTimeout(()=>{try{$('oQty').focus();$('oQty').select()}catch(e){}},50);return}
   KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('bnav').hidden=false;$('uEmail').textContent=s.user.email;
   applyRole();renderTrial();await loadAll();
   if(epoch!==panelEpoch||!K)return;
