@@ -1896,35 +1896,80 @@ function openRenum(){
 function renderPlan(){
   const d=Math.ceil((new Date(K.trial_ends_at)-Date.now())/864e5);
   const st=K.plan_status==='active'?'Assinatura ativa':K.plan_status==='trial'?(d>0?`Teste grátis: ${d} ${d>1?'dias restantes':'dia restante'}`:'Teste encerrado'):'Pagamento pendente';
-  $('planBox').innerHTML=`<span class="stat">${st}</span><h3 style="margin-top:14px">Pedivem Completo</h3><div class="amt"><b>R$ 95</b><span>/mês no Pix</span></div><p style="margin:0;opacity:.8">ou R$ 110/mês no cartão de crédito</p><ul><li>Guarda-sóis e pedidos ilimitados</li><li>Painel ao vivo com fila e avisos</li><li>Conta dividida por pessoa e por grupo</li><li>QR Codes prontos para imprimir</li></ul>${K.plan_status==='active'?`<p style="margin:14px 0 0;opacity:.85">Pagando no ${K.billing_method==='card'?'cartão':'Pix'}${K.paid_until?` · pago até ${new Date(K.paid_until).toLocaleDateString('pt-BR')}`:''}.</p>`:''}${K.asaas_subscription_id?`<button class="btn pri" style="width:100%;margin-top:14px" data-act="invoice">Abrir cobrança em aberto</button><button class="btn" style="width:100%;margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" data-act="subscribe">Trocar forma de pagamento</button>`:`<button class="btn pri" style="width:100%" data-act="subscribe">Assinar agora</button>`}`;
+  $('planBox').innerHTML=`<span class="stat">${st}</span><h3 style="margin-top:14px">Pedivem Completo</h3><div class="amt"><b>R$ 95</b><span>/mês no Pix</span></div><p style="margin:0;opacity:.8">ou R$ 110/mês no cartão de crédito</p><ul><li>Guarda-sóis e pedidos ilimitados</li><li>Painel ao vivo com fila e avisos</li><li>Conta dividida por pessoa e por grupo</li><li>QR Codes prontos para imprimir</li></ul>${K.plan_status==='active'?`<p style="margin:14px 0 0;opacity:.85">Pagando no ${K.billing_method==='card'?'cartão':'Pix'}${K.paid_until?` · pago até ${new Date(K.paid_until).toLocaleDateString('pt-BR')}`:''}.</p>`:''}${`<button class="btn pri" style="width:100%;margin-top:14px" data-act="payPix">Pagar com Pix · R$ 95</button>${K.mp_preapproval_id?`<button class="btn" style="width:100%;margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" data-act="billOpen">Ver assinatura no cartão</button><button class="btn" style="width:100%;margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" data-act="cardCancel">Cancelar cartão</button>`:`<button class="btn" style="width:100%;margin-top:8px;background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" data-act="payCard">Assinar no cartão · R$ 110/mês</button>`}`}`;
 }
 function renderCfg(){renderNotif();$('cName').value=K.name;$('cCity').value=K.city||'';$('cWa').value=K.whatsapp||''}
 $('fCfg').addEventListener('submit',async e=>{e.preventDefault();const rec={name:$('cName').value.trim(),city:$('cCity').value.trim(),whatsapp:$('cWa').value.trim()};
   const {error}=await sb.from('kiosks').update(rec).eq('id',K.id);if(error){$('cErr').textContent=errMsg(error);$('cErr').hidden=false;return}Object.assign(K,rec);KNAME=K.name;renderTrial();$('cErr').hidden=true;toast('Ajustes salvos','livre')});
 
 
-/* ---------- cobrança (Asaas) ---------- */
-async function callAsaas(body){
-  const {data,error}=await sb.functions.invoke('asaas',{body});
+/* ---------- cobrança (Mercado Pago) ---------- */
+let PIXPOLL=0;
+async function callPay(body){
+  const {data,error}=await sb.functions.invoke('mercadopago',{body});
   if(error){let m='Não foi possível falar com o sistema de pagamento.';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}return{error:m}}
   return{data};
 }
-function openSubscribe(){
-  let method=K.billing_method||'pix';
-  const draw=()=>{$('mbox').innerHTML=`<h2>Assinar o Pedivem</h2><p>Escolha como prefere pagar todo mês.</p>
-    <div class="rows" role="radiogroup" aria-label="Forma de pagamento"><button class="btn${method==='pix'?' pri':''}" data-pm="pix" role="radio" aria-checked="${method==='pix'}">Pix<small>R$ 95/mês</small></button><button class="btn${method==='card'?' pri':''}" data-pm="card" role="radio" aria-checked="${method==='card'}">Cartão de crédito<small>R$ 110/mês</small></button></div>
-    <form id="fSub" class="frm" style="margin-top:14px"><label for="sbName">Nome do responsável ou da empresa<input id="sbName" required minlength="3" autocomplete="name"></label><label for="sbDoc">CPF ou CNPJ<input id="sbDoc" required inputmode="numeric" placeholder="Só números"></label><p class="err" id="sbErr" hidden></p>
-    <p class="small">${K.plan_status==='trial'&&new Date(K.trial_ends_at)>new Date()?`A primeira cobrança vence no fim do seu teste, em ${new Date(K.trial_ends_at).toLocaleDateString('pt-BR')}.`:'A primeira cobrança vence hoje.'} Você recebe a cobrança no e-mail e pode cancelar quando quiser.</p>
-    <div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri" id="sbGo">${method==='card'?'Continuar para o cartão':'Gerar Pix'}</button></div></form>`;
-    $('mbox').querySelectorAll('[data-pm]').forEach(x=>x.onclick=()=>{const n=$('sbName').value,d=$('sbDoc').value;method=x.dataset.pm;draw();$('sbName').value=n;$('sbDoc').value=d});
-    $('fSub').onsubmit=async e=>{e.preventDefault();const go=$('sbGo');go.disabled=true;go.textContent='Gerando cobrança…';$('sbErr').hidden=true;
-      const {data,error}=await callAsaas({action:'subscribe',method,name:$('sbName').value.trim(),cpfCnpj:$('sbDoc').value});
-      if(error||!data.invoice){go.disabled=false;go.textContent='Tentar de novo';$('sbErr').textContent=error||'A cobrança não foi gerada. Tente de novo.';$('sbErr').hidden=false;return}
-      const {data:kk}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(kk)K=kk;renderTrial();renderPlan();
-      $('mbox').innerHTML=`<h2>Cobrança criada</h2>${data.ambiente==='teste'?'<p class="err" style="display:block"><b>Cobrança de TESTE (sandbox).</b> Este QR Code não funciona em banco de verdade. Para cobrar de verdade, troque a chave do Asaas pela chave de produção.</p>':''}<p>${data.invoice.billingType==='CREDIT_CARD'?'Abra a página segura do Asaas para cadastrar o cartão. As próximas mensalidades saem sozinhas.':'Abra a página do Asaas para pagar com o QR Code Pix. Todo mês chega uma nova cobrança no seu e-mail.'}</p><p><b>${brl(data.invoice.value)}</b> · vence em ${new Date(data.invoice.due+'T12:00').toLocaleDateString('pt-BR')}</p><div class="acts"><button class="btn" data-act="mclose">Depois</button><a class="btn pri" href="${esc(data.invoice.url)}" target="_blank" rel="noopener">${data.invoice.billingType==='CREDIT_CARD'?'Cadastrar cartão':'Pagar com Pix'}</a></div>`};
-  };
-  draw();$('modal').hidden=false;
+const payTestNote=a=>a==='teste'?'<p class="err" style="display:block;margin:0 0 10px"><b>Modo de TESTE.</b> Este pagamento é só simulação e não funciona em banco de verdade. Para cobrar de verdade, a chave do Mercado Pago precisa ser a de produção.</p>':'';
+async function refreshK(){const {data:kk}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(kk)K=kk;renderTrial();if(view==='assinatura')renderPlan()}
+function stopPixPoll(){clearInterval(PIXPOLL);PIXPOLL=0}
+function showPix(p,amb){
+  stopPixPoll();
+  const before=K.paid_until||'';
+  $('mbox').innerHTML=`<h2>Pague com Pix</h2>${payTestNote(amb)}<p>Abra o app do seu banco, escolha <b>Pix › Pagar com QR Code</b> ou <b>Pix Copia e Cola</b>.</p>
+    <div style="display:grid;justify-items:center;gap:10px;margin:6px 0 12px">${p.qr64?`<img alt="QR Code Pix" src="data:image/png;base64,${esc(p.qr64)}" style="width:min(240px,70vw);height:auto;border-radius:14px;background:#fff;padding:8px;border:1px solid var(--line)">`:''}
+    <b style="font:800 22px/1 'Unbounded',system-ui,sans-serif">${brl(p.value||95)}</b>${p.expires?`<span class="small">Vale até ${new Date(p.expires).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span>`:''}</div>
+    ${p.qr?`<label for="pixCode">Pix Copia e Cola<textarea id="pixCode" readonly rows="3" style="width:100%;font:500 12px/1.4 ui-monospace,monospace;resize:none">${esc(p.qr)}</textarea></label><button class="btn" style="width:100%;margin-top:8px" data-act="pixCopy">Copiar código Pix</button>`:''}
+    <p class="small" id="pixSt" style="margin-top:12px">Assim que o pagamento cair, o plano é liberado aqui sozinho.</p>
+    <div class="acts"><button class="btn" data-act="mclose">Fechar</button><button class="btn pri" data-act="pixCheck">Já paguei</button></div>`;
+  $('modal').hidden=false;
+  PIXPOLL=setInterval(async()=>{if($('modal').hidden||!$('pixSt')){stopPixPoll();return}const r=await callPay({action:'status'});if(r.error)return;await refreshK();if((K.paid_until||'')!==before&&K.plan_status==='active'){stopPixPoll();pixDone()}},7000);
 }
+function pixDone(){$('mbox').innerHTML=`<h2>Pagamento confirmado!</h2><p>Seu plano está ativo${K.paid_until?` até <b>${new Date(K.paid_until).toLocaleDateString('pt-BR')}</b>`:''}. Obrigado!</p><div class="acts"><button class="btn pri" data-act="mclose">Fechar</button></div>`;toast('Pagamento confirmado. Plano ativo!','livre')}
+async function payPix(b){
+  if(b)b.disabled=true;const r=await callPay({action:'pix'});if(b)b.disabled=false;
+  if(r.error||!r.data.pix){toast(r.error||'O Pix não foi gerado. Tente de novo.','chamando');return}
+  await refreshK();showPix(r.data.pix,r.data.ambiente);
+}
+async function payCard(b){
+  if(b)b.disabled=true;const r=await callPay({action:'card'});if(b)b.disabled=false;
+  if(r.error||!r.data.card){toast(r.error||'Não foi possível abrir o cartão. Tente de novo.','chamando');return}
+  await refreshK();
+  if(r.data.card.already){toast('A assinatura no cartão já está ativa.','livre');return}
+  $('mbox').innerHTML=`<h2>Assinar no cartão</h2>${payTestNote(r.data.ambiente)}<p>Você vai para a página segura do Mercado Pago para cadastrar o cartão. A mensalidade de <b>${brl(110)}</b> passa a ser cobrada sozinha todo mês${K.plan_status==='trial'&&new Date(K.trial_ends_at)>new Date()?`, a partir do fim do seu teste (${new Date(K.trial_ends_at).toLocaleDateString('pt-BR')})`:''}. Dá para cancelar quando quiser.</p>
+    <div class="acts"><button class="btn" data-act="mclose">Depois</button><a class="btn pri" href="${esc(r.data.card.url)}" target="_blank" rel="noopener">Cadastrar cartão</a></div>`;
+  $('modal').hidden=false;
+}
+function openSubscribe(){
+  const trial=K.plan_status==='trial'&&new Date(K.trial_ends_at)>new Date();
+  $('mbox').innerHTML=`<h2>Assinar o Pedivem</h2><p>Escolha como prefere pagar a mensalidade.</p>
+    <div class="rows" style="display:grid;gap:10px"><button class="btn pri" data-act="payPix">Pix · ${brl(95)}/mês<small>Você paga um Pix por mês, sem cadastro de cartão</small></button><button class="btn" data-act="payCard">Cartão de crédito · ${brl(110)}/mês<small>Cobrança automática todo mês</small></button></div>
+    <p class="small" style="margin-top:12px">${trial?`Pagando agora você não perde os dias grátis: o mês pago começa a contar no fim do teste (${new Date(K.trial_ends_at).toLocaleDateString('pt-BR')}).`:'O plano é liberado assim que o pagamento cair.'} Pagamento processado pelo Mercado Pago.</p>
+    <div class="acts"><button class="btn" data-act="mclose">Cancelar</button></div>`;
+  $('modal').hidden=false;
+}
+async function openBilling(b){
+  if(b)b.disabled=true;const r=await callPay({action:'status'});if(b)b.disabled=false;
+  if(r.error){toast(r.error,'chamando');return}
+  await refreshK();
+  if(r.data.pix){showPix(r.data.pix,r.data.ambiente);return}
+  if(r.data.card&&r.data.card.status==='pending'&&r.data.card.url){window.open(r.data.card.url,'_blank','noopener');return}
+  toast('Nenhuma cobrança em aberto agora.','livre');
+}
+async function cardCancel(b){
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.dataset.l=b.textContent;b.textContent='Toque de novo para cancelar o cartão';setTimeout(()=>{b.classList.remove('sure');b.textContent=b.dataset.l},4000);return}
+  b.disabled=true;const r=await callPay({action:'card_cancel'});b.disabled=false;
+  if(r.error){toast(r.error,'chamando');return}await refreshK();toast('Assinatura no cartão cancelada. O plano vale até a data já paga.','livre');
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='payPix'){payPix(b);return}
+  if(a==='payCard'){payCard(b);return}
+  if(a==='billOpen'){openBilling(b);return}
+  if(a==='cardCancel'){cardCancel(b);return}
+  if(a==='pixCopy'){const t=$('pixCode');if(!t)return;(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('Código Pix copiado','livre')).catch(()=>{t.select();document.execCommand('copy');toast('Código Pix copiado','livre')});return}
+  if(a==='pixCheck'){b.disabled=true;callPay({action:'status'}).then(async r=>{b.disabled=false;await refreshK();if(K.plan_status==='active'&&!(r.data&&r.data.pix)){stopPixPoll();pixDone()}else toast('Ainda não caiu. Pode levar alguns segundos depois de pagar.','chamando')});return}
+  if(a==='mclose')stopPixPoll();
+});
 
 
 
@@ -2444,7 +2489,7 @@ document.addEventListener('click',async e=>{
     case'renCat':{const c=MENU.cats.find(x=>x.id===id);$('mbox').innerHTML=`<h2>Renomear categoria</h2><form id="fCat" class="frm"><label for="catN">Nome<input id="catN" required maxlength="30" value="${esc(c.name)}"></label><div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri">Salvar</button></div></form>`;$('modal').hidden=false;$('fCat').onsubmit=async ev=>{ev.preventDefault();$('modal').hidden=true;await act(sb.from('menu_categories').update({name:$('catN').value.trim()}).eq('id',id),'Categoria salva')};return}
     case'delCat':await act(sb.from('menu_categories').delete().eq('id',id),'Categoria excluída');return;
     case'subscribe':openSubscribe();return;
-    case'invoice':{b.disabled=true;const {data,error}=await callAsaas({action:'status'});b.disabled=false;if(error||!data.invoice){toast(error||'Nenhuma cobrança em aberto agora.','livre');return}if(data.ambiente==='teste')toast('Atenção: cobrança de TESTE. O QR Code não funciona em banco de verdade.','chamando');window.open(data.invoice.url,'_blank','noopener');return}
+    case'invoice':openBilling(b);return;
     case'seg':setSeg(b.dataset.v);return;
     case'notif':{if(!('Notification' in window)){toast('Este navegador não aceita avisos.','chamando');return}const p=await Notification.requestPermission();renderNotif();if(p==='granted')notify('Avisos ativados','Você vai ser avisado de pedidos e contas.');return}
     case'more':{const L=[['relatorios','Relatórios','Faturamento e mais vendidos'],['guardasois','Guarda-sóis e QR',canManage()?'Nomes, posições e plaquinhas':'Mostrar QR Codes aos clientes'],['equipe','Equipe','Administradores, garçons e cozinha'],['assinatura','Assinatura','Plano e pagamento'],['ajustes','Ajustes','Dados do quiosque e conta']].filter(x=>canSee(x[0]));
