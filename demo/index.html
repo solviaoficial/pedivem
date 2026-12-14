@@ -1379,7 +1379,8 @@ function subscribe(){
 setInterval(async()=>{if(!K)return;const epoch=panelEpoch;const {data}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(epoch!==panelEpoch||!K)return;if(data){K=data;renderTrial();if(view==='assinatura')renderPlan()}if(view==='painel')loadAll()},30000);
 
 function beep(f){if(!som)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)}catch(e){}}
-function toast(msg,k){const box=$('toasts'),d=document.createElement('div');d.className='toast';d.innerHTML=`<i style="background:${SC[k]||'#0b4a56'}"></i>`;d.append(msg);box.prepend(d);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>d.remove(),4500)}
+function toastBox(){let b=$('toasts');if(b&&b.offsetParent)return b;let g=document.getElementById('toastsG');if(!g){g=document.createElement('div');g.id='toastsG';g.className='toasts';g.setAttribute('aria-live','polite');g.style.cssText='position:fixed;top:auto;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9999;max-width:min(92vw,420px);justify-items:center';document.body.append(g)}return g}
+function toast(msg,k){const box=toastBox(),d=document.createElement('div');d.className='toast';d.innerHTML=`<i style="background:${SC[k]||'#0b4a56'}"></i>`;d.append(msg);box.prepend(d);while(box.children.length>3)box.lastChild.remove();setTimeout(()=>d.remove(),4500)}
 function ding(msg,f,k){toast(msg,k);beep(f)}
 async function act(p,okMsg){const {error}=await p;if(error){toast('Não deu certo: '+errMsg(error),'chamando');return false}if(okMsg)toast(okMsg,'livre');menuAt=0;clearTimeout(rt);rt=setTimeout(loadAll,150);return true}
 
@@ -2038,14 +2039,16 @@ function showPix(p,amb){
   PIXPOLL=setInterval(async()=>{if($('modal').hidden||!$('pixSt')){stopPixPoll();return}const r=await callPay({action:'status'});if(r.error)return;await refreshK();if((K.paid_until||'')!==before&&K.plan_status==='active'){stopPixPoll();pixDone()}},7000);
 }
 function pixDone(){$('mbox').innerHTML=`<h2>Pagamento confirmado!</h2><p>Seu plano está ativo${K.paid_until?` até <b>${new Date(K.paid_until).toLocaleDateString('pt-BR')}</b>`:''}. Obrigado!</p><div class="acts"><button class="btn pri" data-act="mclose">Fechar</button></div>`;toast('Pagamento confirmado. Plano ativo!','livre')}
+function busyBtn(b,t){if(!b)return()=>{};const h=b.innerHTML;b.disabled=true;b.textContent=t;return()=>{b.disabled=false;b.innerHTML=h}}
+function payErr(t,m){$('mbox').innerHTML=`<h2>${esc(t)}</h2><p class="err" style="display:block">${esc(m)}</p><div class="acts"><button class="btn pri" data-act="mclose">Fechar</button></div>`;$('modal').hidden=false}
 async function payPix(b){
-  if(b)b.disabled=true;const r=await callPay({action:'pix'});if(b)b.disabled=false;
-  if(r.error||!r.data.pix){toast(r.error||'O Pix não foi gerado. Tente de novo.','chamando');return}
+  const l=busyBtn(b,'Gerando Pix…');const r=await callPay({action:'pix'});l();
+  if(r.error||!r.data||!r.data.pix){payErr('Não foi possível gerar o Pix',r.error||'O Pix não foi gerado. Tente de novo.');return}
   await refreshK();showPix(r.data.pix,r.data.ambiente);
 }
 async function payCard(b){
-  if(b)b.disabled=true;const r=await callPay({action:'card'});if(b)b.disabled=false;
-  if(r.error||!r.data.card){toast(r.error||'Não foi possível abrir o cartão. Tente de novo.','chamando');return}
+  const l=busyBtn(b,'Abrindo…');const r=await callPay({action:'card'});l();
+  if(r.error||!r.data||!r.data.card){payErr('Não foi possível abrir o cartão',r.error||'Tente de novo em instantes.');return}
   await refreshK();
   if(r.data.card.already){toast('A assinatura no cartão já está ativa.','livre');return}
   $('mbox').innerHTML=`<h2>Assinar no cartão</h2>${payTestNote(r.data.ambiente)}<p>Você vai para a página segura do Mercado Pago para cadastrar o cartão. A mensalidade de <b>${brl(110)}</b> passa a ser cobrada sozinha todo mês${K.plan_status==='trial'&&new Date(K.trial_ends_at)>new Date()?`, a partir do fim do seu teste (${new Date(K.trial_ends_at).toLocaleDateString('pt-BR')})`:''}. Dá para cancelar quando quiser.</p>
