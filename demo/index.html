@@ -675,6 +675,9 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 .bar::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(520px 160px at 88% -40%,rgba(255,140,70,.28),transparent 70%)}
 .kname{font:600 14px 'Unbounded',system-ui,sans-serif;opacity:.95;letter-spacing:.01em;padding-left:16px;border-left:1px solid rgba(255,255,255,.14)}
 .trial{background:transparent;border:1px solid rgba(255,190,140,.45);color:#ffd9c2;letter-spacing:.02em}
+.trial.soon{border-color:#ffb23f;color:#ffd38a}
+.pinfo{display:grid;gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}.pinfo div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;font-size:14px}.pinfo div+div{border-top:1px solid var(--line)}.pinfo span{color:var(--mute)}.pinfo b{text-align:right;white-space:nowrap}
+.pbig{display:grid;justify-items:center;gap:2px;padding:14px;border-radius:18px;background:var(--head);color:#fff;text-align:center}.pbig small{opacity:.75;font-size:13px}.pbig b{font:800 26px/1.1 'Unbounded',system-ui,sans-serif}.pbig.late{background:#7a1d1f}.pbig.soon{background:#7a4a0c}
 .trial.late{background:#e23b3e;border-color:#e23b3e;color:#fff}
 .tabs{gap:2px}
 .tab{font-weight:700;color:rgba(255,255,255,.6);border-bottom-width:2px;letter-spacing:.01em}
@@ -1284,10 +1287,19 @@ sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(
 
 function renderTrial(){
   const t=$('trial'),now=Date.now();let txt,late=false;
-  if(K.plan_status==='active'){txt='Assinatura ativa'}
+  let soon=false;t.dataset.act='go';
+  if(K.plan_status==='active'){
+    const pu=K.paid_until?new Date(K.paid_until):null,d=pu?Math.ceil((pu-now)/864e5):null,dm=pu?pu.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'';
+    const card=K.billing_method==='card'&&K.mp_preapproval_id;
+    t.dataset.act='planInfo';
+    if(d===null)txt='Assinatura ativa';
+    else if(d<=0){txt='Venceu · pagar';late=true}
+    else if(d<=5&&!card){txt=`Vence em ${d} ${d>1?'dias':'dia'}`;soon=true}
+    else txt=`Ativo · ${card?'renova':'vence'} ${dm}`;
+  }
   else if(K.plan_status==='trial'){const d=Math.ceil((new Date(K.trial_ends_at)-now)/864e5);if(d>0)txt=`Teste grátis · ${d} ${d>1?'dias':'dia'}`;else{txt='Teste encerrado · assinar';late=true}}
   else{txt='Pagamento pendente';late=true}
-  t.textContent=txt;t.classList.toggle('late',late);$('kName').textContent=K.name;
+  t.textContent=txt;t.classList.toggle('late',late);t.classList.toggle('soon',soon);t.setAttribute('aria-label',t.dataset.act==='planInfo'?txt+'. Ver detalhes da assinatura':txt);$('kName').textContent=K.name;
 }
 
 /* ---------- dados ---------- */
@@ -2059,6 +2071,25 @@ async function payCard(b){
     <div class="acts"><button class="btn" data-act="mclose">Depois</button><a class="btn pri" href="${esc(r.data.card.url)}" target="_blank" rel="noopener">Cadastrar cartão</a></div>`;
   $('modal').hidden=false;
 }
+async function openPlanInfo(){
+  const now=Date.now(),pu=K.paid_until?new Date(K.paid_until):null,d=pu?Math.ceil((pu-now)/864e5):null;
+  const card=K.billing_method==='card'&&K.mp_preapproval_id,grace=pu?new Date(pu.getTime()+3*864e5):null;
+  const fd=x=>x.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  let last=null;try{const {data}=await sb.from('billing_payments').select('amount,method,created_at,paid_until').eq('kiosk_id',K.id).order('created_at',{ascending:false}).limit(1);last=data&&data[0]}catch(e){}
+  const cls=d!==null&&d<=0?'late':(d!==null&&d<=5&&!card?'soon':'');
+  const head=d===null?'<small>Assinatura</small><b>Ativa</b>':d<=0?`<small>Venceu em ${pu.toLocaleDateString('pt-BR')}</small><b>Pague para continuar</b>`:`<small>${card?'Próxima cobrança no cartão':'Sua assinatura vence em'}</small><b>${d} ${d>1?'dias':'dia'}</b><small>${fd(pu)}</small>`;
+  $('mbox').innerHTML=`<h2>Sua assinatura</h2><div class="pbig ${cls}">${head}</div>
+    <div class="pinfo">
+      <div><span>Plano</span><b>Pedivem Completo</b></div>
+      <div><span>Situação</span><b>${d!==null&&d<=0?'Vencida':'Ativa'}</b></div>
+      <div><span>Pagamento</span><b>${card?'Cartão · R$ 110/mês':'Pix · R$ 95/mês'}</b></div>
+      ${pu?`<div><span>${card?'Pago até':(d!==null&&d<=0?'Venceu em':'Vence em')}</span><b>${pu.toLocaleDateString('pt-BR')}</b></div>`:''}
+      ${last?`<div><span>Último pagamento</span><b>${brl(Number(last.amount))} · ${new Date(last.created_at).toLocaleDateString('pt-BR')}</b></div>`:''}
+    </div>
+    <p class="small" style="margin:0">${card?'A mensalidade é cobrada sozinha no cartão todo mês. Você pode cancelar quando quiser em Assinatura.':`O Pix não renova sozinho. Pode pagar o próximo mês a qualquer momento: os dias se somam, você não perde nada.${d!==null&&d<=0&&grace>new Date()?` O sistema continua funcionando até ${grace.toLocaleDateString('pt-BR')}.`:''}`}</p>
+    <div class="acts" style="display:grid;grid-template-columns:1fr 1.7fr;gap:10px;white-space:nowrap"><button class="btn" data-act="mclose">Fechar</button>${card?'<button class="btn pri" data-act="planGo">Gerenciar</button>':`<button class="btn pri" data-act="payPix">${d!==null&&d<=0?'Pagar':'Adiantar'} · R$ 95</button>`}</div>`;
+  $('modal').hidden=false;
+}
 function openSubscribe(){
   const trial=K.plan_status==='trial'&&new Date(K.trial_ends_at)>new Date();
   $('mbox').innerHTML=`<h2>Assinar o Pedivem</h2><p>Escolha como prefere pagar a mensalidade.</p>
@@ -2081,6 +2112,8 @@ async function cardCancel(b){
   if(r.error){toast(r.error,'chamando');return}await refreshK();toast('Assinatura no cartão cancelada. O plano vale até a data já paga.','livre');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='planInfo'){openPlanInfo();return}
+  if(a==='planGo'){$('modal').hidden=true;location.hash='assinatura';return}
   if(a==='payPix'){payPix(b);return}
   if(a==='payCard'){payCard(b);return}
   if(a==='billOpen'){openBilling(b);return}
