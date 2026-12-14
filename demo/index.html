@@ -2051,7 +2051,7 @@ async function payCard(b){
   if(r.error||!r.data||!r.data.card){payErr('Não foi possível abrir o cartão',r.error||'Tente de novo em instantes.');return}
   await refreshK();
   if(r.data.card.already){toast('A assinatura no cartão já está ativa.','livre');return}
-  $('mbox').innerHTML=`<h2>Assinar no cartão</h2>${payTestNote(r.data.ambiente)}<p>Você vai para a página segura do Mercado Pago para cadastrar o cartão. A mensalidade de <b>${brl(110)}</b> passa a ser cobrada sozinha todo mês${K.plan_status==='trial'&&new Date(K.trial_ends_at)>new Date()?`, a partir do fim do seu teste (${new Date(K.trial_ends_at).toLocaleDateString('pt-BR')})`:''}. Dá para cancelar quando quiser.</p>
+  $('mbox').innerHTML=`<h2>Assinar no cartão</h2>${payTestNote(r.data.ambiente)}<p>Você vai para a página segura do Mercado Pago para cadastrar o cartão. A mensalidade de <b>${brl(110)}</b> passa a ser cobrada sozinha todo mês${K.plan_status==='trial'&&new Date(K.trial_ends_at)>new Date()?`, a partir do fim do seu teste (${new Date(K.trial_ends_at).toLocaleDateString('pt-BR')})`:''}. Dá para cancelar quando quiser.</p>${(session&&session.user&&session.user.email)?`<p class="small" style="margin:0 0 10px">Importante: no Mercado Pago, entre ou crie a conta com o mesmo e-mail do Pedivem: <b>${esc(session.user.email)}</b>. Com outro e-mail o Mercado Pago recusa a assinatura.</p>`:''}
     <div class="acts"><button class="btn" data-act="mclose">Depois</button><a class="btn pri" href="${esc(r.data.card.url)}" target="_blank" rel="noopener">Cadastrar cartão</a></div>`;
   $('modal').hidden=false;
 }
