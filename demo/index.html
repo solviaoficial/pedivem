@@ -114,10 +114,14 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
     <form id="fOnb" hidden>
       <h2 id="oTitle">Seu quiosque</h2>
       <p class="small" id="oSub">Esses dados aparecem para o seu cliente no celular.</p>
+      <div class="onbsum" id="oSum" hidden><div><b id="oSumN"></b><span id="oSumC"></span></div><button type="button" class="switch inl" data-act="onbEdit">Alterar</button></div>
+      <div id="oFields" class="ofl">
       <label for="oName">Nome do quiosque<input id="oName" required maxlength="60" placeholder="Ex.: Quiosque Maré Alta"></label>
       <label for="oCity">Cidade<input id="oCity" required placeholder="Ex.: Santos"></label>
       <label for="oWa">WhatsApp do quiosque<input id="oWa" inputmode="tel" placeholder="(13) 99999-9999"></label>
+      </div>
       <div class="row2"><label for="oQty">Quantos guarda-sóis?<input id="oQty" type="number" inputmode="numeric" min="1" max="50" value="10" required></label><label for="oStyle">Como você chama eles?<select id="oStyle"><option value="num">1, 2, 3…</option><option value="row">A1, A2… B1, B2…</option><option value="later">Vou dar os nomes depois</option></select></label></div>
+      <p class="onbtrial" id="oTrial" hidden></p>
       <p class="err" id="oErr" hidden></p>
       <button class="btn pri">Criar meu quiosque</button>
       <p class="small">Já deixamos um cardápio de exemplo para você ajustar. Os nomes dos guarda-sóis você troca quando quiser, um por um.</p>
@@ -128,6 +132,9 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
 </section>
 
 <style>
+.onbsum{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:16px;background:#f3efe6;border:1.5px solid var(--line)}.onbsum div{display:grid;gap:2px;min-width:0}.onbsum b{font-size:17px;overflow:hidden;text-overflow:ellipsis}.onbsum span{font-size:14px;color:var(--mute)}
+.ofl{display:grid;gap:14px}.ofl[hidden],.onbsum[hidden]{display:none}
+.onbtrial{margin:0;padding:12px 14px;border-radius:14px;background:#e3f5ec;color:#0a5c3b;font-weight:600;font-size:14px}.onbtrial.used{background:#fff4e5;color:#7a4b00}
 .bar{position:sticky;top:0;z-index:30;background:var(--head);color:#fff}
 .bari{display:flex;align-items:center;gap:16px;max-width:1340px;margin:0 auto;padding:10px max(3vw,16px)}
 .kname{font-weight:800;font-size:15px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1288,6 +1295,7 @@ $('fSignup').addEventListener('submit',async e=>{e.preventDefault();const b=e.ta
   const {data,error}=await sb.auth.signUp({email:$('sEmail').value.trim(),password:$('sPass').value,options:{emailRedirectTo:BASE+'app/'}});b.disabled=false;
   if(error){$('sErr').textContent=errMsg(error);$('sErr').hidden=false;return}
   if(!data.session){$('sOk').hidden=false;b.hidden=true}});
+document.addEventListener('click',e=>{if(!e.target.closest('[data-act=onbEdit]'))return;$('oSum').hidden=true;$('oFields').hidden=false;$('oName').focus()});
 let reAt=0;document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=reSignup]');if(!b)return;const em=$('sEmail').value.trim();if(!em)return;
   if(Date.now()<reAt){b.textContent='Espere um pouco para reenviar';return}reAt=Date.now()+60000;b.disabled=true;b.textContent='Enviando…';
   const {error}=await sb.auth.resend({type:'signup',email:em,options:{emailRedirectTo:BASE+'app/'}});b.disabled=false;b.textContent=error?(/rate/i.test(error.message)?'Espere um pouco para reenviar':'Não deu. Tentar de novo'):'Reenviado. Confira o Spam também';if(error)reAt=0});
@@ -1329,9 +1337,16 @@ async function boot(){
     let isAdm=false;try{isAdm=(await sb.rpc('pv_is_admin')).data===true}catch(e){}
     if(epoch!==panelEpoch)return;
     if(isAdm){await sb.auth.signOut({scope:'local'});showAuth('fLogin');$('lErr').textContent='Esta conta não tem quiosque. Entre com o e-mail do seu quiosque.';$('lErr').hidden=false;return}
-    const md=s.user.user_metadata||{};if(md.negocio&&!$('oName').value){$('oName').value=String(md.negocio).slice(0,60);$('oCity').value=String(md.cidade||'').slice(0,60);$('oWa').value=String(md.whatsapp||'').slice(0,20);
-      $('oTitle').textContent=`Falta só um passo${md.nome?', '+String(md.nome).split(' ')[0]:''}!`;$('oSub').textContent='Seus dados já estão aqui. Confira e diga quantos guarda-sóis você tem.'}
-    showAuth('fOnb');if(md.negocio)setTimeout(()=>{try{$('oQty').focus();$('oQty').select()}catch(e){}},50);return}
+    const md=s.user.user_metadata||{},pre=!!(md.negocio&&String(md.negocio).trim());
+    if(pre&&!$('oName').value){$('oName').value=String(md.negocio).trim().slice(0,60);$('oCity').value=String(md.cidade||'').trim().slice(0,60);$('oWa').value=String(md.whatsapp||'').trim().slice(0,20)}
+    const full=pre&&$('oName').value.trim()&&$('oCity').value.trim();
+    $('oSum').hidden=!full;$('oFields').hidden=!!full;
+    if(full){$('oSumN').textContent=$('oName').value.trim();$('oSumC').textContent=[$('oCity').value.trim(),$('oWa').value.trim()].filter(Boolean).join(' · ');
+      $('oTitle').textContent=`Falta só um passo${md.nome?', '+String(md.nome).trim().split(' ')[0]:''}!`;$('oSub').textContent='Seu quiosque já está com os dados do cadastro. Agora diga quantos guarda-sóis você tem.'}
+    $('oTrial').hidden=true;
+    sb.rpc('pv_trial_preview').then(({data:tp})=>{if(!tp)return;const el=$('oTrial');el.classList.toggle('used',tp.returning&&!(tp.days>0));
+      el.textContent=!tp.returning?'Seu teste grátis de 7 dias começa assim que você criar o quiosque.':tp.days>0?`Este e-mail já teve conta no Pedivem. Você continua com ${tp.days} ${tp.days>1?'dias':'dia'} de teste grátis.`:'Este e-mail já usou o teste grátis. Seu quiosque fica pronto para montar, e para receber pedidos é só assinar.';el.hidden=false}).catch(()=>{});
+    showAuth('fOnb');if(full)setTimeout(()=>{try{$('oQty').focus();$('oQty').select()}catch(e){}},50);return}
   KNAME=K.name;$('vAuth').hidden=true;$('vApp').hidden=false;$('bnav').hidden=false;$('uEmail').textContent=s.user.email;
   applyRole();renderTrial();await loadAll();
   if(epoch!==panelEpoch||!K)return;
@@ -1405,7 +1420,7 @@ function renderTrial(){
     else if(d<=5&&!card){txt=`Vence em ${d} ${d>1?'dias':'dia'}`;soon=true}
     else txt=`Ativo · ${card?'renova':'vence'} ${dm}`;
   }
-  else if(K.plan_status==='trial'){const d=Math.ceil((new Date(K.trial_ends_at)-now)/864e5);if(d>0)txt=`Teste grátis · ${d} ${d>1?'dias':'dia'}`;else{txt='Teste encerrado · assinar';late=true}}
+  else if(K.plan_status==='trial'){const d=Math.ceil((new Date(K.trial_ends_at)-now)/864e5);if(d>0)txt=`Teste grátis · ${d} ${d>1?'dias':'dia'}`;else{txt=K.trial_reused?'Teste já usado · assinar':'Teste encerrado · assinar';late=true}}
   else{txt='Pagamento pendente';late=true}
   t.textContent=txt;t.classList.toggle('late',late);t.classList.toggle('soon',soon);t.setAttribute('aria-label',t.dataset.act==='planInfo'?txt+'. Ver detalhes da assinatura':txt);$('kName').textContent=K.name;
 }
