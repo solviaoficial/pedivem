@@ -9,6 +9,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 const KEY = Deno.env.get("ASAAS_API_KEY") ?? "";
 const BASE = Deno.env.get("ASAAS_BASE") ?? (KEY.startsWith("$aact_prod_") ? "https://api.asaas.com/v3" : "https://api-sandbox.asaas.com/v3");
 const PRICE = { pix: 95, card: 110 } as const;
+const AMBIENTE = BASE.includes("sandbox") ? "teste" : "producao";   // chave $aact_hmlg_ = teste (QR Code não vale em banco real)
 const SB_URL = Deno.env.get("SUPABASE_URL")!;
 function serviceKey() {
   try { const j = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); const v = j.default ?? Object.values(j)[0]; if (v) return String(v); } catch { /* chave antiga */ }
@@ -19,7 +20,7 @@ const admin = createClient(SB_URL, serviceKey(), { auth: { persistSession: false
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -108,6 +109,7 @@ async function handleWebhook(req: Request) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method === "GET") return json({ ok: !!KEY, ambiente: AMBIENTE });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   if (!KEY) return json({ error: "Falta configurar a chave do Asaas." }, 500);
   if (req.headers.get("asaas-access-token") !== null) return handleWebhook(req);
@@ -121,7 +123,7 @@ Deno.serve(async (req) => {
 
     if (body.action === "status") {
       if (!k.asaas_subscription_id) return json({ invoice: null });
-      return json({ invoice: await openInvoice(k.asaas_subscription_id), method: k.billing_method });
+      return json({ invoice: await openInvoice(k.asaas_subscription_id), method: k.billing_method, ambiente: AMBIENTE });
     }
 
     if (body.action === "subscribe") {
@@ -148,7 +150,7 @@ Deno.serve(async (req) => {
         const old = await asaas(`/subscriptions/${k.asaas_subscription_id}`).catch(() => null);
         if (old && !old.deleted && old.billingType === (method === "card" ? "CREDIT_CARD" : "PIX")) {
           const inv = await openInvoice(k.asaas_subscription_id);
-          if (inv) return json({ invoice: inv });
+          if (inv) return json({ invoice: inv, ambiente: AMBIENTE });
         }
         if (old && !old.deleted) await asaas(`/subscriptions/${k.asaas_subscription_id}`, { method: "DELETE" }).catch(() => null);
       }
@@ -162,7 +164,7 @@ Deno.serve(async (req) => {
         externalReference: k.id,
       }) });
       await admin.from("kiosks").update({ asaas_customer_id: customer, asaas_subscription_id: s.id, billing_method: method }).eq("id", k.id);
-      return json({ invoice: await openInvoice(s.id) });
+      return json({ invoice: await openInvoice(s.id), ambiente: AMBIENTE });
     }
     return json({ error: "ação desconhecida" }, 400);
   } catch (e) {
