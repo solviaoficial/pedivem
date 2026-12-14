@@ -36,7 +36,7 @@ async function requireUser(req: Request) {
 async function requireAdmin(req: Request) {
   const user = await requireUser(req);
   if (!user.email_confirmed_at) throw new Error("sem_permissao");
-  const { data } = await svc.from("platform_admins").select("email").ilike("email", user.email ?? "").maybeSingle();
+  const { data } = await svc.from("platform_admins").select("email").ilike("email", (user.email ?? "").replace(/[\\%_]/g, (c) => "\\" + c)).maybeSingle();
   if (!data) throw new Error("sem_permissao");
   return user;
 }
