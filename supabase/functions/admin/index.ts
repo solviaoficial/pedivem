@@ -78,6 +78,13 @@ async function wipeKiosk(kioskId: string, byAdmin: boolean) {
   const { data: info, error } = await svc.rpc("pv_delete_record", { p_kiosk: kioskId, p_by_admin: byAdmin });
   if (error) throw error;
   let billing = "sem_assinatura";
+  // Mercado Pago: cancela a assinatura no cartão, se houver
+  const MP_TOKEN = Deno.env.get("MP_ACCESS_TOKEN") ?? "";
+  const { data: mpk } = await svc.from("kiosks").select("mp_preapproval_id").eq("id", kioskId).maybeSingle();
+  if (mpk?.mp_preapproval_id && MP_TOKEN) {
+    const r = await fetch(`https://api.mercadopago.com/preapproval/${mpk.mp_preapproval_id}`, { method: "PUT", headers: { Authorization: `Bearer ${MP_TOKEN}`, "Content-Type": "application/json" }, body: JSON.stringify({ status: "cancelled" }) });
+    billing = r.ok || r.status === 404 ? "assinatura_cancelada" : "falha_ao_cancelar";
+  }
   if (info.subscription_id && ASAAS_KEY) {
     const r = await fetch(`${ASAAS_BASE}/subscriptions/${info.subscription_id}`, { method: "DELETE", headers: { access_token: ASAAS_KEY } });
     billing = r.ok || r.status === 404 ? "assinatura_cancelada" : "falha_ao_cancelar";
