@@ -689,7 +689,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 .hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end;padding:26px 28px;border-radius:24px;color:#fff;background:radial-gradient(600px 260px at 100% 0,rgba(255,120,60,.35),transparent 65%),radial-gradient(500px 300px at 0 120%,rgba(23,179,182,.28),transparent 60%),linear-gradient(135deg,#06262e,#0b3a44);box-shadow:0 30px 60px -34px rgba(6,38,46,.75)}
 .hero::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 9px);pointer-events:none}
 .hero .eyebrow{color:rgba(255,255,255,.62)}
-.hval{display:block;font:700 clamp(34px,4.6vw,54px)/1 'Unbounded',system-ui,sans-serif;letter-spacing:-.03em;margin:10px 0 16px;font-variant-numeric:tabular-nums}
+.hval{display:block;font:700 clamp(34px,4.6vw,54px)/1 'Unbounded',system-ui,sans-serif;letter-spacing:-.03em;margin:10px 0 16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;max-width:100%}
 .occ{display:grid;gap:8px;max-width:440px}
 .occ span{font-size:14px;color:rgba(255,255,255,.78)}
 .occb{height:6px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
@@ -697,7 +697,10 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 .hstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid rgba(255,255,255,.12);border-radius:18px;background:rgba(255,255,255,.04);backdrop-filter:blur(4px)}
 .hstats>div{padding:14px 16px}
 .hstats>div+div{border-left:1px solid rgba(255,255,255,.12)}
-.hstats b{display:block;margin-top:6px;font:700 clamp(16px,1.7vw,21px)/1.1 'Unbounded',system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hstats b{display:block;margin-top:6px;font:700 clamp(16px,1.7vw,21px)/1.1 'Unbounded',system-ui,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;overflow:hidden;max-width:100%}
+.hstats>div{min-width:0}
+.hero{container-type:inline-size}
+@container (max-width:980px){.hstats{grid-template-columns:1fr 1fr}.hstats>div:first-child{grid-column:1/-1;border-bottom:1px solid rgba(255,255,255,.12)}.hstats>div:nth-child(2){border-left:0}}
 /* mapa */
 .mhead h2,.fh h2{font-weight:700;letter-spacing:-.02em}
 .mapw,.mscroll,.map{border-radius:22px}
@@ -767,6 +770,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
   .bnav b:empty{display:none}
   .hero{grid-template-columns:minmax(0,1fr);gap:18px;padding:20px 18px;border-radius:22px}
   .hval{margin:8px 0 14px}
+  .hstats{grid-template-columns:1fr 1fr}.hstats>div:first-child{grid-column:1/-1;border-bottom:1px solid rgba(255,255,255,.12)}.hstats>div:nth-child(2){border-left:0}
   .hstats>div{padding:12px 10px}
   .hstats .eyebrow{font-size:9.5px;letter-spacing:.1em}
   .seg{top:62px;border-radius:16px;background:#fff;border:1px solid var(--line);box-shadow:0 10px 24px -18px rgba(6,38,46,.5)}
@@ -1285,6 +1289,11 @@ sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(
   showAuth('fLogin');
 }});
 
+// diminui a fonte dos valores do resumo até caberem (valores grandes não estouram)
+function fitText(el,min){el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+1&&fs>min){fs-=1;el.style.fontSize=fs+'px'}}
+function fitHero(){document.querySelectorAll('#kpis .hval').forEach(e=>fitText(e,20));document.querySelectorAll('#kpis .hstats b').forEach(e=>fitText(e,11))}
+addEventListener('resize',()=>{clearTimeout(fitHero.t);fitHero.t=setTimeout(fitHero,120)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitHero());
 function renderTrial(){
   const t=$('trial'),now=Date.now();let txt,late=false;
   let soon=false;t.dataset.act='go';
@@ -1612,6 +1621,7 @@ function renderHead(){
   const hh=new Date().getHours(),greet=hh<12?'Bom dia':hh<18?'Boa tarde':'Boa noite';
   $('kpis').innerHTML=`<section class="hero" aria-label="Resumo de agora"><div class="hmain"><span class="eyebrow">${greet} · em contas abertas agora</span><b class="hval">${brl(aberto)}</b><div class="occ"><div class="occb"><i style="width:${pct}%"></i></div><span>${occ} de ${U.length} guarda-sóis ocupados · ${ppl} ${ppl===1?'pessoa':'pessoas'}</span></div></div>
     <div class="hstats"><div><span class="eyebrow">Fechado hoje</span><b>${brl(STATS.today)}</b></div><div><span class="eyebrow">Pedidos hoje</span><b>${STATS.orders}</b></div><div><span class="eyebrow">Espera média</span><b>${waits.length?avg+' min':'—'}</b></div></div></section>`;
+  fitHero();
   $('legend').innerHTML=Object.keys(SL).map(k=>`<span class="lg"><i style="background:${SC[k]}"></i>${SL[k]}<b>${cs[k]}</b></span>`).join('');
   const set=(id,on,txt)=>{const b=$(id);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=txt};
   set('bCam',tilt,tilt?'Vista aérea':'Inclinar');set('bEdit',edit,edit?'Concluir':'Editar');set('bSom',!som,som?'Som':'Mudo');
