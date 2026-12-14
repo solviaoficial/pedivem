@@ -161,6 +161,7 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
       <button class="tab" data-act="go" data-v="historico">Histórico</button>
       <button class="tab" data-act="go" data-v="relatorios">Relatórios</button>
       <button class="tab" data-act="go" data-v="cardapio">Cardápio</button>
+      <button class="tab" data-act="go" data-v="estoque">Estoque</button>
       <button class="tab" data-act="go" data-v="guardasois">Guarda-sóis e QR</button>
       <button class="tab" data-act="go" data-v="equipe">Equipe</button>
       <button class="tab" data-act="go" data-v="assinatura">Assinatura</button>
@@ -581,6 +582,8 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
         <label for="iDesc">Descrição<input id="iDesc" maxlength="80" placeholder="Ex.: Cachaça, limão e açúcar"></label>
         <div class="phbox"><div class="phprev" id="iPrev">sem foto</div><div class="btns"><label class="btn xs" for="iPhoto" style="display:inline-flex">Escolher foto</label><input type="file" id="iPhoto" accept="image/*" class="vh"><button type="button" class="btn xs warn" id="iPhRm" data-act="rmPhoto" hidden>Tirar foto</button></div></div>
         <div class="row2"><label for="iCat">Categoria<select id="iCat"></select></label><label for="iPrice">Preço (R$)<input id="iPrice" inputmode="decimal" required placeholder="22,00"></label></div>
+        <div class="vbox" id="iVarBox"><div class="vhd"><b>Variações</b><small>Ex.: sabores do suco. O cliente escolhe uma.</small></div><div id="iVars"></div><p class="small" id="iVarHint" hidden>Preço vazio usa o preço do produto.</p><button type="button" class="btn xs" data-act="addVar">+ Variação</button></div>
+        <div class="vbox" id="iRecBox" hidden><div class="vhd"><b>Ingredientes por unidade</b><small>Para o estoque descontar sozinho a cada pedido.</small></div><div id="iRecs"></div><button type="button" class="btn xs" id="iAddRec" data-act="addRec">+ Ingrediente</button></div>
         <p class="err" id="iErr" hidden></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="iSave">Adicionar ao cardápio</button><button type="button" class="btn" id="iCancel" data-act="cancelItem" hidden>Cancelar</button><button type="button" class="btn warn" id="iDel" data-act="delItem" hidden>Excluir</button></div>
       </form>
@@ -591,6 +594,56 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
     </div>
   </main>
 
+  <main class="page" id="pEstoque" hidden>
+    <div class="ph1"><div><h2>Estoque</h2><p class="small">Cadastre os ingredientes e, em Cardápio, diga quanto cada produto usa. Com o controle ligado, cada pedido desconta sozinho, e o que acabar sai do cardápio do cliente até você repor.</p></div></div>
+    <div class="card" id="stkOn"></div>
+    <div class="two">
+      <div class="card" id="stkList"></div>
+      <div class="stkside">
+        <form class="card frm" id="fIng" hidden>
+          <h3 class="stt" style="margin:0">Novo ingrediente</h3>
+          <label for="gName">Nome<input id="gName" maxlength="60" placeholder="Ex.: Polpa de morango" autocomplete="off"></label>
+          <div class="row2"><label for="gQty">Quantidade agora<input id="gQty" inputmode="decimal" placeholder="Ex.: 20" autocomplete="off"></label><label for="gUnit">Unidade<select id="gUnit"><option value="un">unidade</option><option value="g">grama</option><option value="kg">quilo</option><option value="ml">mililitro</option><option value="l">litro</option></select></label></div>
+          <label for="gLow">Avisar quando tiver (opcional)<input id="gLow" inputmode="decimal" placeholder="Ex.: 5" autocomplete="off"></label>
+          <p class="err" id="gErr" hidden></p>
+          <button class="btn pri" id="gSave">Cadastrar ingrediente</button>
+        </form>
+        <div class="card" id="stkHist"></div>
+      </div>
+    </div>
+  </main>
+<style>
+.vbox{display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:12px}
+.vbox .btn.xs{justify-self:start}
+.vhd b{display:block}.vhd small{color:var(--mute)}
+.vrow{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:6px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) 72px 26px 34px;gap:6px;align-items:center;padding-top:8px;border-top:1px dashed var(--line)}
+.rrow:first-child{border-top:0;padding-top:0}
+.rrow .rf:not([hidden]){grid-column:1/-1;font-weight:700}
+.vrow input,.rrow input,.rrow select{min-width:0}
+.vrow .x,.rrow .x{border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:18px;cursor:pointer;color:var(--mute)}
+.ru{font-size:13px;color:var(--mute)}
+.vch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.vc{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;font:700 12px 'Manrope',system-ui,sans-serif;cursor:pointer;color:inherit}
+.vc.off{text-decoration:line-through;opacity:.55}
+.vc.nos{border-color:#f3b4a6;color:#b4361b;background:#fff3ef;cursor:default}
+span.vc{cursor:default}
+.stt{font:700 18px 'Unbounded',system-ui,sans-serif;margin:0 0 10px}.stt small{font-size:13px;color:var(--mute)}
+.stkrow{display:flex;gap:16px;align-items:center;justify-content:space-between}.stkrow p{margin:4px 0 0}
+#stkOn{margin-bottom:20px}
+.stkst{font:700 13px 'Manrope',system-ui,sans-serif;padding:6px 12px;border-radius:99px;background:var(--line)}.stkst.on{background:var(--free);color:#fff}
+.stkside{display:grid;gap:20px}
+.stkwarn{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#fff3ef;color:#8a2a14;font-size:14px}
+.ing{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;padding:14px 0;border-top:1px solid var(--line)}
+.ingt small{display:block;color:var(--mute);font-size:13px}
+.ingq{text-align:right;display:grid;justify-items:end;gap:4px}.ingq b{font:700 17px 'Unbounded',system-ui,sans-serif;white-space:nowrap}
+.inga{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.ing.out .ingq b{color:#b4361b}
+.tagx{font:800 11px 'Manrope',system-ui,sans-serif;padding:3px 8px;border-radius:99px;text-transform:uppercase;letter-spacing:.04em}
+.tagx.out{background:#b4361b;color:#fff}.tagx.low{background:#ffcf73;color:#5a3a00}
+.sth{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.sth .neg{color:#b4361b;font-weight:800}.sth .pos{color:#16794a;font-weight:800}.sth small{display:block;color:var(--mute)}
+</style>
 <style>
 #menuDanger{margin-top:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
 #menuDanger>div{flex:1 1 280px}
@@ -1039,7 +1092,7 @@ const cats=[['c1','Bebidas'],['c2','Drinks'],['c3','Porções'],['c4','Sobremesa
 const MI=[['m1','c1','Cerveja lata 350 ml','Bem gelada',9],['m2','c1','Água de coco','Na própria fruta',10],['m3','c1','Refrigerante lata','Coca, Guaraná ou Fanta',7],['m4','c1','Água mineral 500 ml','Com ou sem gás',5],
  ['m5','c2','Caipirinha de limão','Cachaça, limão e açúcar',22],['m6','c2','Caipiroska de morango','Vodka e morango',26],
  ['m7','c3','Isca de peixe','Serve 2 a 3 pessoas',68],['m8','c3','Camarão alho e óleo','500 g',85],['m9','c3','Batata frita','Porção média',38],['m10','c3','Pastel de camarão','Unidade',12],
- ['m11','c4','Açaí 300 ml','Com banana e granola',22],['m12','c4','Picolé','Frutas ou chocolate',8]].map(([id,c,name,description,price],i)=>({id,kiosk_id:K,category_id:c,name,description,price,available:id!=='m10',position:i,photo_url:null}));
+ ['m11','c4','Açaí 300 ml','Com banana e granola',22],['m12','c4','Picolé','Frutas ou chocolate',8],['m13','c1','Suco natural','Feito na hora, 400 ml',12]].map(([id,c,name,description,price],i)=>({id,kiosk_id:K,category_id:c,name,description,price,available:id!=='m10',position:i,photo_url:null}));
 const pr=Object.fromEntries(MI.map(m=>[m.id,m]));
 const tabs=[],guests=[],orders=[],items=[],requests=[],messages=[];
 let num=140;
@@ -1062,10 +1115,17 @@ requests.push({id:uid(),kiosk_id:K,tab_id:tA5.id,guest_id:gui.id,kind:'bill',gue
 const tB3=tab('B3',95),rafa=guest(tB3,'Rafa',1,95),lu=guest(tB3,'Lu',1,94);order(tB3,rafa,[['m1',4],['m9',1]],'delivered',80);
 const kev=guest(tB3,'Kevyn',2,1);requests.push({id:uid(),kiosk_id:K,tab_id:tB3.id,guest_id:kev.id,kind:'check',guest_ids:[rafa.id,lu.id],status:'open',created_at:ago(1)});
 const tB4=tab('B4',15),nina=guest(tB4,'Nina',1,15);order(tB4,nina,[['m11',2],['m3',1]],'new',1);
-const DB={kiosks:[{id:K,owner_id:'own1',name:'Quiosque Maré Alta',slug:'mare-alta',city:'Santos',whatsapp:'(13) 99999-0000',plan_status:'trial',trial_ends_at:new Date(now+5*864e5).toISOString(),paid_until:null,billing_method:null,asaas_subscription_id:null,created_at:ago(9999)}],
+const DB={kiosks:[{id:K,owner_id:'own1',name:'Quiosque Maré Alta',slug:'mare-alta',stock_enabled:true,city:'Santos',whatsapp:'(13) 99999-0000',plan_status:'trial',trial_ends_at:new Date(now+5*864e5).toISOString(),paid_until:null,billing_method:null,asaas_subscription_id:null,created_at:ago(9999)}],
  umbrellas:U,tabs,guests,orders,order_items:items,requests,messages,menu_categories:cats,menu_items:MI,leads:[],
  kiosk_staff:[{id:'s1',kiosk_id:K,name:'Zé',email:'ze@email.com',role:'garcom',user_id:'u9',created_at:ago(5000)},{id:'s2',kiosk_id:K,name:'Rita',email:'rita@email.com',role:'cozinha',user_id:null,created_at:ago(800)}]};
 DB.staff_chat=[{id:uid(),kiosk_id:K,user_id:'st1',name:'Pedro',role:'garcom',body:'Bom dia! Já abri os guarda-sóis da fileira A.',created_at:ago(95)},{id:uid(),kiosk_id:K,user_id:'st2',name:'Rita',role:'cozinha',body:'Camarão chegou agora, pode vender.',created_at:ago(62)},{id:uid(),kiosk_id:K,user_id:'own1',name:'Diego',role:'owner',body:'Perfeito. Hoje a praia vai encher, capricha na isca.',created_at:ago(58)},{id:uid(),kiosk_id:K,user_id:'st1',name:'Pedro',role:'garcom',body:'A5 pediu a conta, já tô levando a maquininha.',created_at:ago(3)}];
+// variações e estoque de exemplo
+DB.menu_variants=[['v1','Morango',14],['v2','Abacaxi',null],['v3','Maracujá',null]].map(([id,name,price],i)=>({id,kiosk_id:K,item_id:'m13',name,price,available:true,position:i,created_at:ago(3000)}));
+DB.ingredients=[['g1','Polpa de morango','un',6,3],['g2','Polpa de abacaxi','un',2,3],['g3','Polpa de maracujá','un',0,3],['g4','Copo 400 ml','un',40,10],['g5','Coco verde','un',12,5]].map(([id,name,unit,qty,low_alert],i)=>({id,kiosk_id:K,name,unit,qty,low_alert,position:i,created_at:ago(3000)}));
+DB.menu_recipes=[['m13',null,'g4',1],['m13','v1','g1',1],['m13','v2','g2',1],['m13','v3','g3',1],['m2',null,'g5',1]].map(([item_id,variant_id,ingredient_id,qty])=>({id:uid(),kiosk_id:K,item_id,variant_id,ingredient_id,qty}));
+DB.stock_moves=[[1,'g3',-1,'pedido','',40],[2,'g4',-1,'pedido','',40],[3,'g5',24,'reposicao','Rita',180],[4,'g1',-2,'pedido','',25],[5,'g4',-2,'pedido','',25],[6,'g2',-1,'pedido','Zé',12],[7,'g4',-1,'pedido','Zé',12]].map(([id,ingredient_id,delta,reason,by_name,m])=>({id,kiosk_id:K,ingredient_id,delta,reason,by_name,created_at:ago(m)})).reverse();
+let moveSeq=7;
+const stockNeed=lines=>{const n={};lines.forEach(l=>DB.menu_recipes.filter(r=>r.item_id===l.m.id&&(!r.variant_id||r.variant_id===(l.v&&l.v.id))).forEach(r=>{n[r.ingredient_id]=(n[r.ingredient_id]||0)+r.qty*l.q}));return n};
 window.__DB=DB;
 const HANDLERS=[];
 class Q{constructor(t){this.t=t;this.f=[];this.op='select';this.sel='*';this.opt={}}
@@ -1091,10 +1151,19 @@ const rpc=async(n,a)=>{await new Promise(r=>setTimeout(r,80));
    const g={id:uid(),kiosk_id:K,tab_id:t.id,name:String(a.p_name||'Cliente').slice(0,20),group_no:ok?a.p_group:(Math.max(0,...gs.map(x=>x.group_no))+1),paid:false,created_at:new Date().toISOString()};DB.guests.push(g);fire('guests',g);return{data:g.id,error:null}}
  if(n==='pv_staff_order'){const g=DB.guests.find(x=>x.id===a.p_guest);if(!g||g.paid)return{data:null,error:{message:'conta_fechada'}};
    const prev=DB.orders.find(o=>o.client_ref&&o.client_ref===a.p_ref);if(prev)return{data:prev.number,error:null};
-   const its=(a.p_items||[]).map(x=>({m:DB.menu_items.find(i=>i.id===x.id&&i.available!==false),q:Math.min(50,Math.max(0,x.qty|0))})).filter(x=>x.m&&x.q>0);
-   if(!its.length)return{data:null,error:{message:'pedido_vazio'}};
+   const lines=[];for(const x of a.p_items||[]){const m=DB.menu_items.find(i=>i.id===x.id&&i.available!==false),q=Math.min(50,Math.max(0,x.qty|0));if(!m||!q)continue;
+     const vs=DB.menu_variants.filter(v=>v.item_id===m.id);let v=null;if(vs.length){v=vs.find(y=>y.id===x.variant);if(!v)return{data:null,error:{message:'escolha_variacao: '+m.name}};if(!v.available)return{data:null,error:{message:'esgotado: '+m.name+' · '+v.name}}}
+     lines.push({m,v,q})}
+   if(!lines.length)return{data:null,error:{message:'pedido_vazio'}};
+   const st=DB.kiosks[0].stock_enabled,need=st?stockNeed(lines):{};
+   for(const id in need){const gI=DB.ingredients.find(x=>x.id===id);if(!gI||gI.qty<need[id])return{data:null,error:{message:'esgotado: '+lines[0].m.name}}}
    const o={id:uid(),kiosk_id:K,tab_id:g.tab_id,guest_id:g.id,number:++num,status:'new',client_ref:a.p_ref,placed_by:'Diego',created_at:new Date().toISOString()};DB.orders.push(o);
-   its.forEach(x=>DB.order_items.push({id:uid(),kiosk_id:K,order_id:o.id,guest_id:g.id,menu_item_id:x.m.id,name:x.m.name,unit_price:x.m.price,qty:x.q}));fire('orders',o);return{data:o.number,error:null}}
+   for(const id in need){const gI=DB.ingredients.find(x=>x.id===id);gI.qty=Math.round((gI.qty-need[id])*1000)/1000;DB.stock_moves.unshift({id:++moveSeq,kiosk_id:K,ingredient_id:id,delta:-need[id],reason:'pedido',by_name:'Diego',created_at:new Date().toISOString()})}
+   lines.forEach(x=>DB.order_items.push({id:uid(),kiosk_id:K,order_id:o.id,guest_id:g.id,menu_item_id:x.m.id,variant_id:x.v?x.v.id:null,variant_name:x.v?x.v.name:null,name:x.v?x.m.name+' · '+x.v.name:x.m.name,unit_price:x.v&&x.v.price!=null?x.v.price:x.m.price,qty:x.q}));fire('orders',o);return{data:o.number,error:null}}
+ if(n==='pv_stock_set'){const gI=DB.ingredients.find(x=>x.id===a.p_ingredient);if(!gI)return{data:null,error:{message:'sem_permissao'}};
+   const nq=a.p_qty!=null?+a.p_qty:gI.qty+(+a.p_add);if(!(nq>=0))return{data:null,error:{message:'quantidade_invalida'}};const d=Math.round((nq-gI.qty)*1000)/1000;
+   if(d){gI.qty=Math.round(nq*1000)/1000;DB.stock_moves.unshift({id:++moveSeq,kiosk_id:K,ingredient_id:gI.id,delta:d,reason:nq===0?'zerado':(a.p_add>0?'reposicao':'ajuste'),by_name:'Diego',created_at:new Date().toISOString()})}
+   return{data:gI.qty,error:null}}
  if(n==='pv_clear_menu'){
    if(a.p_kiosk!==K)return{error:{message:'sem_permissao'}};
    const cats=DB.menu_categories.filter(c=>c.kiosk_id===K),items=DB.menu_items.filter(i=>i.kiosk_id===K);
@@ -1186,7 +1255,7 @@ const ICO={wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentCo
 
 /* ---------- auth ---------- */
 function showAuth(f){if(typeof loClose==='function')loClose();if($('tcFab')){$('tcFab').hidden=true;$('tcPanel').hidden=true;document.documentElement.style.overflow=''}$('vAuth').hidden=false;$('vApp').hidden=true;$('bnav').hidden=true;['fLogin','fSignup','fOnb','fPass','fForgot'].forEach(x=>$(x).hidden=x!==f)}
-const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/weak_password|Password should|at least \d+ char/i.test(m))return'A senha precisa ter pelo menos 8 caracteres.';if(/ja_tem_quiosque/.test(m))return'Esta conta já tem um quiosque. Entre com ele ou use outro e-mail.';if(/periodo_invalido/.test(m))return'Escolha um período de até 400 dias.';if(/permission denied|row-level security/i.test(m))return'Sua função na equipe não permite essa ação.';if(/duplicate key.*slug/i.test(m))return'slug';return m};
+const errMsg=e=>{const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return'E-mail ou senha incorretos.';if(/Email not confirmed/i.test(m))return'Confirme seu e-mail antes de entrar. Veja sua caixa de entrada.';if(/already registered/i.test(m))return'Este e-mail já tem conta. Use "Já tenho conta".';if(/rate limit/i.test(m))return'Muitas tentativas. Espere um pouco e tente de novo.';if(/weak_password|Password should|at least \d+ char/i.test(m))return'A senha precisa ter pelo menos 8 caracteres.';if(/ja_tem_quiosque/.test(m))return'Esta conta já tem um quiosque. Entre com ele ou use outro e-mail.';if(/periodo_invalido/.test(m))return'Escolha um período de até 400 dias.';if(/permission denied|row-level security/i.test(m))return'Sua função na equipe não permite essa ação.';if(/duplicate key.*slug/i.test(m))return'slug';if(/esgotado: ?(.+)/.test(m))return'Acabou: '+m.match(/esgotado: ?([^\n]+)/)[1]+'. Escolha outro item.';if(/escolha_variacao: ?(.+)/.test(m))return'Escolha a variação de '+m.match(/escolha_variacao: ?([^\n]+)/)[1]+'.';if(/muitas_variacoes/.test(m))return'Limite de 30 variações por produto.';if(/muitos_ingredientes/.test(m))return'Limite de 300 ingredientes.';if(/receita_grande/.test(m))return'Receita grande demais.';if(/quantidade_invalida/.test(m))return'Quantidade inválida.';if(/duplicate key.*menu_recipes/i.test(m))return'Esse ingrediente já está na receita.';return m};
 $('fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('lErr').hidden=true;
   const {error}=await sb.auth.signInWithPassword({email:$('lEmail').value.trim(),password:$('lPass').value});b.disabled=false;
   if(error){$('lErr').textContent=errMsg(error);$('lErr').hidden=false}});
@@ -1238,8 +1307,8 @@ async function boot(){
   if(epoch!==panelEpoch||!K)return;
   route();subscribe();tchatInit();
 }
-const ALLOWED={admin:['painel','cozinha','historico','relatorios','cardapio','guardasois','equipe','ajustes'],garcom:['painel','cozinha','historico','guardasois','ajustes'],cozinha:['cozinha','ajustes']};
-const canSee=v=>ROLE==='owner'||!!ALLOWED[ROLE]?.includes(v);
+const ALLOWED={admin:['painel','cozinha','historico','relatorios','cardapio','estoque','guardasois','equipe','ajustes'],garcom:['painel','cozinha','historico','guardasois','ajustes'],cozinha:['cozinha','estoque','ajustes']};
+const canSee=v=>(v==='estoque'&&ROLE==='cozinha'&&!(K&&K.stock_enabled))?false:(ROLE==='owner'||!!ALLOWED[ROLE]?.includes(v));
 const canManage=()=>ROLE==='owner'||ROLE==='admin';
 const roleName=r=>({garcom:'Garçom',cozinha:'Cozinha',admin:'Administrador',owner:'Proprietário'})[r]||'';
 function openDelete(){
@@ -1276,7 +1345,7 @@ sb.auth.onAuthStateChange((ev)=>{if(ev==='PASSWORD_RECOVERY'){NEED_PASS=true}if(
   ++panelEpoch;K=null;clearTimeout(rt);
   if(chan){sb.removeChannel(chan);chan=null}
   menuAt=repAt=staffAt=0;histBusy++;reportVersion++;staffVersion++;
-  MENU={cats:[],items:[]};STAFF=[];U=[];O=[];PAID=[];EVQ=[];SEEN_BILLS.clear();
+  MENU={cats:[],items:[]};ING=[];STKH=[];stkhAt=0;STAFF=[];U=[];O=[];PAID=[];EVQ=[];SEEN_BILLS.clear();
   $('qgrid').replaceChildren();$('qgrid')._key=null;$('menuList')._key=null;
   for(const id of ['rChart','rTable','rItems','rKpis','menuList','iCat','staffList','hKpis','hBills','hOrders','fila','kds','kpis','legend','evt','toasts']){
     const el=$(id);el.replaceChildren();el._h=null;
@@ -1339,16 +1408,19 @@ function byTab(rows){
 }
 async function readPanel(epoch,live){
   // Só eventos operacionais reaproveitam o cardápio. Edições, reconexão e sincronização fazem leitura completa.
-  const reuse=live&&view!=='cardapio'&&menuAt>0&&Date.now()-menuAt<10000;
+  const reuse=live&&view!=='cardapio'&&view!=='estoque'&&menuAt>0&&Date.now()-menuAt<10000;
   const kid=K.id,today=new Date();today.setHours(0,0,0,0);
-  const [um,tb,rq,mc,mi,st1,st2]=await Promise.all([
+  const [um,tb,rq,mc,mi,st1,st2,mv,mr,ig]=await Promise.all([
     sb.from('umbrellas').select('id,code,col,row,qr_token').eq('kiosk_id',kid),
     sb.from('tabs').select('id,umbrella_id,opened_at').eq('kiosk_id',kid).eq('status','open'),
     sb.from('requests').select('id,tab_id,guest_id,guest_ids,kind,created_at,taken_at').eq('kiosk_id',kid).eq('status','open'),
     reuse?null:sb.from('menu_categories').select('id,name,position').eq('kiosk_id',kid).order('position'),
     reuse?null:sb.from('menu_items').select('id,name,position,category_id,description,price,available,photo_url').eq('kiosk_id',kid).order('position'),
     sb.from('orders').select('id',{count:'exact',head:true}).eq('kiosk_id',kid).gte('created_at',today.toISOString()),
-    sb.from('guests').select('id,name,paid_amount,paid_at,tab_id,left_unpaid,owed').eq('kiosk_id',kid).eq('paid',true).gte('paid_at',today.toISOString()).order('paid_at',{ascending:false})
+    sb.from('guests').select('id,name,paid_amount,paid_at,tab_id,left_unpaid,owed').eq('kiosk_id',kid).eq('paid',true).gte('paid_at',today.toISOString()).order('paid_at',{ascending:false}),
+    reuse?null:sb.from('menu_variants').select('id,item_id,name,price,available,position').eq('kiosk_id',kid).order('position'),
+    reuse?null:sb.from('menu_recipes').select('id,item_id,variant_id,ingredient_id,qty').eq('kiosk_id',kid),
+    reuse?null:sb.from('ingredients').select('id,name,unit,qty,low_alert,position').eq('kiosk_id',kid).order('name')
   ]);
   const tabs=tb.data||[],tids=tabs.map(t=>t.id);
   if(epoch!==panelEpoch||K?.id!==kid)return;
@@ -1368,7 +1440,7 @@ async function readPanel(epoch,live){
   const tabByUmbrella=new Map(tabs.map(t=>[t.umbrella_id,t]));
   if(!reuse){
     if(mc.error||mi.error){menuAt=0;toast('Não foi possível atualizar o cardápio.','chamando')}
-    else{MENU={cats:mc.data||[],items:mi.data||[]};menuAt=Date.now()}
+    else{MENU={cats:mc.data||[],items:mi.data||[],vars:mv?.error?(MENU.vars||[]):(mv?.data||[]),recipes:mr?.error?(MENU.recipes||[]):(mr?.data||[])};if(!ig?.error)ING=ig?.data||[];menuAt=Date.now()}
   }
   fitGrid(um.data||[]);
   STATS={orders:st1.count||0,today:(st2.data||[]).reduce((s,g)=>s+(+g.paid_amount||0),0)};
@@ -1394,7 +1466,7 @@ function subscribe(){
   if(chan)sb.removeChannel(chan);
   const epoch=panelEpoch;
   chan=sb.channel('k-'+K.id);
-  for(const t of['orders','order_items','requests','messages','guests','tabs'])chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'kiosk_id=eq.'+K.id},p=>{
+  for(const t of['orders','order_items','requests','messages','guests','tabs','ingredients'])chan.on('postgres_changes',{event:'*',schema:'public',table:t,filter:'kiosk_id=eq.'+K.id},p=>{
     if(epoch!==panelEpoch||!K)return;
     if(p.eventType==='INSERT'){if(t==='orders')ding('Novo pedido',880,'pedido');if(t==='requests'){if(p.new.kind==='bill')billEvent(p.new.id);else if(p.new.kind==='check')ding('Gente nova num guarda-sol com conta parada',600,'chamando');else ding('Chamaram o garçom',660,'chamando')}if(t==='messages'&&p.new.sender==='guest')ding('Nova mensagem: “'+p.new.body.slice(0,40)+'”',740,'msg');if(t==='guests')ding(p.new.name+' entrou num guarda-sol',990,'ocupado')}
     clearTimeout(rt);rt=setTimeout(()=>loadAll(true),350)});
@@ -1864,16 +1936,16 @@ function placePop(){
 function renderMenu(){
   const cats=MENU.cats,items=MENU.items;
   $('menuDanger').hidden=!canManage()||!(cats.length||items.length);
-  const key=JSON.stringify([K.id,cats,items]);
+  const key=JSON.stringify([K.id,cats,items,MENU.vars,MENU.recipes,ING,!!K.stock_enabled]);
   if($('menuList')._key===key)return;
   $('menuList')._key=key;
   $('iCat').innerHTML=cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
   let h='';
   for(const c of cats){const its=items.filter(i=>i.category_id===c.id);
     h+=`<section class="cat"><div class="cath"><h3>${esc(c.name)}</h3><button class="btn xs" data-act="renCat" data-id="${c.id}">Renomear</button>${its.length?'':`<button class="btn xs warn" data-act="delCat" data-id="${c.id}">Excluir</button>`}</div>`+
-      (its.length?its.map(i=>`<div class="mi${i.available?'':' off'}"><span class="ph" style="${i.photo_url?`background-image:url('${esc(i.photo_url)}')`:''}" aria-hidden="true">${i.photo_url?'':'<svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h16v14H4zm2 2v8l4-4 3 3 2-2 3 3V7zm9 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>'}</span><div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}</div><span class="pr">${brl(i.price)}</span><div style="display:flex;gap:8px;align-items:center"><button class="tgl${i.available?' on':''}" data-act="avail" data-id="${i.id}" aria-label="${i.available?'Disponível':'Esgotado'}: ${esc(i.name)}" title="${i.available?'Disponível':'Esgotado'}"></button><button class="btn xs" data-act="editItem" data-id="${i.id}">Editar</button></div></div>`).join(''):'<p class="empty">Nenhum item nesta categoria.</p>')+'</section>'}
+      (its.length?its.map(i=>`<div class="mi${i.available?'':' off'}"><span class="ph" style="${i.photo_url?`background-image:url('${esc(i.photo_url)}')`:''}" aria-hidden="true">${i.photo_url?'':'<svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M4 5h16v14H4zm2 2v8l4-4 3 3 2-2 3 3V7zm9 1.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/></svg>'}</span><div><b>${esc(i.name)}</b>${i.description?`<small>${esc(i.description)}</small>`:''}${varChips(i)}</div><span class="pr">${brl(i.price)}</span><div style="display:flex;gap:8px;align-items:center"><button class="tgl${i.available?' on':''}" data-act="avail" data-id="${i.id}" aria-label="${i.available?'Disponível':'Esgotado'}: ${esc(i.name)}" title="${i.available?'Disponível':'Esgotado'}"></button><button class="btn xs" data-act="editItem" data-id="${i.id}">Editar</button></div></div>`).join(''):'<p class="empty">Nenhum item nesta categoria.</p>')+'</section>'}
   if(!cats.length)h='<p class="empty">Crie uma categoria ou importe outro cardápio para começar.</p>';
-  $('menuList').innerHTML=h+'<p class="small">Desligue a chave quando um item acabar. Ele some do cardápio do cliente na hora.</p>';
+  $('menuList').innerHTML=h+'<p class="small">Desligue a chave quando um item acabar. Ele some do cardápio do cliente na hora. Nas variações, toque no nome para marcar só ela como esgotada.</p>';
 }
 // As duas etapas ficam ligadas à versão lida do servidor e à sessão atual.
 let clearingMenu=false;
@@ -1954,8 +2026,15 @@ function fillItem(i){editingItem=i;photoFile=null;photoRemove=false;showPrev(i&&
 $('fItem').addEventListener('submit',async e=>{e.preventDefault();const price=parsePrice($('iPrice').value);if(!(price>=0)){$('iErr').textContent='Preço inválido.';$('iErr').hidden=false;return}
   const rec={name:$('iName').value.trim(),description:$('iDesc').value.trim()||null,price,category_id:$('iCat').value||null};
   if(photoFile){const sv=$('iSave'),t=sv.textContent;sv.disabled=true;sv.textContent='Enviando foto…';try{rec.photo_url=await uploadPhoto()}catch(err){sv.disabled=false;sv.textContent=t;$('iErr').textContent='A foto não subiu. Tente de novo.';$('iErr').hidden=false;return}sv.disabled=false;sv.textContent=t}else if(photoRemove)rec.photo_url=null;
-  const ok=editingItem?await act(sb.from('menu_items').update(rec).eq('id',editingItem.id),'Item salvo'):await act(sb.from('menu_items').insert({...rec,kiosk_id:K.id,position:MENU.items.length}),'Item adicionado');
-  if(ok)fillItem(null)});
+  const vErr=checkVR();if(vErr){$('iErr').textContent=vErr;$('iErr').hidden=false;return}
+  const sv=$('iSave');sv.disabled=true;const was=!!editingItem;let itemId=editingItem&&editingItem.id;
+  try{
+    if(was){const {error}=await sb.from('menu_items').update(rec).eq('id',itemId);if(error)throw error}
+    else{const {data,error}=await sb.from('menu_items').insert({...rec,kiosk_id:K.id,position:MENU.items.length}).select('id').single();if(error)throw error;itemId=data.id}
+  }catch(err){sv.disabled=false;toast('Não deu certo: '+errMsg(err),'chamando');return}
+  const e2=await saveVR(itemId);sv.disabled=false;
+  if(e2)toast('Item salvo, mas as variações não: '+errMsg(e2),'chamando');else toast(was?'Item salvo':'Item adicionado','livre');
+  menuAt=0;clearTimeout(rt);rt=setTimeout(loadAll,150);fillItem(null)});
 
 /* ---------- QR ---------- */
 const qrUrl=u=>BASE+'cliente/?g='+u.token;
@@ -2578,7 +2657,7 @@ addEventListener('hashchange',()=>setTimeout(keepAwake,50));
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&/\/app\/?(index\.html)?$/.test(location.pathname))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 /* ---------- rotas ---------- */
-const PAGES={painel:'pPainel',cozinha:'pCozinha',historico:'pHistorico',relatorios:'pRelatorios',cardapio:'pCardapio',guardasois:'pGuardasois',equipe:'pEquipe',assinatura:'pAssinatura',ajustes:'pAjustes'};
+const PAGES={painel:'pPainel',cozinha:'pCozinha',historico:'pHistorico',relatorios:'pRelatorios',cardapio:'pCardapio',estoque:'pEstoque',guardasois:'pGuardasois',equipe:'pEquipe',assinatura:'pAssinatura',ajustes:'pAjustes'};
 function route(){if($('clearNext')||$('clearFinal')||$('guestQR'))$('modal').hidden=true;const v=(location.hash||'').slice(1);const home=ROLE==='cozinha'?'cozinha':'painel';view=PAGES[v]&&canSee(v)?v:home;
   for(const k in PAGES)$(PAGES[k]).hidden=k!==view;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===view));
@@ -2588,7 +2667,7 @@ function route(){if($('clearNext')||$('clearFinal')||$('guestQR'))$('modal').hid
   if(view==='painel'){if(R)R.fit();else ensureMap()}
   if(K&&view==='cardapio'&&!loading&&Date.now()-menuAt>=10000)loadAll();}
 addEventListener('hashchange',route);
-function renderAll(){if(!K)return;renderChat();if(view==='painel'){renderPop();if(typeof sync==='function')sync();renderHead();renderQueue()}if(view==='cardapio')renderMenu();if(view==='guardasois')renderQR();if(view==='assinatura')renderPlan();if(view==='ajustes')renderCfg();if(view==='cozinha')renderKds();if(view==='historico')loadHist();if(view==='relatorios')loadReport();if(view==='equipe')loadStaff()}
+function renderAll(){if(!K)return;renderChat();if(view==='painel'){renderPop();if(typeof sync==='function')sync();renderHead();renderQueue()}if(view==='cardapio')renderMenu();if(view==='estoque')renderStock();if(view==='guardasois')renderQR();if(view==='assinatura')renderPlan();if(view==='ajustes')renderCfg();if(view==='cozinha')renderKds();if(view==='historico')loadHist();if(view==='relatorios')loadReport();if(view==='equipe')loadStaff()}
 
 function select(id){sel=pop=id;ptab='resumo'}
 document.addEventListener('click',async e=>{
@@ -2656,7 +2735,7 @@ document.addEventListener('click',async e=>{
     case'invoice':openBilling(b);return;
     case'seg':setSeg(b.dataset.v);return;
     case'notif':{if(!('Notification' in window)){toast('Este navegador não aceita avisos.','chamando');return}const p=await Notification.requestPermission();renderNotif();if(p==='granted')notify('Avisos ativados','Você vai ser avisado de pedidos e contas.');return}
-    case'more':{const L=[['relatorios','Relatórios','Faturamento e mais vendidos'],['guardasois','Guarda-sóis e QR',canManage()?'Nomes, posições e plaquinhas':'Mostrar QR Codes aos clientes'],['equipe','Equipe','Administradores, garçons e cozinha'],['assinatura','Assinatura','Plano e pagamento'],['ajustes','Ajustes','Dados do quiosque e conta']].filter(x=>canSee(x[0]));
+    case'more':{const L=[['estoque','Estoque',K&&K.stock_enabled?'Ingredientes e reposição':'Ligar o controle de ingredientes'],['relatorios','Relatórios','Faturamento e mais vendidos'],['guardasois','Guarda-sóis e QR',canManage()?'Nomes, posições e plaquinhas':'Mostrar QR Codes aos clientes'],['equipe','Equipe','Administradores, garçons e cozinha'],['assinatura','Assinatura','Plano e pagamento'],['ajustes','Ajustes','Dados do quiosque e conta']].filter(x=>canSee(x[0]));
       $('mbox').innerHTML=`<h2>Mais</h2><div class="mlist">${L.map(([v,t,d])=>`<button data-act="goM" data-v="${v}"><b>${t}</b><small>${d}</small><span aria-hidden="true">›</span></button>`).join('')}</div>`;$('modal').hidden=false;return}
     case'goM':$('modal').hidden=true;location.hash=b.dataset.v;return;
     case'full':{const el=$('kfull');if(document.fullscreenElement)document.exitFullscreen();else if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});return}
@@ -2766,8 +2845,8 @@ function loOpen(code){
   if(!ps.length)setTimeout(()=>$('loName')&&$('loName').focus(),60);
 }
 function loClose(){if(!LO)return;$('lpo').hidden=true;document.documentElement.style.overflow='';LO=null}
-const loItems=()=>MENU.items.filter(i=>i.available!==false);
-function loTotal(){let n=0,v=0;for(const id in LO.q){const it=MENU.items.find(i=>i.id===id);if(it){n+=LO.q[id];v+=LO.q[id]*(+it.price||0)}}return{n,v}}
+const loItems=()=>loRows();
+function loTotal(){let n=0,v=0;const rows=loRows();for(const id in LO.q){const it=rows.find(i=>i.id===id);if(it){n+=LO.q[id];v+=LO.q[id]*(+it.price||0)}}return{n,v}}
 function loRender(full){
   if(!LO)return;const u=uOf(LO.u);if(!u){loClose();return}
   const ps=active(u),G=groupsOf(u);
@@ -2798,7 +2877,7 @@ function loFoot(){
 }
 async function loSend(){
   if(!LO||LO.busy)return;const u=uOf(LO.u);if(!u)return;
-  const items=Object.entries(LO.q).filter(([,q])=>q>0).map(([id,qty])=>({id,qty}));
+  const items=Object.entries(LO.q).filter(([,q])=>q>0).map(([id,qty])=>{const [item,variant]=id.split('|');return variant?{id:item,variant,qty}:{id:item,qty}});
   if(!items.length){toast('Escolha pelo menos um item.','chamando');return}
   let gid=LO.who!=='new'?LO.who:LO.gid,name=LO.who!=='new'?(active(u).find(p=>p.id===LO.who)||{}).name:(LO.name.trim()||'Cliente');
   if(LO.who==='new'&&!LO.name.trim()){toast('Escreva um nome ou apelido para achar o cliente depois.','chamando');$('loName')&&$('loName').focus();return}
@@ -2822,6 +2901,167 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&LO)loClose()});
 
+
+// ===== Variações e estoque =====
+let ING=[],STKH=[],stkhAt=0,FV=[],FR=[],fvSeq=0;
+const canStock=()=>ROLE==='owner'||ROLE==='admin'||ROLE==='cozinha';
+const UNIT={un:'un',g:'g',kg:'kg',ml:'ml',l:'L'};
+const UNITN={un:'unidade',g:'grama',kg:'quilo',ml:'mililitro',l:'litro'};
+const fq=(n,u)=>{const x=Math.round((+n||0)*1000)/1000;return x.toLocaleString('pt-BR',{maximumFractionDigits:3})+' '+(UNIT[u]||u)};
+const pnum=s=>{let t=String(s??'').trim().replace(/\s/g,'');if(!t)return NaN;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');const n=Number(t);return isFinite(n)?n:NaN};
+function varsOf(itemId){return (MENU.vars||[]).filter(v=>v.item_id===itemId).sort((a,b)=>(a.position-b.position)||a.name.localeCompare(b.name))}
+function needOf(itemId,varId){const n={};for(const r of MENU.recipes||[])if(r.item_id===itemId&&(!r.variant_id||r.variant_id===varId))n[r.ingredient_id]=(n[r.ingredient_id]||0)+(+r.qty);return n}
+function stockOk(itemId,varId,mult){if(!K||!K.stock_enabled)return true;const n=needOf(itemId,varId);for(const id in n){const g=ING.find(x=>x.id===id);if(!g||+g.qty<n[id]*(mult||1))return false}return true}
+function usedIn(ingId){const out=new Set();for(const r of MENU.recipes||[])if(r.ingredient_id===ingId){const i=MENU.items.find(x=>x.id===r.item_id);if(!i)continue;if(r.variant_id){const v=(MENU.vars||[]).find(x=>x.id===r.variant_id);out.add(i.name+(v?' · '+v.name:''))}else out.add(i.name)}return [...out]}
+function ingState(g){const q=+g.qty;if(q<=0)return'out';const uses=(MENU.recipes||[]).filter(r=>r.ingredient_id===g.id);if(uses.length&&uses.every(r=>q<+r.qty))return'out';if(g.low_alert!=null&&q<=+g.low_alert)return'low';return'ok'}
+
+/* ---- tela Estoque ---- */
+async function loadStockHist(force){
+  if(!K||!canStock()||(!force&&Date.now()-stkhAt<8000))return;stkhAt=Date.now();const kid=K.id;
+  const {data,error}=await sb.from('stock_moves').select('id,ingredient_id,delta,reason,by_name,created_at').eq('kiosk_id',kid).order('id',{ascending:false}).limit(25);
+  if(error||!K||K.id!==kid)return;STKH=data||[];if(view==='estoque')renderStockHist();
+}
+const RS={pedido:'Pedido',cancelado:'Pedido cancelado (devolvido)',reposicao:'Reposição',ajuste:'Ajuste',zerado:'Marcado como acabou',inicial:'Cadastro'};
+function renderStockHist(){
+  const el=$('stkHist');if(!el)return;
+  if(!STKH.length){el.innerHTML='<h3 class="stt">Últimas movimentações</h3><p class="small">Nada por aqui ainda.</p>';return}
+  el.innerHTML='<h3 class="stt">Últimas movimentações</h3>'+STKH.map(m=>{const g=ING.find(x=>x.id===m.ingredient_id);const d=+m.delta;
+    return `<div class="sth"><span class="${d<0?'neg':'pos'}">${d>0?'+':''}${fq(d,g?g.unit:'un')}</span><div><b>${esc(g?g.name:'Ingrediente removido')}</b><small>${RS[m.reason]||m.reason}${m.by_name?' · '+esc(m.by_name):''} · ${new Date(m.created_at).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></div></div>`}).join('');
+}
+function renderStock(){
+  if(!K)return;const on=!!K.stock_enabled,man=canManage();
+  $('stkOn').innerHTML=`<div class="stkrow"><div><b>Controle de estoque ${on?'ligado':'desligado'}</b><p class="small">${on?'Cada pedido desconta os ingredientes. O que acabar sai sozinho do cardápio do cliente e volta quando você repor.':'Os pedidos não descontam nada. Ligue quando os ingredientes e as receitas estiverem cadastrados.'}</p></div>${man?`<button type="button" class="tgl${on?' on':''}" data-act="stkToggle" role="switch" aria-checked="${on}" aria-label="Controle de estoque"></button>`:`<span class="stkst ${on?'on':''}">${on?'Ligado':'Desligado'}</span>`}</div>`;
+  $('fIng').hidden=!man;
+  const key=JSON.stringify([K.id,on,ING,MENU.recipes,MENU.vars,MENU.items.map(i=>[i.id,i.name]),ROLE]);
+  if($('stkList')._key!==key){$('stkList')._key=key;
+    const L=[...ING].sort((a,b)=>{const o={out:0,low:1,ok:2};return (o[ingState(a)]-o[ingState(b)])||a.name.localeCompare(b.name)});
+    const outN=L.filter(g=>ingState(g)==='out').length,lowN=L.filter(g=>ingState(g)==='low').length;
+    let h=`<h3 class="stt">Ingredientes${L.length?` <small>${L.length}</small>`:''}</h3>`;
+    if(L.length&&(outN||lowN))h+=`<p class="stkwarn">${outN?`<b>${outN} ${outN>1?'acabaram':'acabou'}</b>`:''}${outN&&lowN?' · ':''}${lowN?`${lowN} ${lowN>1?'estão':'está'} acabando`:''}</p>`;
+    if(!L.length)h+=`<p class="empty">${man?'Cadastre o primeiro ingrediente ao lado. Depois, em Cardápio, diga quanto cada produto usa.':'Nenhum ingrediente cadastrado ainda.'}</p>`;
+    h+=L.map(g=>{const st=ingState(g),u=usedIn(g.id);
+      return `<div class="ing ${st}"><div class="ingt"><b>${esc(g.name)}</b><small>${u.length?'Usado em: '+esc(u.slice(0,4).join(', '))+(u.length>4?` e mais ${u.length-4}`:''):'Ainda não está em nenhuma receita'}</small></div>
+        <div class="ingq"><b>${fq(g.qty,g.unit)}</b>${st==='out'?'<span class="tagx out">Acabou</span>':st==='low'?'<span class="tagx low">Acabando</span>':''}</div>
+        <div class="inga"><button type="button" class="btn xs pri" data-act="stkAdd" data-id="${g.id}">+ Repor</button><button type="button" class="btn xs" data-act="stkSet" data-id="${g.id}">Ajustar</button>${+g.qty>0?`<button type="button" class="btn xs warn" data-act="stkZero" data-id="${g.id}">Acabou</button>`:''}${man?`<button type="button" class="btn xs" data-act="ingEdit" data-id="${g.id}">Editar</button>`:''}</div></div>`}).join('');
+    $('stkList').innerHTML=h;
+  }
+  renderStockHist();loadStockHist();
+}
+function stkModal(title,body,label,onOk){
+  $('mbox').innerHTML=`<h2>${title}</h2><form id="stkF" class="frm">${body}<p class="err" id="stkE" hidden></p><div class="acts"><button type="button" class="btn" data-act="mclose">Cancelar</button><button class="btn pri" id="stkOk">${label}</button></div></form>`;
+  $('modal').hidden=false;const f=$('stkF'),inp=f.querySelector('input');if(inp)setTimeout(()=>inp.focus(),40);
+  f.addEventListener('submit',async e=>{e.preventDefault();const b=$('stkOk');if(b.disabled)return;b.disabled=true;const r=await onOk(f);if(r){$('stkE').textContent=r;$('stkE').hidden=false;b.disabled=false}else $('modal').hidden=true});
+}
+async function stkCall(id,qty,add){
+  const {data,error}=await sb.rpc('pv_stock_set',{p_ingredient:id,p_qty:qty,p_add:add});
+  if(error)return errMsg(error);
+  const g=ING.find(x=>x.id===id);if(g)g.qty=data;stkhAt=0;renderStock();menuAt=0;clearTimeout(rt);rt=setTimeout(loadAll,200);return null;
+}
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='fIng')return;e.preventDefault();if(!canManage()||!K)return;
+  const name=$('gName').value.trim(),unit=$('gUnit').value,qty=pnum($('gQty').value||'0'),low=$('gLow').value.trim()?pnum($('gLow').value):null;
+  const er=m=>{$('gErr').textContent=m;$('gErr').hidden=false};
+  if(!name)return er('Escreva o nome do ingrediente.');
+  if(!(qty>=0))return er('Quantidade inválida.');if(low!==null&&!(low>=0))return er('Alerta inválido.');
+  if(ING.some(g=>g.name.toLowerCase()===name.toLowerCase()))return er('Já existe um ingrediente com esse nome.');
+  const b=$('gSave');b.disabled=true;
+  const {error}=await sb.from('ingredients').insert({kiosk_id:K.id,name,unit,qty,low_alert:low});
+  b.disabled=false;if(error)return er(errMsg(error));
+  $('gErr').hidden=true;$('gName').value='';$('gQty').value='';$('gLow').value='';toast(`${name} cadastrado`,'livre');stkhAt=0;menuAt=0;loadAll();
+});
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act,id=b.dataset.id;
+  if(a==='stkToggle'){if(!canManage())return;const on=!K.stock_enabled;
+    if(on&&!(MENU.recipes||[]).length){$('mbox').innerHTML=`<h2>Ligar o controle de estoque?</h2><p>Ainda nenhum produto tem ingredientes cadastrados, então nada vai ser descontado. Em <b>Cardápio</b>, abra um produto e diga quanto ele usa de cada ingrediente.</p><div class="acts"><button class="btn" data-act="mclose">Agora não</button><button class="btn pri" data-act="stkToggleYes">Ligar mesmo assim</button></div>`;$('modal').hidden=false;return}
+    await stkSetOn(on);return}
+  if(a==='stkToggleYes'){$('modal').hidden=true;await stkSetOn(true);return}
+  if(a==='stkAdd'||a==='stkSet'){if(!canStock())return;const g=ING.find(x=>x.id===id);if(!g)return;const add=a==='stkAdd';
+    stkModal(add?`Repor ${esc(g.name)}`:`Ajustar ${esc(g.name)}`,`<p class="small">Agora: <b>${fq(g.qty,g.unit)}</b></p><label for="sQ">${add?'Quanto chegou':'Quantidade certa agora'} (${UNITN[g.unit]||g.unit}${g.unit==='un'?'s':'s'})<input id="sQ" inputmode="decimal" autocomplete="off" required placeholder="${add?'Ex.: 10':'Ex.: 25'}"></label>`,add?'Repor':'Salvar',async f=>{const v=pnum(f.querySelector('#sQ').value);if(!(v>0)&&add)return'Digite quanto chegou.';if(!(v>=0))return'Quantidade inválida.';const r=await stkCall(g.id,add?null:v,add?v:null);if(!r)toast(add?`${g.name}: +${fq(v,g.unit)}`:`${g.name} ajustado`,'livre');return r});return}
+  if(a==='stkZero'){if(!canStock())return;const g=ING.find(x=>x.id===id);if(!g)return;
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar?';setTimeout(()=>{if(b.isConnected){b.dataset.sure='';b.textContent='Acabou'}},3000);return}
+    const r=await stkCall(g.id,0,null);toast(r?'Não deu certo: '+r:`${g.name} marcado como acabou. O que usa ele saiu do cardápio.`,r?'chamando':'livre');return}
+  if(a==='ingEdit'){if(!canManage())return;const g=ING.find(x=>x.id===id);if(!g)return;
+    stkModal(`Editar ${esc(g.name)}`,`<label for="eN">Nome<input id="eN" maxlength="60" required value="${esc(g.name)}"></label><div class="row2"><label for="eU">Unidade<select id="eU">${Object.keys(UNIT).map(u=>`<option value="${u}"${u===g.unit?' selected':''}>${UNITN[u]}</option>`).join('')}</select></label><label for="eL">Avisar quando tiver<input id="eL" inputmode="decimal" placeholder="opcional" value="${g.low_alert==null?'':String(+g.low_alert).replace('.',',')}"></label></div><p class="small">Para mudar a quantidade, use Repor ou Ajustar.</p><button type="button" class="btn xs warn" data-act="ingDel" data-id="${g.id}" style="justify-self:start">Excluir ingrediente</button>`,'Salvar',async f=>{
+      const nm=f.querySelector('#eN').value.trim(),lt=f.querySelector('#eL').value.trim(),lw=lt?pnum(lt):null;if(!nm)return'Escreva o nome.';if(lw!==null&&!(lw>=0))return'Alerta inválido.';
+      if(ING.some(x=>x.id!==g.id&&x.name.toLowerCase()===nm.toLowerCase()))return'Já existe um ingrediente com esse nome.';
+      const {error}=await sb.from('ingredients').update({name:nm,unit:f.querySelector('#eU').value,low_alert:lw}).eq('id',g.id);if(error)return errMsg(error);toast('Ingrediente salvo','livre');menuAt=0;loadAll();return null});return}
+  if(a==='ingDel'){if(!canManage())return;const g=ING.find(x=>x.id===id);if(!g)return;const u=usedIn(g.id);
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=u.length?`Tirar de ${u.length} receita${u.length>1?'s':''} e excluir?`:'Confirmar exclusão?';return}
+    const {error}=await sb.from('ingredients').delete().eq('id',g.id);if(error){toast('Não deu certo: '+errMsg(error),'chamando');return}
+    $('modal').hidden=true;toast(`${g.name} excluído`,'livre');menuAt=0;loadAll();return}
+  if(a==='varAvail'){if(!canManage())return;const v=(MENU.vars||[]).find(x=>x.id===id);if(!v)return;const i=MENU.items.find(x=>x.id===v.item_id);
+    await act(sb.from('menu_variants').update({available:!v.available}).eq('id',id),v.available?`${i?i.name+' · ':''}${v.name} marcado como esgotado`:`${i?i.name+' · ':''}${v.name} voltou ao cardápio`);return}
+  if(a==='addVar'){readVR();FV.push({k:'v'+(++fvSeq),id:null,name:'',price:'',available:true});renderVR();const r=$('iVars').lastElementChild;r&&r.querySelector('.vn').focus();return}
+  if(a==='rmVar'){readVR();FV=FV.filter(v=>v.k!==b.dataset.k);FR=FR.filter(r=>r.for!==b.dataset.k);renderVR();return}
+  if(a==='addRec'){readVR();FR.push({for:'all',ing:'',qty:''});renderVR();return}
+  if(a==='rmRec'){readVR();FR.splice(+b.dataset.i,1);renderVR();return}
+});
+async function stkSetOn(on){
+  const {error}=await sb.from('kiosks').update({stock_enabled:on}).eq('id',K.id);
+  if(error){toast('Não deu certo: '+errMsg(error),'chamando');return}
+  K.stock_enabled=on;applyRole();renderStock();toast(on?'Controle de estoque ligado':'Controle de estoque desligado','livre');menuAt=0;loadAll();
+}
+
+/* ---- variações e receita no editor do item ---- */
+function fillVR(i){
+  FV=i?varsOf(i.id).map(v=>({k:'v'+(++fvSeq),id:v.id,name:v.name,price:v.price==null?'':String(+v.price).replace('.',','),available:v.available})):[];
+  FR=i?(MENU.recipes||[]).filter(r=>r.item_id===i.id).map(r=>({for:r.variant_id?((FV.find(v=>v.id===r.variant_id)||{}).k||'x'):'all',ing:r.ingredient_id,qty:String(+r.qty).replace('.',',')})).filter(r=>r.for!=='x'):[];
+  renderVR();
+}
+function readVR(){
+  document.querySelectorAll('#iVars .vrow').forEach(r=>{const v=FV.find(x=>x.k===r.dataset.k);if(v){v.name=r.querySelector('.vn').value;v.price=r.querySelector('.vp').value}});
+  document.querySelectorAll('#iRecs .rrow').forEach(r=>{const x=FR[+r.dataset.i];if(x){x.for=r.querySelector('.rf').value;x.ing=r.querySelector('.ri').value;x.qty=r.querySelector('.rq').value}});
+}
+function renderVR(){
+  const vb=$('iVars');if(!vb)return;
+  vb.innerHTML=FV.map(v=>`<div class="vrow" data-k="${v.k}"><input class="vn" maxlength="60" placeholder="Ex.: Morango" value="${esc(v.name)}" aria-label="Nome da variação"><input class="vp" inputmode="decimal" placeholder="R$ —" value="${esc(v.price)}" aria-label="Preço da variação"><button type="button" class="x" data-act="rmVar" data-k="${v.k}" aria-label="Remover variação">×</button></div>`).join('');
+  $('iVarHint').hidden=!FV.length;
+  const show=!!(K&&K.stock_enabled)||FR.length>0;$('iRecBox').hidden=!show;
+  if(!show)return;
+  if(!ING.length){$('iRecs').innerHTML=`<p class="small">${canStock()?'Cadastre os ingredientes na tela <b>Estoque</b> primeiro.':'Nenhum ingrediente cadastrado.'}</p>`;$('iAddRec').hidden=true;return}
+  $('iAddRec').hidden=false;
+  const fo=[['all',FV.length?'Vale para: todas as variações':'Cada unidade'],...FV.map(v=>[v.k,'Vale para: '+(v.name.trim()||'(sem nome)')])];
+  $('iRecs').innerHTML=FR.map((r,ix)=>{const g=ING.find(x=>x.id===r.ing);return `<div class="rrow" data-i="${ix}">${FV.length?`<select class="rf" aria-label="Vale para">${fo.map(([k,n])=>`<option value="${k}"${k===r.for?' selected':''}>${esc(n)}</option>`).join('')}</select>`:`<select class="rf" hidden><option value="all" selected></option></select>`}<select class="ri" aria-label="Ingrediente"><option value="">Ingrediente…</option>${ING.map(x=>`<option value="${x.id}"${x.id===r.ing?' selected':''}>${esc(x.name)}</option>`).join('')}</select><input class="rq" inputmode="decimal" placeholder="Qtd" value="${esc(r.qty)}" aria-label="Quantidade"><span class="ru">${g?UNIT[g.unit]:''}</span><button type="button" class="x" data-act="rmRec" data-i="${ix}" aria-label="Remover ingrediente">×</button></div>`}).join('')||'<p class="small">Nenhum ingrediente ainda. Sem ingredientes, este produto nunca sai do cardápio por estoque.</p>';
+}
+document.addEventListener('change',e=>{if(e.target.closest('#iRecs')){readVR();renderVR()}});
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('vn')&&e.target.closest('#iVars')){readVR();const sel=document.querySelectorAll('#iRecs .rf');sel.forEach(s=>{[...s.options].forEach(o=>{const v=FV.find(x=>x.k===o.value);if(v)o.textContent='Vale para: '+(v.name.trim()||'(sem nome)')})})}});
+function checkVR(){
+  readVR();const seen=new Set();
+  for(const v of FV){const n=v.name.trim();if(!n)return'Dê um nome para cada variação (ou remova a vazia).';if(seen.has(n.toLowerCase()))return`A variação "${n}" está repetida.`;seen.add(n.toLowerCase());if(v.price.trim()&&!(pnum(v.price)>=0))return`Preço inválido na variação "${n}".`}
+  for(const r of FR){if(!r.ing&&!String(r.qty).trim())continue;if(!r.ing)return'Escolha o ingrediente em cada linha (ou remova a linha).';if(!(pnum(r.qty)>0))return'Coloque a quantidade de cada ingrediente (maior que zero).'}
+  return null;
+}
+async function saveVR(itemId){
+  const old=varsOf(itemId),keep=new Set(FV.filter(v=>v.id).map(v=>v.id)),del=old.filter(v=>!keep.has(v.id)).map(v=>v.id);
+  if(del.length){const {error}=await sb.from('menu_variants').delete().in('id',del);if(error)return error}
+  const map={};
+  for(const [ix,v] of FV.entries()){
+    const rec={name:v.name.trim(),price:v.price.trim()?Math.round(pnum(v.price)*100)/100:null,position:ix};
+    if(v.id){const o=old.find(x=>x.id===v.id);map[v.k]=v.id;if(o&&o.name===rec.name&&(o.price==null?null:+o.price)===rec.price&&o.position===ix)continue;const {error}=await sb.from('menu_variants').update(rec).eq('id',v.id);if(error)return error}
+    else{const {data,error}=await sb.from('menu_variants').insert({...rec,kiosk_id:K.id,item_id:itemId,available:true}).select('id').single();if(error)return error;v.id=data.id;map[v.k]=data.id}
+  }
+  const want={};for(const r of FR){if(!r.ing)continue;const q=pnum(r.qty);if(!(q>0))continue;const vid=r.for==='all'?null:map[r.for];if(r.for!=='all'&&!vid)continue;const k=(vid||'')+'|'+r.ing;want[k]=(want[k]||0)+q}
+  const rows=Object.entries(want).map(([k,q])=>{const [vid,ing]=k.split('|');return {kiosk_id:K.id,item_id:itemId,variant_id:vid||null,ingredient_id:ing,qty:Math.round(q*1000)/1000}});
+  const cur=(MENU.recipes||[]).filter(r=>r.item_id===itemId).map(r=>(r.variant_id||'')+'|'+r.ingredient_id+'|'+(+r.qty)).sort().join(',');
+  const nxt=rows.map(r=>(r.variant_id||'')+'|'+r.ingredient_id+'|'+r.qty).sort().join(',');
+  if(cur!==nxt){
+    const d=await sb.from('menu_recipes').delete().eq('item_id',itemId);if(d.error)return d.error;
+    if(rows.length){const {error}=await sb.from('menu_recipes').insert(rows);if(error)return error}
+  }
+  return null;
+}
+function varChips(i){
+  const vs=varsOf(i.id);
+  if(!vs.length)return (K&&K.stock_enabled&&!stockOk(i.id,null))?'<span class="vch"><span class="vc nos">Sem estoque</span></span>':'';
+  return `<span class="vch">${vs.map(v=>{const ok=stockOk(i.id,v.id);return `<button type="button" class="vc${v.available?'':' off'}${ok?'':' nos'}" data-act="varAvail" data-id="${v.id}" aria-pressed="${v.available}" title="${v.available?'Tocar para marcar como esgotado':'Tocar para voltar ao cardápio'}">${esc(v.name)}${v.price!=null?' · '+brl(v.price):''}${ok?'':' · sem estoque'}</button>`}).join('')}</span>`;
+}
+
+/* ---- lançar pedido: cada variação vira uma linha ---- */
+function loRows(){const out=[];for(const i of MENU.items){if(i.available===false)continue;const vs=varsOf(i.id);
+  if(vs.length){for(const v of vs)if(v.available&&stockOk(i.id,v.id))out.push({id:i.id+'|'+v.id,name:i.name+' · '+v.name,description:i.description,price:v.price==null?+i.price:+v.price,category_id:i.category_id})}
+  else if(stockOk(i.id,null))out.push({id:i.id,name:i.name,description:i.description,price:+i.price,category_id:i.category_id})}return out}
+
+{const _fi=fillItem;fillItem=function(i){_fi(i);try{fillVR(i)}catch(e){}}}
 boot();
 }
 </script>
