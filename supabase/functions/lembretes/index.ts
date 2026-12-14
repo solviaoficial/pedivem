@@ -2,6 +2,7 @@
 // Chamado todo dia às 9h (Brasília) pelo agendador do banco (pg_cron), com o cabeçalho x-cron-key.
 //   POST {}                -> envia os lembretes que estão para sair
 //   POST {"dry":true}      -> só lista quem receberia (não envia nada)
+//   POST {"teste":"email"} -> manda um e-mail de exemplo para esse endereço
 // Envio pelo Resend (mesma conta do e-mail de login): segredo RESEND_API_KEY.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -58,6 +59,12 @@ Deno.serve(async (req) => {
   const { data: k } = await admin.from("app_internal").select("value").eq("key", "cron_key").maybeSingle();
   if (!k?.value || !same(req.headers.get("x-cron-key") ?? "", k.value)) return json({ error: "forbidden" }, 401);
   const body = await req.json().catch(() => ({}));
+  // e-mail de teste: {"teste":"voce@exemplo.com"} manda um exemplo (3 dias) para esse endereço
+  if (typeof body.teste === "string" && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.teste)) {
+    if (!RESEND) return json({ error: "Falta o segredo RESEND_API_KEY." }, 500);
+    try { await sendMail(body.teste, "[Teste] Sua assinatura do Pedivem vence em 3 dias", emailHtml("Quiosque de teste", 3, new Date(Date.now() + 3 * 864e5))); return json({ ok: true, teste: body.teste }); }
+    catch (e) { console.error("lembretes_teste", (e as Error).message); return json({ error: (e as Error).message }, 502); }
+  }
   const { data: due, error } = await admin.rpc("pv_due_reminders");
   if (error) { console.error("lembretes_rpc", error.message); return json({ error: error.message }, 500); }
   const out: unknown[] = [];
