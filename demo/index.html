@@ -120,7 +120,7 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
       <label for="oCity">Cidade<input id="oCity" required placeholder="Ex.: Santos"></label>
       <label for="oWa">WhatsApp do quiosque<input id="oWa" inputmode="tel" placeholder="(13) 99999-9999"></label>
       </div>
-      <div class="row2"><label for="oQty">Quantos guarda-sóis?<input id="oQty" type="number" inputmode="numeric" min="1" max="50" value="10" required></label><label for="oStyle">Como você chama eles?<select id="oStyle"><option value="num">1, 2, 3…</option><option value="row">A1, A2… B1, B2…</option><option value="later">Vou dar os nomes depois</option></select></label></div>
+      <div class="row2"><label for="oQty">Quantos guarda-sóis?<input id="oQty" type="number" inputmode="numeric" min="1" max="1000" value="10" required></label><label for="oStyle">Como você chama eles?<select id="oStyle"><option value="num">1, 2, 3…</option><option value="row">A1, A2… B1, B2…</option><option value="later">Vou dar os nomes depois</option></select></label></div>
       <p class="onbtrial" id="oTrial" hidden></p>
       <p class="err" id="oErr" hidden></p>
       <button class="btn pri">Criar meu quiosque</button>
@@ -1343,7 +1343,7 @@ const slugify=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace
 const parsePrice=v=>{const n=parseFloat(String(v).replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));return isFinite(n)?Math.round(n*100)/100:NaN};
 
 let panelEpoch=0,session=null,K=null,view='painel';const THREE_URL='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
-let COLS=7,ROWS=3,GEN=0,ROLE='owner',STAFF=[];const MAXC=10,MAXR=5;const LET='ABCDEFGHIJ',SX=3.7,SZ=3.4,Z0=-5.3;
+let COLS=7,ROWS=3,GEN=0,ROLE='owner',STAFF=[];const MAXC=40,MAXR=26;const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ',SX=3.7,SZ=3.4,Z0=-5.3;
 let KNAME='Quiosque';
 const SL={livre:'Livre',ocupado:'Ocupado',pedido:'Pedido novo',chamando:'Chamando garçom',conta:'Pediu a conta'};
 const SC={livre:'#1f9d5c',ocupado:'#9a958b',pedido:'#ff7a1a',chamando:'#e5383b',conta:'#2f6bf0'};
@@ -1383,9 +1383,9 @@ let reAt=0;document.addEventListener('click',async e=>{const b=e.target.closest(
 $('fOnb').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('.btn');b.disabled=true;$('oErr').hidden=true;
   const name=$('oName').value.trim();let slug=slugify(name),tries=0,res;
   do{res=await sb.rpc('pv_create_kiosk',{p_name:name,p_slug:slug,p_city:$('oCity').value.trim(),p_whatsapp:$('oWa').value.trim()});if(res.error&&errMsg(res.error)==='slug'){slug=slugify(name).slice(0,24)+'-'+Math.random().toString(36).slice(2,6);tries++}else break}while(tries<4);
-  if(!res.error){const kid=res.data.id,qty=Math.max(1,Math.min(50,parseInt($('oQty').value)||10)),style=$('oStyle').value;
+  if(!res.error){const kid=res.data.id,qty=Math.max(1,Math.min(1000,parseInt($('oQty').value)||10)),style=$('oStyle').value;
     await sb.from('umbrellas').delete().eq('kiosk_id',kid);
-    const per=qty<=10?qty:Math.ceil(qty/Math.ceil(qty/10)),rows=[];for(let i=0;i<qty;i++){const r=Math.floor(i/per),c=i%per;rows.push({kiosk_id:kid,col:c,row:r,code:style==='row'?LET[r]+(c+1):String(i+1)})}
+    const per=qty<=10?qty:Math.min(MAXC,Math.max(10,Math.ceil(Math.sqrt(qty*2)))),rows=[];for(let i=0;i<qty;i++){const r=Math.floor(i/per),c=i%per;rows.push({kiosk_id:kid,col:c,row:r,code:style==='row'?LET[r]+(c+1):String(i+1)})}
     const ins=await sb.from('umbrellas').insert(rows);if(ins.error)res=ins}
   b.disabled=false;if(res.error){$('oErr').textContent=errMsg(res.error);$('oErr').hidden=false;return}boot()});
 
@@ -1672,26 +1672,26 @@ function init3d(){
   const sun=new T.DirectionalLight(0xfff0d8,1.6);sun.position.set(-24,42,-14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:5,far:130});sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
   const aniso=renderer.capabilities.getMaxAnisotropy();
-  const KZ=wz(ROWS-1)+SZ/2+4.6,HX=COLS*SX/2;
+  const KZ=wz(ROWS-1)+SZ/2+4.6,HX=COLS*SX/2,PW=Math.max(160,COLS*SX+60),SL=Math.max(79,KZ+22);
 
   // areia
   const sandT=ctex(512,512,(g,w,h)=>{g.fillStyle='#e9cf9b';g.fillRect(0,0,w,h);const cs=['#d6b77c','#f5e4bf','#c8a56a','#fff5de','#bd975b'];
     for(let i=0;i<28000;i++){g.globalAlpha=.22+rnd()*.35;g.fillStyle=cs[i%5];const s=rnd()*1.8+.4;g.fillRect(rnd()*w,rnd()*h,s,s)}
     g.globalAlpha=.07;g.strokeStyle='#8a6a3a';g.lineWidth=2;for(let y=0;y<h;y+=16){g.beginPath();for(let x=0;x<=w;x+=8)g.lineTo(x,y+Math.sin(x/w*Math.PI*4+y)*4);g.stroke()}
     g.globalAlpha=.1;g.fillStyle='#8a6a3a';for(let i=0;i<40;i++){const x=rnd()*w,y=rnd()*h;g.beginPath();g.ellipse(x,y,3,6,.3,0,7);g.ellipse(x+9,y+12,3,6,.3,0,7);g.fill()}
-  },[18,8.6]);sandT.anisotropy=aniso;
+  },[18*PW/160,8.6*SL/79]);sandT.anisotropy=aniso;
   // a areia termina logo depois da beira: não fica por baixo do mar (evita o mar piscar)
-  const sand=mesh(new T.PlaneGeometry(160,79),std({map:sandT,roughness:1}),0,0,25.5,false,true);sand.rotation.x=-Math.PI/2;scene.add(sand);
-  const wet=mesh(new T.PlaneGeometry(160,5),new T.MeshBasicMaterial({map:ctex(4,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(105,75,38,.55)');gr.addColorStop(1,'rgba(105,75,38,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),0,.01,-8.4,false,false);
+  const sand=mesh(new T.PlaneGeometry(PW,SL),std({map:sandT,roughness:1}),0,0,-14+SL/2,false,true);sand.rotation.x=-Math.PI/2;scene.add(sand);
+  const wet=mesh(new T.PlaneGeometry(PW,5),new T.MeshBasicMaterial({map:ctex(4,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(105,75,38,.55)');gr.addColorStop(1,'rgba(105,75,38,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}),0,.01,-8.4,false,false);
   wet.rotation.x=-Math.PI/2;scene.add(wet);
   const seaMat=new T.ShaderMaterial({uniforms:{t:{value:0}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:SEA_FS});
-  const sea=mesh(new T.PlaneGeometry(160,90),seaMat,0,.04,-52,false,false);sea.rotation.x=-Math.PI/2;scene.add(sea);
+  const sea=mesh(new T.PlaneGeometry(PW,90),seaMat,0,.04,-52,false,false);sea.rotation.x=-Math.PI/2;scene.add(sea);
 
   // calçadão, mureta e rua
   const calT=ctex(256,256,(g,w,h)=>{g.fillStyle='#f2efe6';g.fillRect(0,0,w,h);g.fillStyle='#262b2d';for(let k=0;k<2;k++){const y0=k*128+30;g.beginPath();g.moveTo(0,y0);for(let x=0;x<=w;x+=4)g.lineTo(x,y0+Math.sin(x/w*Math.PI*2)*22);for(let x=w;x>=0;x-=4)g.lineTo(x,y0+40+Math.sin(x/w*Math.PI*2)*22);g.closePath();g.fill()}},[40,3]);calT.anisotropy=aniso;
-  const cal=mesh(new T.PlaneGeometry(160,10),std({map:calT}),0,.3,KZ+12,false,true);cal.rotation.x=-Math.PI/2;scene.add(cal);
+  const cal=mesh(new T.PlaneGeometry(PW,10),std({map:calT}),0,.3,KZ+12,false,true);cal.rotation.x=-Math.PI/2;scene.add(cal);
   scene.add(mesh(new T.BoxGeometry(160,.6,.5),std({color:0xe3ded2}),0,.3,KZ+6.9));
-  const road=mesh(new T.PlaneGeometry(160,20),std({color:0x44494c,roughness:.95}),0,.29,KZ+27,false,true);road.rotation.x=-Math.PI/2;scene.add(road);
+  const road=mesh(new T.PlaneGeometry(PW,20),std({color:0x44494c,roughness:.95}),0,.29,KZ+27,false,true);road.rotation.x=-Math.PI/2;scene.add(road);
 
   // quiosque
   const woodT=ctex(256,256,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#b6855a':'#a9784d';g.fillRect(0,i*32,w,32);g.fillStyle='rgba(60,35,15,.5)';g.fillRect(0,i*32,w,2)}g.globalAlpha=.15;g.fillStyle='#3a2410';for(let i=0;i<300;i++)g.fillRect(rnd()*w,rnd()*h,rnd()*30,1)},[4,2]);
