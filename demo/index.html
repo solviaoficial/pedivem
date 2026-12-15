@@ -164,6 +164,7 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
     </div>
     <nav class="tabs" aria-label="Seções">
       <button class="tab" data-act="go" data-v="painel">Painel</button>
+      <button class="tab" data-act="go" data-v="comandas" hidden>Comandas</button>
       <button class="tab" data-act="go" data-v="cozinha">Cozinha</button>
       <button class="tab" data-act="go" data-v="historico">Histórico</button>
       <button class="tab" data-act="go" data-v="relatorios">Relatórios</button>
@@ -723,6 +724,12 @@ span.vc{cursor:default}
     <div class="plan" id="planBox"></div>
   </main>
 
+  <main class="page" id="pComandas" hidden>
+    <div class="ph1"><div><h2>Comandas</h2><p class="small">Toque no guarda-sol para abrir a comanda ou lançar um pedido.</p></div></div>
+    <div class="cmbar"><label class="vh" for="cmQ">Buscar guarda-sol</label><input id="cmQ" type="search" placeholder="Buscar guarda-sol… ex.: B12" autocomplete="off" enterkeyhint="search">
+      <div class="cmf" role="group" aria-label="Filtrar"><button type="button" data-act="cmF" data-v="all" aria-pressed="true">Todos</button><button type="button" data-act="cmF" data-v="open" aria-pressed="false">Abertos</button><button type="button" data-act="cmF" data-v="free" aria-pressed="false">Livres</button></div></div>
+    <div class="cmgrid" id="cmGrid"></div>
+  </main>
   <main class="page" id="pAjustes" hidden>
     <div class="ph1"><h2>Ajustes</h2></div>
     <div class="two">
@@ -733,6 +740,13 @@ span.vc{cursor:default}
         <p class="err" id="cErr" hidden></p>
         <button class="btn pri">Salvar</button>
       </form>
+      <div class="card frm" id="cmCfg" data-manage>
+        <b>Como os pedidos chegam</b><span class="small">Você pode trocar quando quiser.</span>
+        <div class="cmopt" role="radiogroup" aria-label="Como os pedidos chegam">
+          <button type="button" role="radio" data-act="cmMode" data-v="qr" aria-checked="true"><b>QR Code no guarda-sol</b><span>O cliente aponta a câmera e pede pelo celular. O garçom também pode lançar pedidos.</span></button>
+          <button type="button" role="radio" data-act="cmMode" data-v="comanda" aria-checked="false"><b>Comanda pelo garçom</b><span>Sem QR Code. O garçom abre a comanda e anota tudo. Conta única não precisa de nome; com várias contas, cada uma tem um nome.</span></button>
+        </div>
+      </div>
       <div class="card frm">
         <b>Avisos neste aparelho</b><span class="small" id="ntTxt">Receba aviso de pedido novo e de conta pedida mesmo com o painel minimizado.</span>
         <button class="btn" type="button" data-act="notif" id="ntBtn">Ativar avisos</button>
@@ -750,6 +764,26 @@ span.vc{cursor:default}
   </main>
 </div>
 
+<style id="cmdcss">
+.cmbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.cmbar input{flex:1 1 220px;min-width:0;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;font:600 16px 'Manrope',system-ui,sans-serif;background:#fff}
+.cmf{display:inline-grid;grid-auto-flow:column;background:#f1ece2;border-radius:12px;padding:3px;gap:2px}
+.cmf button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:700 14px 'Manrope',system-ui,sans-serif;cursor:pointer}
+.cmf button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(6,38,46,.18)}
+.cmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cmt{display:grid;gap:4px;text-align:left;padding:14px;border-radius:18px;border:1.5px solid var(--line);background:#fff;cursor:pointer;min-height:96px;position:relative;font:inherit;color:var(--ink)}
+.cmt:focus-visible{outline:3px solid var(--sun,#ff6b35);outline-offset:2px}
+.cmt b{font:700 22px/1 'Unbounded',system-ui,sans-serif}.cmt i{position:absolute;right:14px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c)}
+.cmt span{font-size:13px;color:var(--mute);font-weight:600}.cmt strong{font-size:15px}
+.cmt.open{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.cmt .go{margin-top:4px;font:800 13px 'Manrope',system-ui,sans-serif;color:#c2410c}
+.cmopt{display:grid;gap:8px}
+.cmopt button{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font:inherit;color:var(--ink);cursor:pointer}
+.cmopt button b{font-size:15px}.cmopt button span{font-size:13px;color:var(--mute);line-height:1.4}
+.cmopt button[aria-checked=true]{border-color:var(--sun,#ff6b35);background:#fff4ee;box-shadow:inset 0 0 0 1px var(--sun,#ff6b35)}
+.pfoot .pl.plpri{background:var(--sun,#ff6b35);color:#fff;border-color:var(--sun,#ff6b35)}
+@media(max-width:420px){.cmgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.cmf button{padding:0 10px}}
+</style>
 <style id="mzcss">
 .map.big{min-width:0!important;width:100%;aspect-ratio:auto;height:min(68vh,640px);max-height:none}
 .map.big canvas{touch-action:pan-y}.map.big.mzmove canvas{touch-action:none}.map.big.mzmove{box-shadow:inset 0 0 0 3px var(--sun,#ff6b35)}
@@ -1030,7 +1064,8 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
   <button data-act="go" data-v="cozinha"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a5 5 0 0 1 4.9 4A4 4 0 0 1 18 15v5H6v-5a4 4 0 0 1 1.1-8A5 5 0 0 1 12 3zM8 17v1h8v-1z"/></svg><span>Cozinha</span></button>
   <button data-act="go" data-v="cardapio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 4v2h8V7zm0 4v2h8v-2z"/></svg><span>Cardápio</span></button>
   <button id="bnQR" data-act="go" data-v="guardasois" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg><span>QR Codes</span></button>
-  <button data-act="go" data-v="historico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 1-9 9h2a7 7 0 1 0 2.05-4.95L9 9H3V3l2.6 2.6A9 9 0 0 1 12 3zm-1 4h2v5l4 2.4-1 1.7-5-3z"/></svg><span>Histórico</span></button>
+  <button id="bnCmd" data-act="go" data-v="comandas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2zm0 4v2h4v-2z"/></svg><span>Comandas</span></button>
+  <button id="bnHist" data-act="go" data-v="historico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 1-9 9h2a7 7 0 1 0 2.05-4.95L9 9H3V3l2.6 2.6A9 9 0 0 1 12 3zm-1 4h2v5l4 2.4-1 1.7-5-3z"/></svg><span>Histórico</span></button>
   <button data-act="more"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm7 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg><span>Mais</span></button>
 </nav>
 <style>
@@ -1455,8 +1490,8 @@ async function boot(){
   route();subscribe();tchatInit();
   if(!window.__DB)setTimeout(()=>{if(epoch===panelEpoch&&K)tourStart(false)},900);
 }
-const ALLOWED={admin:['painel','cozinha','historico','relatorios','cardapio','estoque','guardasois','equipe','ajustes'],garcom:['painel','cozinha','historico','guardasois','ajustes'],cozinha:['cozinha','estoque','ajustes']};
-const canSee=v=>(v==='estoque'&&ROLE==='cozinha'&&!(K&&K.stock_enabled))?false:(ROLE==='owner'||!!ALLOWED[ROLE]?.includes(v));
+const ALLOWED={admin:['comandas','painel','cozinha','historico','relatorios','cardapio','estoque','guardasois','equipe','ajustes'],garcom:['comandas','painel','cozinha','historico','guardasois','ajustes'],cozinha:['cozinha','estoque','ajustes']};
+const canSee=v=>(v==='comandas'&&!(K&&K.order_mode==='comanda'))?false:(v==='estoque'&&ROLE==='cozinha'&&!(K&&K.stock_enabled))?false:(ROLE==='owner'||!!ALLOWED[ROLE]?.includes(v));
 const canManage=()=>ROLE==='owner'||ROLE==='admin';
 const roleName=r=>({garcom:'Garçom',cozinha:'Cozinha',admin:'Administrador',owner:'Proprietário'})[r]||'';
 function openDelete(){
@@ -1483,7 +1518,9 @@ function applyRole(){
   $('fCfg').hidden=!canManage();
   document.querySelectorAll('[data-manage]').forEach(x=>x.hidden=!canManage());
   const waiter=ROLE==='garcom';
-  $('bnQR').hidden=!waiter;
+  const cmd=!!(K&&K.order_mode==='comanda');
+  $('bnQR').hidden=!waiter||cmd;
+  if($('bnCmd')){$('bnCmd').hidden=!cmd||!canOrder();if($('bnHist'))$('bnHist').hidden=!canSee('historico')||(cmd&&!waiter)}
   $('qrHint').hidden=!waiter;
   $('qgrid').classList.toggle('waiterQR',waiter);
   document.querySelector('.tab[data-v="guardasois"]').textContent=waiter?'QR Codes':'Guarda-sóis e QR';
@@ -2063,7 +2100,7 @@ function renderPop(){
     if(wl.length)h+=`<p class="lbl">Esperando · mais antigo primeiro</p><div class="wl2">${wl.join('')}</div>`;
     else h+=`<div class="calm"><span class="cdot" style="--c:${SC[st]}"></span><b>${u.open?'Tudo entregue':'Vazio'}</b><span>${u.open?'Nada pendente neste guarda-sol.':'Pronto para receber clientes.'}</span></div>`;
     if(A.length)h+=`<p class="whohere">${ICO.ppl.replace('<svg','<svg class="si"')}${G.map(g=>esc(gName(g.ps))).join(' · ')}</p>`;
-    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}${canOrder()?`<button class="pl" data-act="loOpen" data-u="${esc(u.id)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>${u.open?'Lançar pedido':'Abrir comanda'}</button>`:''}<button class="pl" data-act="qr" data-u="${esc(u.id)}">${ICO.qr}QR</button>${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
+    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}${canOrder()?`<button class="pl${K&&K.order_mode==='comanda'?' plpri':''}" data-act="loOpen" data-u="${esc(u.id)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>${u.open?'Lançar pedido':'Abrir comanda'}</button>`:''}${K&&K.order_mode==='comanda'?'':`<button class="pl" data-act="qr" data-u="${esc(u.id)}">${ICO.qr}QR</button>`}${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
   }else if(ptab==='contas'){
     if(!A.length)h+='<p class="empty">Nenhuma conta aberta.</p>';
     h+=G.map(({g,ps})=>{const ids=ps.map(p=>p.id),bl=u.bills.some(x=>x.ps.some(id=>ids.includes(id)));
@@ -2417,7 +2454,7 @@ function setSeg(v){const w=$('pwrap');w.classList.toggle('vm',v==='m');w.classLi
 function renderKds(){
   const col=(st,title)=>{const os=O.filter(o=>o.st===st).sort((a,b)=>new Date(a.t)-new Date(b.t));
     return `<section class="kcol"><h3>${title}<span>${os.length}</span></h3><div class="kl">${os.map(o=>{const u=uOf(o.u),mins=(Date.now()-new Date(o.t))/60000,late=mins>15;
-      return `<article class="ko${st?' prep':''}${late?' late':''}"><div class="koh"><b>#${o.n}</b><span>${ago(o.t)}</span></div><div class="kwho">Guarda-sol ${esc(o.u||'?')} · ${esc(u?nm(u,o.p):'Cliente')}${o.by?` · lançado por ${esc(o.by)}`:''}</div><ul class="kit">${o.items.map(i=>`<li><em>${i.qty}×</em>${esc(i.name)}</li>`).join('')}</ul><button class="btn ${st?'dark':'pri'}" data-act="kgo" data-id="${o.id}" data-v="${st?'on_way':'preparing'}">${st?'Pronto · saiu para entrega':'Começar a preparar'}</button>${st?'':rejBtn(o.id,'Recusar pedido')}</article>`}).join('')||'<p class="empty">Nada aqui agora.</p>'}</div></section>`};
+      return `<article class="ko${st?' prep':''}${late?' late':''}"><div class="koh"><b>#${o.n}</b><span>${ago(o.t)}</span></div><div class="kwho">Guarda-sol ${esc(o.u||'?')}${(u?nm(u,o.p):'Cliente')==='Conta única'?'':' · '+esc(u?nm(u,o.p):'Cliente')}${o.by?` · lançado por ${esc(o.by)}`:''}</div><ul class="kit">${o.items.map(i=>`<li><em>${i.qty}×</em>${esc(i.name)}</li>`).join('')}</ul><button class="btn ${st?'dark':'pri'}" data-act="kgo" data-id="${o.id}" data-v="${st?'on_way':'preparing'}">${st?'Pronto · saiu para entrega':'Começar a preparar'}</button>${st?'':rejBtn(o.id,'Recusar pedido')}</article>`}).join('')||'<p class="empty">Nada aqui agora.</p>'}</div></section>`};
   const h=col(0,'Novos')+col(1,'Preparando');const el=$('kds');if(el._h!==h){el.innerHTML=h;el._h=h}
 }
 setInterval(()=>{if(view==='cozinha'){$('kds')._h='';renderKds()}},30000);
@@ -2811,7 +2848,7 @@ addEventListener('hashchange',()=>setTimeout(keepAwake,50));
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&/\/app\/?(index\.html)?$/.test(location.pathname))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
 /* ---------- rotas ---------- */
-const PAGES={painel:'pPainel',cozinha:'pCozinha',historico:'pHistorico',relatorios:'pRelatorios',cardapio:'pCardapio',estoque:'pEstoque',guardasois:'pGuardasois',equipe:'pEquipe',assinatura:'pAssinatura',ajustes:'pAjustes'};
+const PAGES={comandas:'pComandas',painel:'pPainel',cozinha:'pCozinha',historico:'pHistorico',relatorios:'pRelatorios',cardapio:'pCardapio',estoque:'pEstoque',guardasois:'pGuardasois',equipe:'pEquipe',assinatura:'pAssinatura',ajustes:'pAjustes'};
 function route(){if($('clearNext')||$('clearFinal')||$('guestQR'))$('modal').hidden=true;const v=(location.hash||'').slice(1);const home=ROLE==='cozinha'?'cozinha':'painel';view=PAGES[v]&&canSee(v)?v:home;
   for(const k in PAGES)$(PAGES[k]).hidden=k!==view;
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===view));
@@ -2991,12 +3028,13 @@ const loErr=e=>{const m=(e&&e.message)||String(e||'');if(/sem_permissao/.test(m)
 function loOpen(code){
   const u=uOf(code);if(!u||!canOrder())return;
   const ps=active(u);
-  LO={u:code,who:ps.length?ps[0].id:'new',name:'',grp:null,q:{},cat:'all',s:'',busy:false,ref:'staff-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),gid:null};
+  const cmd=!!(K&&K.order_mode==='comanda');
+  LO={u:code,who:ps.length?ps[0].id:(cmd?'one':'new'),name:'',grp:null,q:{},cat:'all',s:'',busy:false,ref:'staff-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),gid:null};
   $('lpoT').textContent=u.open?'Lançar pedido':'Abrir comanda';
-  $('lpoS').textContent=`Guarda-sol ${u.id} · para cliente sem internet`;
+  $('lpoS').textContent=cmd?`Guarda-sol ${u.id}`:`Guarda-sol ${u.id} · para cliente sem internet`;
   $('lpo').hidden=false;document.documentElement.style.overflow='hidden';
   loRender(true);
-  if(!ps.length)setTimeout(()=>$('loName')&&$('loName').focus(),60);
+  if(!ps.length&&!cmd)setTimeout(()=>$('loName')&&$('loName').focus(),60);
 }
 function loClose(){if(!LO)return;$('lpo').hidden=true;document.documentElement.style.overflow='';LO=null}
 const loItems=()=>loRows();
@@ -3005,9 +3043,12 @@ function loRender(full){
   if(!LO)return;const u=uOf(LO.u);if(!u){loClose();return}
   const ps=active(u),G=groupsOf(u);
   if(full){
-    let h=`<div class="lpsec"><b>Para quem é o pedido?</b><div class="lpch">${ps.map(p=>`<button type="button" data-act="loWho" data-id="${esc(p.id)}" aria-pressed="${LO.who===p.id}">${esc(p.name)}</button>`).join('')}<button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">+ Cliente sem celular</button></div>`;
+    const cmd=!!(K&&K.order_mode==='comanda'),pn=p=>p.name==='Conta única'?'Conta do guarda-sol':p.name;
+    let h=cmd?(ps.length?`<div class="lpsec"><b>Em qual conta?</b><div class="lpch">${ps.map(p=>`<button type="button" data-act="loWho" data-id="${esc(p.id)}" aria-pressed="${LO.who===p.id}">${esc(pn(p))}</button>`).join('')}<button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">+ Outra conta (com nome)</button></div>`
+      :`<div class="lpsec"><b>Quem vai pagar?</b><div class="lpch"><button type="button" data-act="loWho" data-id="one" aria-pressed="${LO.who==='one'}">Uma conta só</button><button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">Separar por nome</button></div><p class="lpnote">${LO.who==='one'?'Tudo fica numa conta só, sem precisar de nome.':'Cada pessoa tem sua conta. Escreva o nome de quem está pedindo agora.'}</p>`)
+      :`<div class="lpsec"><b>Para quem é o pedido?</b><div class="lpch">${ps.map(p=>`<button type="button" data-act="loWho" data-id="${esc(p.id)}" aria-pressed="${LO.who===p.id}">${esc(p.name)}</button>`).join('')}<button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">+ Cliente sem celular</button></div>`;
     if(LO.who==='new'){
-      h+=`<input class="lpin" id="loName" maxlength="20" placeholder="Nome ou apelido (ex.: Seu João, camisa azul)" value="${esc(LO.name)}" autocomplete="off">`;
+      h+=`<input class="lpin" id="loName" maxlength="20" placeholder="${cmd?'Nome (ex.: João, Maria)':'Nome ou apelido (ex.: Seu João, camisa azul)'}" value="${esc(LO.name)}" autocomplete="off">`;
       if(G.length)h+=`<b style="margin-top:4px">Conta</b><div class="lpch"><button type="button" data-act="loGrp" data-g="" aria-pressed="${LO.grp===null}">Conta separada</button>${G.map(x=>`<button type="button" data-act="loGrp" data-g="${x.g}" aria-pressed="${LO.grp===x.g}">Junto com ${esc(gName(x.ps))}</button>`).join('')}</div>`;
     }
     h+=`</div>`;
@@ -3033,13 +3074,15 @@ async function loSend(){
   if(!LO||LO.busy)return;const u=uOf(LO.u);if(!u)return;
   const items=Object.entries(LO.q).filter(([,q])=>q>0).map(([id,qty])=>{const [item,variant]=id.split('|');return variant?{id:item,variant,qty}:{id:item,qty}});
   if(!items.length){toast('Escolha pelo menos um item.','chamando');return}
-  let gid=LO.who!=='new'?LO.who:LO.gid,name=LO.who!=='new'?(active(u).find(p=>p.id===LO.who)||{}).name:(LO.name.trim()||'Cliente');
+  const one=LO.who==='one';
+  let gid=one?LO.gid:LO.who!=='new'?LO.who:LO.gid,name=one?'Conta única':LO.who!=='new'?(active(u).find(p=>p.id===LO.who)||{}).name:(LO.name.trim()||'Cliente');
+  if(!one&&LO.who==='new'&&name==='Conta única'){toast('Escolha outro nome.','chamando');return}
   if(LO.who==='new'&&!LO.name.trim()){toast('Escreva um nome ou apelido para achar o cliente depois.','chamando');$('loName')&&$('loName').focus();return}
   LO.busy=true;loFoot();
   try{
-    if(!gid){const r=await sb.rpc('pv_staff_guest',{p_umbrella:u.uid,p_name:name,p_group:LO.grp});if(r.error)throw r.error;gid=r.data;if(LO)LO.gid=gid}
+    if(!gid){const r=await sb.rpc('pv_staff_guest',{p_umbrella:u.uid,p_name:name,p_group:one?null:LO.grp});if(r.error)throw r.error;gid=r.data;if(LO)LO.gid=gid}
     const r=await sb.rpc('pv_staff_order',{p_guest:gid,p_items:items,p_ref:LO?LO.ref:null});if(r.error)throw r.error;
-    toast(`Pedido #${r.data} lançado para ${name} · guarda-sol ${u.id}`,'pedido');loClose();loadAll(true);
+    toast(name==='Conta única'?`Pedido #${r.data} lançado · guarda-sol ${u.id}`:`Pedido #${r.data} lançado para ${name} · guarda-sol ${u.id}`,'pedido');loClose();loadAll(true);
   }catch(e){if(LO){LO.busy=false;loFoot()}toast(loErr(e),'chamando')}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
@@ -3708,6 +3751,29 @@ document.addEventListener('submit',e=>{if(e.target.id!=='mzs')return;e.preventDe
   $('mzq').value='';$('mzq').blur();mzFocus(u.id);select(u.id);renderAll()});
 // guarda-sol escolhido pela Fila ou pela busca: o mapa vai até ele
 {const _sel=select;select=function(id){_sel(id);if(mzBig()&&R&&R.s<46)setTimeout(()=>mzFocus(id),0)}}
+
+/* ===== Modo comanda (sem QR Code) ===== */
+const CM={f:'all',q:''};
+function renderComandas(){
+  const g=$('cmGrid');if(!g||!K)return;const q=ntx(CM.q);
+  const L=U.filter(u=>(CM.f==='all'||(CM.f==='open'?u.open:!u.open))&&(!q||ntx(u.id).startsWith(q)||ntx(u.id).includes(q)));
+  g.innerHTML=L.length?L.map(u=>{const st=status(u),G=u.open?groupsOf(u):[],ps=active(u);
+    const who=ps.map(p=>p.name==='Conta única'?'':p.name).filter(Boolean);
+    return `<button type="button" class="cmt${u.open?' open':''}" data-act="loOpen" data-u="${esc(u.id)}" style="--c:${SC[st]}" aria-label="Guarda-sol ${esc(u.id)}: ${u.open?'comanda aberta':'livre'}"><i></i><b>${esc(u.id)}</b>${u.open?`<strong>${brl(totU(u))}</strong><span>${G.length>1?G.length+' contas':who.length?esc(who.slice(0,2).join(', ')):'Conta única'}</span><span class="go">+ Lançar pedido</span>`:`<span>${SL[st]}</span><span class="go">+ Abrir comanda</span>`}</button>`}).join('')
+    :`<p class="empty">${CM.q?'Nenhum guarda-sol com esse nome.':CM.f==='open'?'Nenhuma comanda aberta agora.':'Nenhum guarda-sol livre agora.'}</p>`;
+}
+function cmCfg(){document.querySelectorAll('[data-act=cmMode]').forEach(b=>b.setAttribute('aria-checked',(K&&K.order_mode||'qr')===b.dataset.v))}
+{const _ra=renderAll;renderAll=function(){_ra();if(!K)return;if(view==='comandas')renderComandas();if(view==='ajustes')cmCfg()}}
+document.addEventListener('input',e=>{if(e.target.id==='cmQ'){CM.q=e.target.value;renderComandas()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act;
+  if(a==='cmF'){CM.f=b.dataset.v;document.querySelectorAll('[data-act=cmF]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderComandas();return}
+  if(a==='cmMode'){if(!canManage())return;const v=b.dataset.v;if((K.order_mode||'qr')===v)return;
+    document.querySelectorAll('[data-act=cmMode]').forEach(x=>x.disabled=true);
+    const {error}=await sb.from('kiosks').update({order_mode:v}).eq('id',K.id);
+    document.querySelectorAll('[data-act=cmMode]').forEach(x=>x.disabled=false);
+    if(error){toast('Não deu certo: '+errMsg(error),'chamando');return}
+    K.order_mode=v;applyRole();cmCfg();route();
+    toast(v==='comanda'?'Pronto: agora os pedidos são pela comanda. Veja a aba Comandas.':'Pronto: os clientes voltam a pedir pelo QR Code.','livre');return}});
 
 boot();
 }
