@@ -586,7 +586,7 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
     <div class="ph1"><div><h2>Cardápio</h2><p class="small">Escolha como quer colocar os produtos. Em todas as opções você confere tudo antes de salvar.</p></div><button class="btn" data-act="newCat">+ Categoria</button></div>
     <div class="ways" role="list">
       <button class="way hot" role="listitem" data-act="imp" data-v="photo"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span><b>Foto ou PDF do cardápio</b><small>Tire foto do cardápio impresso e a IA cadastra tudo</small><em>IA</em></button>
-      <button class="way" role="listitem" data-act="imp" data-v="voice"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zm7 9a7 7 0 0 1-6 6.9V21h3v2H8v-2h3v-3.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z"/></svg></span><b>Ditar</b><small>Fale os produtos e preços. A voz vira texto no seu aparelho</small></button>
+      <button class="way" role="listitem" data-act="imp" data-v="voice"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zm7 9a7 7 0 0 1-6 6.9V21h3v2H8v-2h3v-3.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z"/></svg></span><b>Ditar</b><small>Fale os produtos e preços enquanto olha a tela. Depois toque em Concluir</small></button>
       <button class="way" role="listitem" data-act="focusManual"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17.2V21h3.8L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg></span><b>Escrever um por um</b><small>Nome, preço, foto e categoria no formulário</small></button>
       <button class="way" role="listitem" data-act="imp" data-v="paste"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg></span><b>Colar uma lista</b><small>Do WhatsApp, Word, bloco de notas…</small></button>
       <button class="way" role="listitem" data-act="imp" data-v="sheet"><span class="wi"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v4h6V5zm8 0v4h6V5zM5 11v4h6v-4zm8 0v4h6v-4zM5 17v2h6v-2zm8 0v2h6v-2z"/></svg></span><b>Planilha</b><small>Excel, Google Planilhas (.xlsx ou .csv)</small></button>
@@ -748,6 +748,29 @@ span.vc{cursor:default}
   </main>
 </div>
 
+<style id="vdcss">
+#vdock{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:46;max-width:680px;margin:0 auto;background:#fff;color:var(--ink);border-radius:20px;padding:10px 12px 8px;box-shadow:0 -10px 40px -12px rgba(4,22,27,.45),0 0 0 1px rgba(6,38,46,.08);display:grid;gap:6px}
+#vdock[hidden]{display:none}
+body.vdon{padding-bottom:var(--vdpad,0)}body.vdon .bnav{display:none!important}body.vdon #tcFab{display:none}
+.vdh{display:flex;align-items:center;gap:8px;min-width:0}
+.vdst{display:inline-flex;align-items:center;gap:6px;flex:none;font:800 12px/1 'Manrope',system-ui,sans-serif;color:var(--mute);background:#f4eee4;border-radius:99px;padding:6px 10px;max-width:58%;overflow:hidden}
+.vdst b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+.vdst i{width:8px;height:8px;border-radius:50%;background:#9aa8aa;flex:none}.vdst.on{color:#b42318;background:#fdecea}.vdst.on i{background:#e5383b;animation:vdp 1.1s ease-in-out infinite}
+@keyframes vdp{50%{opacity:.25}}
+.vdt{flex:1;min-width:0;font:700 14px/1.2 'Unbounded',system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vdx{flex:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;line-height:1;color:var(--ink);cursor:pointer}
+.vdi{margin:0;min-height:0;font-size:13px;color:var(--mute);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vdi:empty{display:none}
+#vdTxt{width:100%;box-sizing:border-box;resize:none;min-height:44px;max-height:112px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;font:500 16px/1.4 'Manrope',system-ui,sans-serif;color:var(--ink);background:#fbf8f2}
+#vdTxt:focus{outline:none;border-color:var(--sun,#ff6b35)}
+.vda{display:flex;align-items:center;gap:8px}.vda .grow{flex:1}
+.vdmic{flex:none;width:52px;height:52px;border-radius:50%;border:0;background:var(--deep,#06262e);color:#fff;display:grid;place-items:center;cursor:pointer}
+.vdmic svg{width:24px;height:24px}.vdmic.on{background:#e5383b;box-shadow:0 0 0 6px rgba(229,56,59,.18)}
+.vdgo{min-height:48px}.vdclr{min-height:40px}
+.vdtip{margin:0;font-size:12px;color:var(--mute);text-align:center}
+@media(max-height:500px){.vdtip{display:none}#vdock{padding:8px 10px 6px;gap:4px}.vdmic{width:44px;height:44px}.vdgo{min-height:42px}}
+@media(max-width:380px){.vdclr{display:none}}
+@media(prefers-reduced-motion:reduce){.vdst.on i{animation:none}}
+</style>
 <style id="tourcss">
 #tour[hidden]{display:none}
 #tour .tdim{position:fixed;z-index:90;background:rgba(4,22,27,.66)}
@@ -2409,11 +2432,13 @@ function asrWorker(){
   if(ASRW)return ASRW;
   const code=`import {pipeline,env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 env.allowLocalModels=false;let asr=null;
+let dev=null;const load=d=>pipeline('automatic-speech-recognition','onnx-community/whisper-base',{device:d,dtype:d==='webgpu'?{encoder_model:'fp32',decoder_model_merged:'q4'}:'q8',progress_callback:p=>self.postMessage({t:'prog',p})});
+const opts={language:'portuguese',task:'transcribe',chunk_length_s:30,stride_length_s:5};
 self.onmessage=async e=>{try{
- if(!asr){let device='wasm';try{if(navigator.gpu&&await navigator.gpu.requestAdapter())device='webgpu'}catch(_){}
-  asr=await pipeline('automatic-speech-recognition','onnx-community/whisper-base',{device,dtype:device==='webgpu'?{encoder_model:'fp32',decoder_model_merged:'q4'}:'q8',progress_callback:p=>self.postMessage({t:'prog',p})});}
+ if(!asr){dev='wasm';try{if(navigator.gpu&&await navigator.gpu.requestAdapter())dev='webgpu'}catch(_){}
+  try{asr=await load(dev)}catch(x){if(dev!=='webgpu')throw x;dev='wasm';asr=await load('wasm')}}
  self.postMessage({t:'busy'});
- const out=await asr(e.data.audio,{language:'portuguese',task:'transcribe',chunk_length_s:30,stride_length_s:5});
+ let out;try{out=await asr(e.data.audio.slice(0),opts)}catch(x){if(dev!=='webgpu')throw x;dev='wasm';asr=await load('wasm');self.postMessage({t:'busy'});out=await asr(e.data.audio,opts)}
  self.postMessage({t:'done',text:(out&&out.text||'').trim()});
 }catch(err){self.postMessage({t:'err',m:String(err&&err.message||err)})}};`;
   ASRW=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})),{type:'module'});
@@ -2449,7 +2474,7 @@ async function transcribe(blob){
     if(d.t==='prog'&&d.p&&d.p.status==='progress'&&d.p.total){files[d.p.file]=[d.p.loaded,d.p.total];let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}const bar=$('impProg');if(bar)bar.style.width=(l/t*100).toFixed(0)+'%';const b=$('impB').querySelector('.busy b');if(b)b.textContent=`Baixando o reconhecimento de voz… ${(l/t*100).toFixed(0)}%`}
     if(d.t==='busy'){const b=$('impB').querySelector('.busy b');if(b)b.textContent='Transformando sua voz em texto…';const bar=$('impProg');if(bar)bar.parentNode.remove()}
     if(d.t==='done'){IMP.busy=false;IMP.text=d.text;if(IMP.afterVoice)IMP.afterVoice();else stepText(true)}
-    if(d.t==='err'){IMP.busy=false;aiFail('O reconhecimento de voz não funcionou neste aparelho ('+d.m+'). Use “Colar uma lista” e o microfone do teclado do celular.','paste')}};
+    if(d.t==='err'){IMP.busy=false;console.warn('asr',d.m);aiFail('O reconhecimento de voz não funcionou neste aparelho. Use “Colar uma lista” e o microfone do teclado do celular.','paste')}};
   w.postMessage({audio},[audio.buffer]);
 }
 
@@ -2690,7 +2715,7 @@ document.addEventListener('click',async e=>{
     case'stQR':inviteStaff(id,'link');return;
     case'stMail':inviteStaff(id,'email');return;
     case'rmPhoto':photoFile=null;photoRemove=true;showPrev(null);return;
-    case'imp':openImp(b.dataset.v);return;
+    case'imp':if(b.dataset.v==='voice'){vdOpen('menu');return}openImp(b.dataset.v);return;
     case'impClose':closeImp();return;
     case'focusManual':fillItem(null);$('fItem').scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('iName').focus(),350);return;
     default:if(a.startsWith('i_'))return impAct(a,b);return;
@@ -3191,8 +3216,8 @@ async function rSave(){
 /* ações */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act;
-  if(a==='sImp'){if(!canStock())return;const v=b.dataset.v;sOpen(()=>({photo:()=>sPhoto('s'),voice:()=>sVoice('s'),text:()=>sText('s',false),sheet:sSheet,xml:sXml})[v]());return}
-  if(a==='rImp'){if(!canManage())return;if(!MENU.items.length){toast('Cadastre os produtos no Cardápio primeiro','chamando');return}const v=b.dataset.v;sOpen(()=>({photo:()=>sPhoto('r'),voice:()=>sVoice('r'),text:()=>sText('r',false)})[v]());return}
+  if(a==='sImp'){if(!canStock())return;const v=b.dataset.v;if(v==='voice'){vdOpen('stock');return}sOpen(()=>({photo:()=>sPhoto('s'),voice:()=>sVoice('s'),text:()=>sText('s',false),sheet:sSheet,xml:sXml})[v]());return}
+  if(a==='rImp'){if(!canManage())return;if(!MENU.items.length){toast('Cadastre os produtos no Cardápio primeiro','chamando');return}const v=b.dataset.v;if(v==='voice'){vdOpen('recipes');return}sOpen(()=>({photo:()=>sPhoto('r'),voice:()=>sVoice('r'),text:()=>sText('r',false)})[v]());return}
   if(a==='rcpEdit'||a==='rcpGo'){const it=MENU.items.find(x=>x.id===b.dataset.id);$('modal').hidden=true;location.hash='cardapio';setTimeout(()=>{if(it){fillItem(it);$('fItem').scrollIntoView({behavior:'smooth',block:'start'})}else $('rcpCard')&&$('rcpCard').scrollIntoView({behavior:'smooth'})},350);return}
   if(a==='rcpList'){$('modal').hidden=true;location.hash='estoque';setTimeout(()=>$('rcpCard')&&$('rcpCard').scrollIntoView({behavior:'smooth'}),350);return}
   if(!a.startsWith('s_')&&!a.startsWith('r_'))return;
@@ -3225,12 +3250,12 @@ function tourSteps(){
     if(canOrder())S.push({page:'painel',sel:'#pop [data-act=loOpen]|#pop',need:'#pop:not([hidden])',t:'Cliente sem celular?',b:'Não tem problema. O garçom lança o pedido por aqui: escreve um apelido (ex.: <b>Seu João, camisa azul</b>), escolhe os itens e pronto. Vai para a cozinha igual.'});
   }
   if(canSee('cardapio')){
-    S.push({page:'cardapio',sel:'#pCardapio .ways',pre:()=>{try{pop=sel=null;$('pop').hidden=true}catch(e){}},t:'Monte o cardápio do jeito mais fácil',b:'Tire uma <b>foto do cardápio</b>, cole a lista, mande uma planilha ou <b>fale</b>. Exemplo: toque em <b>Ditar</b> e diga <i>“caipirinha de limão 22 reais, isca de peixe 68”</i>. A IA organiza e você confere antes de salvar.'});
+    S.push({page:'cardapio',sel:'#pCardapio .ways',pre:()=>{try{pop=sel=null;$('pop').hidden=true}catch(e){}},t:'Monte o cardápio do jeito mais fácil',b:'Tire uma <b>foto do cardápio</b>, cole a lista, mande uma planilha ou <b>fale</b>. Exemplo: toque em <b>Ditar</b> e diga <i>“caipirinha de limão 22 reais, isca de peixe 68”</i>. Abre um painel pequeno embaixo: dá para rolar a tela e ver seus produtos enquanto fala. Depois toque em <b>Concluir</b>.'});
     S.push({page:'cardapio',sel:'#iVarBox|#fItem',t:'Produto com sabores',b:'Ex.: <b>Suco natural</b> com Morango, Abacaxi e Maracujá. Em “Variações” você cria cada sabor, com preço próprio se quiser. O cliente escolhe o sabor na hora de pedir.'});
   }
   if(canSee('estoque')){
     if(canManage())S.push({page:'estoque',sel:'#stkOn',t:'Controle de estoque (opcional)',b:'Exemplo: você tem <b>30 morangos</b> e cada suco de morango gasta <b>3</b>. Depois de 10 sucos o morango acaba, e o <b>suco de morango some sozinho</b> do cardápio do cliente até você repor. Nunca mais vende o que não tem.'});
-    S.push({page:'estoque',sel:'#stkWays',t:'Cadastre falando ou por foto',b:'Toque em Falar e diga <i>“tenho 30 morangos, 2 litros de cachaça e 40 copos”</i>. Ou mande a foto da nota do fornecedor. Quando chegar mercadoria, marque <b>“É o que chegou”</b> e ele soma.'});
+    S.push({page:'estoque',sel:'#stkWays',t:'Cadastre falando ou por foto',b:'Toque em <b>Falar</b> e diga <i>“tenho 30 morangos, 2 litros de cachaça e 40 copos”</i>. O texto aparece no painel de baixo enquanto você fala. Ou mande a foto da nota do fornecedor. Quando chegar mercadoria, marque <b>“É o que chegou”</b> e ele soma.'});
     if(canManage())S.push({page:'estoque',sel:'#rcpCard .ways|#rcpCard',t:'Diga quanto cada produto gasta',b:'Toque em Falar receitas e diga <i>“no suco de morango vão 3 morangos e 1 copo”</i>. Para ligar o estoque, todo produto precisa de receita, assim a conta bate certinho.'});
   }
   if(canSee('cozinha')&&!canSee('painel'))S.push({page:'cozinha',sel:'#pCozinha',t:'Sua tela de trabalho',b:'Os pedidos chegam aqui na ordem. Marque <b>Preparando</b> quando começar e <b>Pronto</b> quando sair. O garçom vê na hora para qual guarda-sol levar.'});
@@ -3322,6 +3347,80 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 document.addEventListener('keydown',e=>{if(TOUR.on&&e.key==='Escape'&&!TOUR.skipping){e.preventDefault();tourSkipAsk()}});
 addEventListener('scroll',()=>{if(TOUR.on)TOUR.lastScroll=Date.now()},{passive:true});
 let tourRz=0;addEventListener('resize',()=>{if(!TOUR.on)return;TOUR.lastRect='';clearTimeout(tourRz);tourRz=setTimeout(()=>{tourLayout();TOUR.lastRect='';TOUR.fix=0;setTimeout(()=>tourScroll(TOUR.el),60)},180)});
+
+/* ===== Ditado por voz em painel pequeno embaixo (cardápio, estoque, receitas) ===== */
+const VD={kind:null,on:false,want:false,sr:null,mode:null,rec:null,chunks:[],t0:0,tm:0,busy:false};
+const VD_INFO={
+  menu:{t:'Ditando o cardápio',ph:'Ex.: Bebidas. Cerveja lata 9 reais. Água de coco 10 reais. Porções. Isca de peixe 68 reais.',go:'Concluir e organizar',busy:'A IA está organizando os produtos…'},
+  stock:{t:'Ditando o estoque',ph:'Ex.: Tenho 30 morangos, 2 litros de cachaça e 40 copos.',go:'Concluir e organizar',busy:'A IA está organizando o estoque…'},
+  recipes:{t:'Ditando as receitas',ph:'Ex.: No suco de morango vão 3 morangos e 1 copo. Na caipirinha, 2 limões e 50 ml de cachaça.',go:'Concluir e montar receitas',busy:'A IA está montando as receitas…'}};
+const SRc=window.SpeechRecognition||window.webkitSpeechRecognition;
+function vdEl(){let d=$('vdock');if(d)return d;d=document.createElement('section');d.id='vdock';d.hidden=true;d.setAttribute('aria-label','Ditado por voz');
+  d.innerHTML=`<div class="vdh"><span class="vdst" id="vdSt"><i></i><b id="vdStT">Pausado</b></span><b class="vdt" id="vdT"></b><button type="button" class="vdx" data-act="vdClose" aria-label="Fechar ditado">×</button></div>
+  <p class="vdi" id="vdI" aria-live="polite"></p>
+  <label class="vh" for="vdTxt">Texto ditado</label><textarea id="vdTxt" rows="2" enterkeyhint="done"></textarea>
+  <div class="vda"><button type="button" class="vdmic" id="vdMic" data-act="vdMic" aria-pressed="false" aria-label="Começar a falar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zm7 9a7 7 0 0 1-6 6.9V21h3v2H8v-2h3v-3.1A7 7 0 0 1 5 11h2a5 5 0 0 0 10 0z"/></svg></button>
+  <button type="button" class="btn sm vdclr" data-act="vdClear">Limpar</button><span class="grow"></span><button type="button" class="btn pri vdgo" id="vdGo" data-act="vdGo" disabled></button></div>
+  <p class="vdtip">Dica: pode rolar a tela e olhar seus produtos enquanto fala. Toque no texto para corrigir.</p>`;
+  document.body.append(d);const ta=d.querySelector('#vdTxt');ta.addEventListener('input',()=>{vdFit();vdBtn()});return d}
+function vdFit(){const ta=$('vdTxt');ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,innerHeight<500?64:112)+'px';vdPad()}
+function vdPad(){const d=$('vdock');if(!d||d.hidden){document.body.style.removeProperty('--vdpad');return}document.body.style.setProperty('--vdpad',(d.offsetHeight+16)+'px')}
+function vdBtn(){$('vdGo').disabled=VD.busy||$('vdTxt').value.trim().length<3}
+function vdStatus(on,txt){const st=$('vdSt');st.classList.toggle('on',!!on);$('vdStT').textContent=txt||(on?'Ouvindo…':'Pausado');const m=$('vdMic');m.classList.toggle('on',!!on);m.setAttribute('aria-pressed',!!on);m.setAttribute('aria-label',on?'Pausar':'Começar a falar')}
+function vdOpen(kind){
+  if(typeof closeImp==='function'&&!$('imp').hidden)closeImp();
+  const d=vdEl(),I=VD_INFO[kind];VD.kind=kind;$('vdT').textContent=I.t;$('vdTxt').placeholder=I.ph;$('vdTxt').value='';$('vdI').textContent='';$('vdGo').textContent=I.go;
+  d.hidden=false;document.body.classList.add('vdon');vdFit();vdBtn();vdStatus(false);vdStart()}
+function vdClose(){vdStop(true);const d=$('vdock');if(d)d.hidden=true;document.body.classList.remove('vdon');vdPad()}
+function vdAppend(t){t=String(t||'').trim();if(!t)return;const ta=$('vdTxt'),v=ta.value.replace(/\s+$/,'');ta.value=(v?v+(/[.!?,;:]$/.test(v)?' ':', '):'')+t;ta.scrollTop=ta.scrollHeight;vdFit();vdBtn()}
+async function vdStart(){
+  if(VD.on||VD.busy)return;VD.want=true;
+  if(SRc&&VD.mode!=='whisper'){
+    try{const sr=new SRc();VD.sr=sr;VD.mode='native';sr.lang='pt-BR';sr.continuous=true;VD.last='';sr.interimResults=true;sr.maxAlternatives=1;
+      sr.onresult=e=>{let fin='',mid='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else mid+=r[0].transcript}
+        if(fin){const f=fin.trim(),L=(VD.last||'').trim();let add=f;if(L&&f.toLowerCase().startsWith(L.toLowerCase()))add=f.slice(L.length);else if(L&&L.toLowerCase().endsWith(f.toLowerCase()))add='';VD.last=f;vdAppend(add);$('vdI').textContent=''}else $('vdI').textContent=mid?'… '+mid:''};
+      sr.onerror=e=>{const c=e.error;if(c==='no-speech'||c==='aborted')return;
+        if(c==='not-allowed'||c==='service-not-allowed'){VD.want=false;vdStatus(false,'Microfone bloqueado');toast('Permita o microfone para ditar. Ou escreva no campo.','chamando');return}
+        if(c==='network'||c==='language-not-supported'){VD.mode='whisper';VD.want=false;VD.on=false;vdStatus(false);setTimeout(vdStart,100);return}};
+      sr.onend=()=>{VD.on=false;$('vdI').textContent='';if(VD.want&&!$('vdock').hidden&&VD.mode==='native'){setTimeout(()=>{if(VD.want)try{VD.last='';sr.start();VD.on=true;vdStatus(true)}catch(_){vdStatus(false)}},250)}else vdStatus(false)};
+      sr.start();VD.on=true;vdStatus(true);return}catch(e){VD.mode='whisper'}}
+  VD.mode='whisper';let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){VD.want=false;vdStatus(false,'Microfone bloqueado');toast('Permita o microfone para ditar. Ou escreva no campo.','chamando');return}
+  const mt=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  VD.chunks=[];VD.rec=new MediaRecorder(stream,mt?{mimeType:mt}:{});VD.rec.ondataavailable=e=>e.data.size&&VD.chunks.push(e.data);
+  VD.rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(VD.chunks,{type:VD.rec?.mimeType||mt});VD.rec=null;if(!VD.cancel)vdWhisper(blob)};
+  VD.cancel=false;VD.rec.start();VD.on=true;VD.t0=Date.now();asrWorker();vdStatus(true,'Gravando 0:00');
+  clearInterval(VD.tm);VD.tm=setInterval(()=>{const s=Math.floor((Date.now()-VD.t0)/1000);if(VD.on)vdStatus(true,`Gravando ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · toque no microfone para parar`);if(s>=180)vdStop(false)},500);
+}
+function vdStop(cancel){VD.want=false;clearInterval(VD.tm);
+  if(VD.sr){try{cancel?VD.sr.abort():VD.sr.stop()}catch(_){}}
+  if(VD.rec&&VD.rec.state!=='inactive'){VD.cancel=!!cancel;VD.rec.stop()}
+  VD.on=false;if($('vdock'))vdStatus(false)}
+async function vdWhisper(blob){
+  VD.busy=true;vdBtn();vdStatus(false,'Transformando sua voz em texto…');let audio;
+  try{const ab=await blob.arrayBuffer(),ctx=new(window.AudioContext||window.webkitAudioContext)(),dec=await ctx.decodeAudioData(ab);ctx.close&&ctx.close();
+    const off=new OfflineAudioContext(1,Math.ceil(dec.duration*16000),16000),src=off.createBufferSource();src.buffer=dec;src.connect(off.destination);src.start();audio=(await off.startRendering()).getChannelData(0)}
+  catch(e){VD.busy=false;vdBtn();vdStatus(false,'Não entendi a gravação');toast('Não consegui ler a gravação. Tente de novo ou escreva no campo.','chamando');return}
+  const w=asrWorker(),files={};
+  w.onmessage=e=>{const d=e.data;
+    if(d.t==='prog'&&d.p&&d.p.status==='progress'&&d.p.total){files[d.p.file]=[d.p.loaded,d.p.total];let l=0,t=0;for(const k in files){l+=files[k][0];t+=files[k][1]}vdStatus(false,`Preparando a voz (só na 1ª vez)… ${Math.round(l/t*100)}%`)}
+    if(d.t==='busy')vdStatus(false,'Transformando sua voz em texto…');
+    if(d.t==='done'){VD.busy=false;vdAppend(typeof wordsToNum==='function'?d.text:d.text);vdStatus(false,'Pronto · toque no microfone para continuar');vdBtn()}
+    if(d.t==='err'){VD.busy=false;vdBtn();vdStatus(false,'A voz não funcionou neste aparelho');toast('O ditado não funcionou neste aparelho. Escreva no campo ou use o microfone do teclado.','chamando')}};
+  w.postMessage({audio},[audio.buffer]);
+}
+async function vdGo(){
+  const text=$('vdTxt').value.trim();if(text.length<3)return;const kind=VD.kind,I=VD_INFO[kind];vdClose();
+  if(kind==='menu'){openImp('paste');IMP.text=text;IMP.spoken=true;runAI({kind:'text',text,spoken:true},'paste',I.busy);return}
+  const rec=kind==='recipes';sOpen(()=>{});IMP.text=text;IMP.spoken=true;$('impT').textContent=rec?S_TIT.rreview:S_TIT.review;
+  sRun(async()=>{const r=await aiStock({kind:'text',text,spoken:true},rec?'recipes':'stock');rec?rReview(r):sReview(r,'set','voz')},rec?'rtext':'text',I.busy);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='vdMic'){VD.on?vdStop(false):vdStart();return}
+  if(a==='vdClose'){vdClose();return}
+  if(a==='vdClear'){$('vdTxt').value='';$('vdI').textContent='';vdFit();vdBtn();return}
+  if(a==='vdGo'){vdGo();return}},true);
+addEventListener('resize',()=>{if($('vdock')&&!$('vdock').hidden)vdFit()});
 
 boot();
 }
