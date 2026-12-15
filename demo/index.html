@@ -749,20 +749,33 @@ span.vc{cursor:default}
 
 <style id="tourcss">
 #tour[hidden]{display:none}
-#tour .tdim{position:fixed;z-index:90;background:rgba(4,22,27,.62);transition:all .25s ease}
-#tour .tring{position:fixed;z-index:91;border-radius:18px;box-shadow:0 0 0 3px var(--sun,#ff6b35),0 0 0 9px rgba(255,107,53,.25);pointer-events:none;transition:all .25s ease;animation:tpulse 1.8s ease-in-out infinite}
-@keyframes tpulse{50%{box-shadow:0 0 0 3px var(--sun,#ff6b35),0 0 0 14px rgba(255,107,53,.08)}}
-#tour .tcard{position:fixed;z-index:92;background:#fff;color:var(--ink);border-radius:22px;padding:20px;box-shadow:0 30px 70px -20px rgba(0,0,0,.55);display:grid;gap:10px;max-height:calc(100vh - 24px);overflow:auto;transition:top .25s ease,left .25s ease}
-#tour .tcard h3{margin:0;font:700 19px/1.25 'Unbounded',system-ui,sans-serif}
-#tour .tb{font-size:15px;line-height:1.55;color:#24383c}#tour .tb p{margin:0 0 8px}
-#tour .tdo{margin:8px 0 0!important;font-weight:800;color:var(--sun,#ff6b35)}
-#tour .tprog{display:grid;gap:6px}#tour .tprog span{font:800 11px/1 'Manrope',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
-#tour .tprog:not(:empty)::after{content:'';display:none}#tour .tprog i{display:block;height:4px;border-radius:9px;background:var(--sun,#ff6b35);box-shadow:inset 0 0 0 0 #000}
-#tour .tprog:not(:empty){background:linear-gradient(#0000,#0000)}
-#tour .tacts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}#tour .tacts .grow{flex:1}
-#tour.modal .tacts{display:grid}#tour .tskip{background:transparent;border-color:transparent;color:var(--mute);text-decoration:underline}
-@media(prefers-reduced-motion:reduce){#tour .tring{animation:none}#tour .tdim,#tour .tring,#tour .tcard{transition:none}}
+#tour .tdim{position:fixed;z-index:90;background:rgba(4,22,27,.66)}
+#tour .tring{position:fixed;z-index:91;border-radius:16px;box-shadow:0 0 0 3px var(--sun,#ff6b35),0 0 0 8px rgba(255,107,53,.22);pointer-events:none;animation:tpulse 1.8s ease-in-out infinite}
+@keyframes tpulse{50%{box-shadow:0 0 0 3px var(--sun,#ff6b35),0 0 0 13px rgba(255,107,53,.06)}}
+#tour .tcard{position:fixed;z-index:92;box-sizing:border-box;background:#fff;color:var(--ink);border-radius:22px;padding:18px 18px 16px;box-shadow:0 30px 70px -20px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+#tour .tcard h3{margin:0;font:700 18px/1.25 'Unbounded',system-ui,sans-serif;flex:none}
+#tour .tb{font-size:15px;line-height:1.5;color:#24383c;overflow:auto;min-height:0;overscroll-behavior:contain}#tour .tb p{margin:0 0 8px}#tour .tb p:last-child{margin-bottom:0}
+#tour .tdo{margin:8px 0 0!important;font-weight:800;color:#c2410c}
+#tour .tprog{flex:none;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}#tour .tprog:empty{display:none}
+#tour .tprog span{font:800 11px/1 'Manrope',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+#tour .tprog i{display:block;height:4px;border-radius:9px;background:var(--sun,#ff6b35);justify-self:start}
+#tour .tprog{background:none}
+#tour .tacts{flex:none;display:flex;gap:8px;align-items:center}#tour .tacts .grow{flex:1}
+#tour .tacts .btn{min-height:46px}
+#tour .tback{width:46px;padding:0;font-size:22px}
+#tour .tskip{background:transparent;border-color:transparent;color:var(--mute);text-decoration:underline;padding:0 6px;box-shadow:none}
+#tour[data-mode=modal] .tacts{display:grid}#tour[data-mode=modal] .tcard{max-height:calc(100dvh - 24px)}
+#tour[data-mode=sheet] .tcard{border-radius:22px 22px 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));max-height:min(50vh,400px);max-height:min(50dvh,400px);box-shadow:0 -18px 40px -16px rgba(0,0,0,.45)}
+#tour[data-mode=sheet] .tcard::before{content:'';flex:none;width:40px;height:4px;border-radius:9px;background:#d9d2c5;margin:0 auto 2px}
+#tour[data-mode=sheet] .tcard h3,#tour[data-mode=side] .tcard h3{font-size:16.5px}
+#tour[data-mode=sheet] .tb,#tour[data-mode=side] .tb{font-size:14.5px;line-height:1.45}
+#tour[data-mode=side] .tcard{border-radius:0;padding:14px 16px calc(12px + env(safe-area-inset-bottom)) 16px;max-height:none;height:100vh;height:100dvh;box-shadow:-18px 0 40px -16px rgba(0,0,0,.45)}
+#tour[data-mode=side] .tb{flex:1}
+body.tsheet{padding-bottom:var(--tpad,0)}
+body.tside{padding-right:var(--tw,0)}body.tside .bnav{right:calc(var(--tw,0px) + 10px)}
+@media(prefers-reduced-motion:reduce){#tour .tring{animation:none}}
 body.touring #tcFab{display:none}
+.pfoot{flex-wrap:wrap}.pfoot .pl{flex:1 1 auto;padding:0 10px}
 </style>
 <style id="premium">
 /* camada premium: mesma marca (oceano, sol, areia), acabamento mais sóbrio */
@@ -3362,13 +3375,26 @@ function tourSteps(){
   S.push({modal:true,last:true,t:'Pronto, seu quiosque está no ar!',b:'Dica de ouro: deixe o painel aberto num celular ou tablet com o <b>som ligado</b> para ouvir cada pedido novo.<br><br>Quer rever? O tutorial fica em <b>Ajustes</b>.'});
   return S;
 }
-function tourMark(v){try{localStorage.setItem(TOUR_KEY+':'+(session&&session.user.id),v)}catch(e){}
-  try{if(sb.auth.updateUser&&!window.__DB)sb.auth.updateUser({data:{tour_v1:v}}).catch(()=>{})}catch(e){}}
-function tourSeen(){if(!session)return true;const md=session.user.user_metadata||{};if(md.tour_v1)return true;try{return !!localStorage.getItem(TOUR_KEY+':'+session.user.id)}catch(e){return false}}
+function tourMark(v){TOUR.doneNow=true;try{if(sb.auth.updateUser&&!window.__DB)sb.auth.updateUser({data:{tour_v1:v}}).catch(()=>{})}catch(e){}}
+async function tourSeen(){if(!session||TOUR.doneNow)return true;try{const {data}=await sb.auth.getUser();const md=(data&&data.user&&data.user.user_metadata)||{};return !!md.tour_v1}catch(e){return !!(session.user.user_metadata||{}).tour_v1}}
 function tourEl(){let r=$('tour');if(r)return r;r=document.createElement('div');r.id='tour';r.innerHTML=`<div class="tdim" data-p="t"></div><div class="tdim" data-p="l"></div><div class="tdim" data-p="r"></div><div class="tdim" data-p="b"></div><div class="tring" aria-hidden="true"></div><div class="tcard" role="dialog" aria-modal="false" aria-labelledby="tT"><div class="tprog" id="tP"></div><h3 id="tT"></h3><div class="tb" id="tB"></div><div class="tacts" id="tA"></div></div>`;document.body.append(r);return r}
-function tourStart(force){if(!K||(!force&&tourSeen()))return;TOUR.steps=tourSteps();TOUR.i=0;TOUR.on=true;tourEl().hidden=false;document.body.classList.add('touring');tourShow()}
-function tourEnd(v){TOUR.on=false;cancelAnimationFrame(TOUR.raf);clearInterval(TOUR.waitT);const r=$('tour');if(r)r.hidden=true;document.body.classList.remove('touring');if(v)tourMark(v)}
+async function tourStart(force){if(!K||TOUR.on)return;if(!force&&await tourSeen())return;if(!K)return;TOUR.steps=tourSteps();TOUR.i=0;TOUR.on=true;TOUR.skipping=false;tourEl().hidden=false;document.body.classList.add('touring');tourShow()}
+function tourEnd(v){TOUR.on=false;cancelAnimationFrame(TOUR.raf);clearInterval(TOUR.waitT);const r=$('tour');if(r)r.hidden=true;document.body.classList.remove('touring','tsheet','tside');document.body.style.removeProperty('--tpad');document.body.style.removeProperty('--tw');if(v)tourMark(v)}
 function tourGo(d){clearInterval(TOUR.waitT);let i=TOUR.i+d;while(i>0&&i<TOUR.steps.length-1&&TOUR.steps[i].need&&!document.querySelector(TOUR.steps[i].need))i+=d;TOUR.i=Math.max(0,Math.min(TOUR.steps.length-1,i));tourShow()}
+function tourMode(){const W=innerWidth,H=innerHeight;if(W>=900&&H>=600)return'float';return H<500&&W>H?'side':'sheet'}
+function tourLayout(){const r=$('tour'),s=TOUR.steps[TOUR.i],b=document.body,m=s&&!s.modal?tourMode():'modal';TOUR.mode=m;r.dataset.mode=m;
+  b.classList.toggle('tsheet',m==='sheet');b.classList.toggle('tside',m==='side');
+  const card=r.querySelector('.tcard');
+  if(m==='side'){const w=Math.min(360,Math.round(innerWidth*.46));b.style.setProperty('--tw',w+'px');b.style.removeProperty('--tpad')}
+  else if(m==='sheet'){b.style.setProperty('--tpad',(card.offsetHeight+16)+'px');b.style.removeProperty('--tw')}
+  else{b.style.removeProperty('--tpad');b.style.removeProperty('--tw')}}
+function tourArea(){const W=innerWidth,H=innerHeight,card=$('tour').querySelector('.tcard');let top=0,bot=H,right=W;
+  const bar=document.querySelector('#vApp .bar');if(bar){const br=bar.getBoundingClientRect();if(br.bottom>0&&br.top<=1)top=br.bottom}
+  if(TOUR.mode==='sheet')bot=H-card.offsetHeight;else if(TOUR.mode==='side')right=W-card.offsetWidth;
+  if(TOUR.mode!=='sheet'){const bn=$('bnav');if(bn&&!bn.hidden&&bn.offsetParent){const nr=bn.getBoundingClientRect();if(nr.top<bot&&nr.top>H/2)bot=nr.top}}
+  return{top:top+6,bot:bot-6,left:6,right:right-6}}
+function tourScroll(el){if(!el)return;const A=tourArea(),r=el.getBoundingClientRect(),ah=A.bot-A.top;if(ah<60)return;
+  const want=r.height<=ah?A.top+(ah-r.height)/2:A.top+4;const d=r.top-want;if(Math.abs(d)>4)window.scrollBy(0,d)}
 async function tourShow(){
   const s=TOUR.steps[TOUR.i],r=tourEl(),card=r.querySelector('.tcard');if(!s)return tourEnd('done');
   r.classList.toggle('modal',!!s.modal);
@@ -3376,42 +3402,49 @@ async function tourShow(){
   if(s.page&&view!==s.page){location.hash=s.page;await new Promise(x=>setTimeout(x,350))}
   let el=null;if(s.sel){for(let k=0;k<30&&!(el=tq(s.sel));k++)await new Promise(x=>setTimeout(x,100))}
   if(!s.modal&&!el){if(TOUR.i<TOUR.steps.length-1){TOUR.i++;return tourShow()}}
-  TOUR.el=el;if(el)el.scrollIntoView({block:'center',behavior:'smooth'});
+  TOUR.el=el;
   const real=TOUR.steps.filter(x=>!x.modal).length,pos=TOUR.steps.slice(0,TOUR.i+1).filter(x=>!x.modal).length;
   $('tP').innerHTML=s.modal?'':`<span>Passo ${pos} de ${real}</span><i style="width:${Math.round(pos/real*100)}%"></i>`;
-  $('tT').textContent=s.t;$('tB').innerHTML=s.b+(s.doit?'<p class="tdo">Faça agora ↑</p>':'');
+  $('tT').textContent=s.t;$('tB').innerHTML=s.b+(s.doit?'<p class="tdo">Faça agora: toque na área em destaque</p>':'');
   const A=$('tA');
   if(s.modal&&TOUR.i===0)A.innerHTML=`<button class="btn pri" data-act="tourNext">Começar tutorial · 3 min</button><button class="btn tskip" data-act="tourSkip">Pular</button>`;
   else if(s.last)A.innerHTML=`<button class="btn" data-act="tourPrev">Voltar</button><button class="btn pri" data-act="tourDone">Ir para o painel</button>`;
-  else A.innerHTML=`<button class="btn tskip" data-act="tourSkip">Pular</button><span class="grow"></span><button class="btn" data-act="tourPrev">Voltar</button><button class="btn pri" data-act="tourNext">${s.doit?'Já fiz · próximo':'Próximo'}</button>`;
+  else A.innerHTML=`<button class="btn tskip" data-act="tourSkip">Pular</button><span class="grow"></span><button class="btn tback" data-act="tourPrev" aria-label="Voltar">‹</button><button class="btn pri" data-act="tourNext">${s.doit?'Próximo':'Próximo'} ›</button>`;
   if(typeof s.wait==='function')TOUR.waitT=setInterval(()=>{if(TOUR.on&&TOUR.steps[TOUR.i]===s&&s.wait()){clearInterval(TOUR.waitT);setTimeout(()=>{if(TOUR.steps[TOUR.i]===s)tourGo(1)},500)}},250);
   if(s.wait==='click'&&el){const h=()=>{el.removeEventListener('click',h,true);setTimeout(()=>{if(TOUR.on&&TOUR.steps[TOUR.i]===s)tourGo(1)},400)};el.addEventListener('click',h,true)}
+  r.querySelector('.tb').scrollTop=0;tourLayout();await new Promise(x=>requestAnimationFrame(()=>requestAnimationFrame(x)));tourLayout();if(TOUR.steps[TOUR.i]!==s)return;TOUR.fix=0;TOUR.lastScroll=Date.now();tourScroll(el);
   cancelAnimationFrame(TOUR.raf);TOUR.lastRect='';const loop=()=>{tourPlace();TOUR.raf=requestAnimationFrame(loop)};loop();
   setTimeout(()=>{const b=A.querySelector('.btn.pri');b&&b.focus({preventScroll:true})},60);
 }
 function tourPlace(){
   const r=$('tour');if(!r||r.hidden)return;const s=TOUR.steps[TOUR.i],card=r.querySelector('.tcard'),W=innerWidth,H=innerHeight;
-  const d=k=>r.querySelector(`[data-p=${k}]`),ring=r.querySelector('.tring');
-  if(s.modal||!TOUR.el||!TOUR.el.isConnected){const key='m'+W+H;if(TOUR.lastRect===key)return;TOUR.lastRect=key;
-    Object.assign(d('t').style,{left:0,top:0,width:W+'px',height:H+'px'});['l','r','b'].forEach(k=>d(k).style.width='0');ring.style.display='none';
-    Object.assign(card.style,{left:Math.max(12,(W-Math.min(460,W-24))/2)+'px',top:'',bottom:'',transform:'',maxWidth:Math.min(460,W-24)+'px'});card.style.top=Math.max(12,(H-card.offsetHeight)/2)+'px';return}
-  const b=TOUR.el.getBoundingClientRect(),pad=8,x=Math.floor(Math.max(0,b.left-pad)),y=Math.floor(Math.max(0,b.top-pad)),w=Math.ceil(Math.min(W,b.right+pad))-x,h=Math.ceil(Math.min(H,b.bottom+pad))-y;
-  const key=[x,y,w,h,W,H,card.offsetHeight].map(Math.round).join();if(key===TOUR.lastRect)return;TOUR.lastRect=key;
-  Object.assign(d('t').style,{left:0,top:0,width:W+'px',height:Math.max(0,y)+'px'});
+  const d=k=>r.querySelector(`[data-p=${k}]`),ring=r.querySelector('.tring'),m=TOUR.mode;
+  const full=()=>{Object.assign(d('t').style,{left:0,top:0,width:W+'px',height:H+'px'});['l','r','b'].forEach(k=>Object.assign(d(k).style,{width:0,height:0}));ring.style.display='none'};
+  if(m==='modal'){const key='m'+W+H+card.offsetHeight;if(TOUR.lastRect===key)return;TOUR.lastRect=key;full();
+    const cw=Math.min(440,W-24);Object.assign(card.style,{left:Math.round((W-cw)/2)+'px',width:cw+'px',top:Math.max(12,Math.round((H-card.offsetHeight)/2))+'px',bottom:'auto',right:'auto'});return}
+  if(m==='sheet')Object.assign(card.style,{left:0,right:0,width:'auto',top:'auto',bottom:0});
+  else if(m==='side')Object.assign(card.style,{left:'auto',right:0,top:0,bottom:0,width:getComputedStyle(document.body).getPropertyValue('--tw')||'340px'});
+  if(!TOUR.el||!TOUR.el.isConnected){const key='n'+W+H;if(TOUR.lastRect!==key){TOUR.lastRect=key;full()}return}
+  const A=tourArea(),b=TOUR.el.getBoundingClientRect(),pad=6;
+  {const ah=A.bot-A.top,vis=b.top>=A.top-2&&b.bottom<=A.bot+2,topOk=b.top>=A.top-2&&b.top<A.bot-40;
+   if(!(b.height<=ah?vis:topOk)&&Date.now()-TOUR.lastScroll>300&&(TOUR.fix||0)<8){TOUR.fix=(TOUR.fix||0)+1;TOUR.lastScroll=Date.now();tourScroll(TOUR.el)}}
+  const x=Math.floor(Math.max(A.left,b.left-pad)),y=Math.floor(Math.max(A.top,b.top-pad)),x2=Math.ceil(Math.min(A.right,b.right+pad)),y2=Math.ceil(Math.min(A.bot,b.bottom+pad));
+  const w=Math.max(0,x2-x),h=Math.max(0,y2-y);
+  let cx,cy;if(m==='float'){const cw=Math.min(400,W-24),ch=card.offsetHeight;card.style.width=cw+'px';cx=Math.min(Math.max(12,b.left+b.width/2-cw/2),W-cw-12);
+    cy=(y+h+12+ch<H)?y+h+12:(y-12-ch>0?y-12-ch:H-ch-12)}
+  const key=[x,y,w,h,W,H,card.offsetHeight,cx,cy].map(v=>Math.round(v||0)).join();if(key===TOUR.lastRect)return;TOUR.lastRect=key;
+  if(!w||!h){full();}else{
+  Object.assign(d('t').style,{left:0,top:0,width:W+'px',height:y+'px'});
   Object.assign(d('b').style,{left:0,top:(y+h)+'px',width:W+'px',height:Math.max(0,H-y-h)+'px'});
-  Object.assign(d('l').style,{left:0,top:y+'px',width:Math.max(0,x)+'px',height:h+'px'});
+  Object.assign(d('l').style,{left:0,top:y+'px',width:x+'px',height:h+'px'});
   Object.assign(d('r').style,{left:(x+w)+'px',top:y+'px',width:Math.max(0,W-x-w)+'px',height:h+'px'});
-  Object.assign(ring.style,{display:'block',left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
-  const cw=Math.min(400,W-24),ch=card.offsetHeight;card.style.maxWidth=cw+'px';
-  let cx=Math.min(Math.max(12,b.left+b.width/2-cw/2),W-cw-12),cy;
-  if(W<700){cx=12;card.style.maxWidth=(W-24)+'px';cy=(y+h/2>H/2)?12:H-ch-12}
-  else cy=(y+h+12+ch<H)?y+h+12:(y-12-ch>0?y-12-ch:H-ch-12);
-  Object.assign(card.style,{left:cx+'px',top:Math.max(12,cy)+'px',bottom:'',transform:''});
+  Object.assign(ring.style,{display:'block',left:x+'px',top:y+'px',width:w+'px',height:h+'px'})}
+  if(m==='float')Object.assign(card.style,{left:cx+'px',top:Math.max(12,cy)+'px',bottom:'auto',right:'auto'});
 }
 function tourSkipAsk(){const B=$('tB'),A=$('tA');TOUR.skipping=true;$('tT').textContent='Tem certeza que quer pular?';$('tP').innerHTML='';
   B.innerHTML='<p><b>Não recomendamos.</b> O Pedivem foi feito para trabalhar por você na praia, e o tutorial mostra em 3 minutos, no seu próprio quiosque, como receber pedidos, montar o cardápio e controlar o estoque.</p><p>Quem faz o tutorial começa atendendo certo desde o primeiro cliente: menos erro de pedido, menos correria e clientes mais satisfeitos.</p><p class="small">Se pular, você pode ver depois em Ajustes.</p>';
   A.innerHTML='<button class="btn pri" data-act="tourResume">Fazer o tutorial (recomendado)</button><button class="btn tskip" data-act="tourSkipYes">Pular mesmo assim</button>';
-  TOUR.lastRect='';setTimeout(()=>A.querySelector('.btn.pri').focus(),40)}
+  r0();function r0(){TOUR.lastRect='';tourLayout()}setTimeout(()=>A.querySelector('.btn.pri').focus(),40)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   if(a==='tourStart'){tourStart(true);return}
   if(!TOUR.on||!a.startsWith('tour'))return;
@@ -3420,7 +3453,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   else if(a==='tourSkipYes'){tourEnd('skipped');toast('Tutorial pulado. Ele fica em Ajustes quando quiser.','livre')}
   else if(a==='tourDone'){tourEnd('done');location.hash=canSee('painel')?'painel':'cozinha'}});
 document.addEventListener('keydown',e=>{if(TOUR.on&&e.key==='Escape'&&!TOUR.skipping){e.preventDefault();tourSkipAsk()}});
-addEventListener('resize',()=>{TOUR.lastRect=''});
+addEventListener('scroll',()=>{if(TOUR.on)TOUR.lastScroll=Date.now()},{passive:true});
+let tourRz=0;addEventListener('resize',()=>{if(!TOUR.on)return;TOUR.lastRect='';clearTimeout(tourRz);tourRz=setTimeout(()=>{tourLayout();TOUR.lastRect='';TOUR.fix=0;setTimeout(()=>tourScroll(TOUR.el),60)},180)});
 
 boot();
 }
