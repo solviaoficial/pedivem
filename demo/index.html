@@ -375,6 +375,9 @@ body:has(#modal:not([hidden])){overflow:hidden}
             <button class="mt glass" id="bEdit" data-manage data-act="edit" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 9 5h2v6H5V9l-3 3 3 3v-2h6v6H9l3 3 3-3h-2v-6h6v2l3-3-3-3v2h-6V5h2z"/></svg><span>Editar</span></button>
             <button class="mt glass" id="bSom" data-act="som" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4zm12.5 3a4 4 0 0 0-2-3.5v7a4 4 0 0 0 2-3.5z"/></svg><span>Som</span></button>
           </div>
+          <div class="mzc" id="mzc" hidden><button class="mt glass" data-act="mzIn" aria-label="Aproximar">+</button><button class="mt glass" data-act="mzOut" aria-label="Afastar">−</button><button class="mt glass mzall" data-act="mzAll" aria-label="Ver a praia toda"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button></div>
+          <form class="mzs glass" id="mzs" hidden role="search"><label class="vh" for="mzq">Ir para o guarda-sol</label><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg><input id="mzq" placeholder="Ir para… ex.: B12" autocomplete="off" enterkeyhint="go" list="mzl"><datalist id="mzl"></datalist></form>
+          <p class="mzh" id="mzh" hidden></p>
           <div class="legend glass" id="legend"></div>
           <div class="pop" id="pop" hidden role="dialog" aria-label="Detalhes do guarda-sol">
             <div class="poph" id="popH"></div>
@@ -747,6 +750,23 @@ span.vc{cursor:default}
   </main>
 </div>
 
+<style id="mzcss">
+.map.big{min-width:0!important;width:100%;aspect-ratio:auto;height:min(68vh,640px);max-height:none}
+.map.big canvas{touch-action:none}
+.map.lod2 .tg.s-livre:not(.on){display:none}
+.map.lod2 .tg{padding:1px 6px 1px 4px;font-size:11px;gap:3px}.map.lod2 .tg i{width:7px;height:7px}
+.map.lod3 .tg.s-livre:not(.on),.map.lod3 .tg.s-ocupado:not(.on){display:none}
+.map.lod3 .tg:not(.on) span{display:none}.map.lod3 .tg:not(.on){padding:3px;gap:0}.map.lod3 .tg i{width:8px;height:8px}
+.map.lod3 .bd{min-width:18px;height:18px;font-size:11px;line-height:14px;padding:0 4px}
+.mzc{position:absolute;right:12px;top:66px;z-index:30;display:grid;gap:8px}
+.mzc .mt{width:44px;height:44px;padding:0;justify-content:center;font:800 22px/1 'Manrope',system-ui,sans-serif}.mzc .mt svg{width:20px;height:20px}
+.mzs{position:absolute;left:12px;top:12px;z-index:4;display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:14px;max-width:calc(100% - 24px - 150px)}
+.mzs svg{width:18px;height:18px;flex:none;color:#fff;opacity:.85}
+.mzs input{width:150px;min-width:0;border:0;background:transparent;color:#fff;font:700 15px 'Manrope',system-ui,sans-serif;outline:none}.mzs input::placeholder{color:rgba(255,255,255,.7)}
+.mzh{position:absolute;left:50%;top:66px;transform:translateX(-50%);z-index:4;margin:0;padding:8px 14px;border-radius:99px;background:rgba(6,38,46,.82);color:#fff;font:700 13px/1.2 'Manrope',system-ui,sans-serif;pointer-events:none;text-align:center;width:max-content;max-width:calc(100% - 90px);transition:opacity .4s}
+.mzh.off{opacity:0}
+@media(max-width:640px){.mzs input{width:110px}.mzs{max-width:calc(100% - 24px)}.mzh{font-size:12px}.mzc{top:66px}.mzc .mt{width:40px;height:40px}}
+</style>
 <style id="modecss">
 .mseg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#f1ece2;border-radius:12px;padding:3px;gap:2px}
 .mseg button{min-height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:700 13px/1 'Manrope',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
@@ -1762,7 +1782,11 @@ function init3d(){
   R.fit=()=>{R.project=true;const W=map.clientWidth,H=map.clientHeight;if(!W||!H)return;if(W!==R.W||H!==R.H){renderer.setSize(W,H);R.W=W;R.H=H}cam.aspect=W/H;cam.updateProjectionMatrix();
     const tg=new T.Vector3(0,0,2),dir=new T.Vector3(0,Math.cos(R.phi),Math.sin(R.phi));let lo=8,hi=500;
     for(let i=0;i<24;i++){const d=(lo+hi)/2;cam.position.copy(tg).addScaledVector(dir,d);cam.lookAt(tg);cam.updateMatrixWorld();let ok=true;for(const p of box){R.v.copy(p).project(cam);if(Math.abs(R.v.x)>.97||Math.abs(R.v.y)>.97||R.v.z>1){ok=false;break}}if(ok)hi=d;else lo=d}
-    cam.position.copy(tg).addScaledVector(dir,hi);cam.lookAt(tg);cam.updateMatrixWorld()};
+    R.base=hi;R.HX=HX;R.KZ=KZ;const Z=MZ.z||1,f=1-1/Z;
+    MZ.x=Math.max(-(HX+1)*f,Math.min((HX+1)*f,MZ.x));MZ.y=Math.max((-10.2-2)*f,Math.min((KZ+2.4-2)*f,MZ.y));
+    tg.x+=MZ.x;tg.z+=MZ.y;cam.position.copy(tg).addScaledVector(dir,hi/Z);cam.lookAt(tg);cam.updateMatrixWorld();
+    {const zc=wz(Math.floor((ROWS-1)/2));R.v.set(tg.x,0,zc).project(cam);const a=R.v.x;R.v.set(tg.x+SX,0,zc).project(cam);R.s=Math.abs(R.v.x-a)/2*W}
+    mzLod()};
   R.fit();
   if(!map._ro){map._ro=new ResizeObserver(()=>R&&R.fit&&R.fit());map._ro.observe(map)}
   const gen=++GEN;
@@ -1797,11 +1821,11 @@ function sync(){
   for(const u of U){
     const e=E[u.id]||(E[u.id]=R.makeU(u)),st=status(u),[c,r]=drag&&drag.id===u.id?drag.cell:[u.c,u.r];
     e.g.position.set(wx(c),0,wz(r));
-    e.can.visible=e.val.visible=u.open;e.fold.visible=!u.open;e.chairs.visible=u.open;
+    e.can.visible=e.val.visible=u.open;e.fold.visible=!u.open;e.chairs.visible=u.open&&U.length<=150;
     if(u.open)e.can.material=e.val.material=R.CM[st==='livre'?'ocupado':st];
     e.pulse=st==='pedido'||st==='chamando';e.ring.visible=e.pulse||st==='livre';e.ring.material=R.RM[st];
     e.sel.visible=u.id===sel;
-    e.lb.className='tg'+(u.id===sel?' on':'');e.lb.style.setProperty('--c',SC[st]);e.lb.lastChild.textContent=u.id;e.lb.setAttribute('aria-label',`Guarda-sol ${u.id}: ${SL[st]}`);
+    e.lb.className='tg s-'+st+(u.id===sel?' on':'');e.lb.style.setProperty('--c',SC[st]);e.lb.lastChild.textContent=u.id;e.lb.setAttribute('aria-label',`Guarda-sol ${u.id}: ${SL[st]}`);
     const n=O.filter(o=>o.u===u.id&&o.st===0).length,b=st==='pedido'?String(n):st==='chamando'?'!':st==='conta'?'$':'',um=!b&&unreadK(u);
     if(um)e.bd.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" style="vertical-align:-2px"><path fill="#fff" d="M4 4h16v11H9l-5 4z"/></svg>';else e.bd.textContent=b;
     e.bd.style.display=b||um?'':'none';e.bd.style.setProperty('--c',um?'#0b6b7f':SC[st]);
@@ -2886,7 +2910,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!chat.open){if(!$('
 
 /* ---------- toque no mapa ---------- */
 const idAt=e=>{const tg=e.target.closest('.tg');if(tg)return tg.dataset.u;return R&&e.target===R.renderer.domElement?R.pickAt(e):null};
-map.addEventListener('click',e=>{if(edit||!R)return;const id=idAt(e);if(id)select(id);else if(e.target===R.renderer.domElement)pop=null;else return;renderAll()});
+map.addEventListener('click',e=>{if(edit||!R)return;if(MZ.justPanned){MZ.justPanned=false;return}if(e.target===R.renderer.domElement&&mzBig()&&R.s<34){mzZoomAt(e,Math.min(MZ.max,(MZ.z||1)*58/Math.max(R.s,4)));return}const id=idAt(e);if(id)select(id);else if(e.target===R.renderer.domElement)pop=null;else return;renderAll()});
 map.addEventListener('pointerdown',e=>{if(!edit||!R)return;const id=idAt(e),u=id&&uOf(id);if(!u)return;drag={id,sx:e.clientX,sy:e.clientY,moved:false,cell:[u.c,u.r]};map.setPointerCapture(e.pointerId);e.preventDefault()});
 map.addEventListener('pointermove',e=>{if(!drag)return;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)drag.moved=true;if(!drag.moved)return;const p=R.ground(e);if(!p)return;
   const c=Math.max(0,Math.min(COLS-1,Math.round(p.x/SX+(COLS-1)/2))),r=Math.max(0,Math.min(ROWS-1,Math.round((p.z-Z0)/SZ)));drag.cell=[c,r];sync()});
@@ -3644,6 +3668,43 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
   if(a==='modeAuto'){if(!canManage())return;$('modal').hidden=true;modeAuto();return}
   if(a==='mPick'){const x=SIMP.modes[+b.dataset.k];x.pick=b.dataset.v;modeDraw(false);return}
   if(a==='mApply'){modeApply();return}});
+
+/* ===== Mapa com zoom: muitos guarda-sóis continuam fáceis de ver e tocar ===== */
+const MZ={z:1,x:0,y:0,max:8,pts:new Map(),justPanned:false,hintT:0};window.__MZ=MZ;window.__sel=()=>sel;
+const mzBig=()=>U.length>40;
+function mzLod(){if(!R)return;const big=mzBig();map.classList.toggle('lod2',big&&R.s<46);map.classList.toggle('lod3',big&&R.s<24);
+  const z=$('mzc');if(z)z.hidden=!big;const q=$('mzs');if(q)q.hidden=!big||edit}
+function mzSet(z){MZ.z=Math.max(1,Math.min(MZ.max,z));if(MZ.z===1){MZ.x=0;MZ.y=0}R&&R.fit&&R.fit()}
+function mzZoomAt(e,z){if(!R)return;const p0=R.ground(e);mzSet(z);const p1=R.ground(e);if(p0&&p1){MZ.x+=p0.x-p1.x;MZ.y+=p0.z-p1.z;R.fit()}mzHint()}
+function mzFocus(id,zMin){const u=uOf(id);if(!u||!R||!mzBig())return;const want=Math.max(MZ.z,zMin||Math.min(MZ.max,MZ.z*64/Math.max(R.s||1,4)));MZ.z=Math.min(MZ.max,want);MZ.x=wx(u.c);MZ.y=wz(u.r)+1.2-2;R.fit()}
+function mzHint(force){const h=$('mzh');if(!h)return;if(!mzBig()){h.hidden=true;return}
+  const touch=matchMedia('(pointer:coarse)').matches;
+  h.textContent=R&&R.s<34?(touch?'Toque para aproximar · pinça para zoom':'Clique para aproximar · rodinha para zoom'):(touch?'Arraste para andar · pinça para zoom':'Arraste para andar · rodinha para zoom');
+  h.hidden=false;h.classList.remove('off');clearTimeout(MZ.hintT);MZ.hintT=setTimeout(()=>h.classList.add('off'),force?6000:3500)}
+function mzList(){const dl=$('mzl');if(!dl)return;const key=U.map(u=>u.id).join(',');if(dl._k===key)return;dl._k=key;dl.innerHTML=U.slice(0,1100).map(u=>`<option value="${esc(u.id)}">`).join('')}
+// aparece/some conforme a quantidade
+{const _s=sync;sync=function(){_s();if(!R)return;const big=mzBig();if(map.classList.contains('big')!==big){map.classList.toggle('big',big);MZ.z=1;MZ.x=MZ.y=0;setTimeout(()=>{R&&R.fit&&R.fit();if(big)mzHint(true)},30)}mzLod();if(big)mzList()}}
+// gestos: arrastar, pinça e rodinha (só no mapa grande e fora do modo Editar)
+map.addEventListener('pointerdown',e=>{if(edit||!R||!mzBig()||e.target!==R.renderer.domElement)return;
+  MZ.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(MZ.pts.size===1){MZ.start={x:e.clientX,y:e.clientY,moved:false,g:R.ground(e)}}
+  if(MZ.pts.size===2){const [a,b]=[...MZ.pts.values()];MZ.pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:MZ.z}}
+});
+map.addEventListener('pointermove',e=>{if(!MZ.pts.has(e.pointerId)||edit||!R)return;MZ.pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(MZ.pts.size>=2&&MZ.pinch){const [a,b]=[...MZ.pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);const mid={clientX:(a.x+b.x)/2,clientY:(a.y+b.y)/2};mzZoomAt(mid,MZ.pinch.z*d/Math.max(MZ.pinch.d,1));MZ.start&&(MZ.start.moved=true);return}
+  const st=MZ.start;if(!st)return;if(!st.moved&&Math.hypot(e.clientX-st.x,e.clientY-st.y)<7)return;if(!st.cap){st.cap=1;try{map.setPointerCapture(e.pointerId)}catch(_){}}
+  if(MZ.z<=1.001&&!st.moved){st.moved=true;st.g=R.ground(e);return}
+  st.moved=true;const p=R.ground(e);if(st.g&&p){MZ.x+=st.g.x-p.x;MZ.y+=st.g.z-p.z;R.fit()}});
+const mzUp=e=>{if(!MZ.pts.has(e.pointerId))return;MZ.pts.delete(e.pointerId);if(MZ.pts.size<2)MZ.pinch=null;
+  if(!MZ.pts.size){if(MZ.start&&MZ.start.moved)MZ.justPanned=true,setTimeout(()=>MZ.justPanned=false,350);MZ.start=null}};
+map.addEventListener('pointerup',mzUp);map.addEventListener('pointercancel',mzUp);
+map.addEventListener('wheel',e=>{if(edit||!R||!mzBig())return;e.preventDefault();mzZoomAt(e,MZ.z*Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*.012))},{passive:false});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!R)return;const a=b.dataset.act;
+  if(a==='mzIn'){mzSet(MZ.z*1.6);mzHint()}else if(a==='mzOut')mzSet(MZ.z/1.6);else if(a==='mzAll')mzSet(1)});
+document.addEventListener('submit',e=>{if(e.target.id!=='mzs')return;e.preventDefault();const q=$('mzq').value.trim().toUpperCase();if(!q)return;
+  const u=U.find(x=>x.id.toUpperCase()===q)||U.find(x=>x.id.toUpperCase().startsWith(q));if(!u){toast(`Não achei o guarda-sol ${q}`,'chamando');return}
+  $('mzq').value='';$('mzq').blur();mzFocus(u.id);select(u.id);renderAll()});
+// guarda-sol escolhido pela Fila ou pela busca: o mapa vai até ele
+{const _sel=select;select=function(id){_sel(id);if(mzBig()&&R&&R.s<46)setTimeout(()=>mzFocus(id),0)}}
 
 boot();
 }
