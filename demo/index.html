@@ -813,6 +813,7 @@ body.vdon{padding-bottom:var(--vdpad,0)}body.vdon .bnav{display:none!important}b
 #tour[data-mode=sheet] .tb,#tour[data-mode=side] .tb{font-size:14.5px;line-height:1.45}
 #tour[data-mode=side] .tcard{border-radius:0;padding:14px 16px calc(12px + env(safe-area-inset-bottom)) 16px;max-height:none;height:100vh;height:100dvh;box-shadow:-18px 0 40px -16px rgba(0,0,0,.45)}
 #tour[data-mode=side] .tb{flex:1}
+#tour .tlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}#tour .tlist li{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:start}#tour .tlist span{font-size:22px;line-height:1.1}#tour .tlist div{display:grid;gap:1px;font-size:14px;line-height:1.35}#tour .tlist b{font-size:15px;color:var(--ink)}
 body.tsheet{padding-bottom:var(--tpad,0)}
 body.tside{padding-right:var(--tw,0)}body.tside .bnav{right:calc(var(--tw,0px) + 10px)}
 @media(prefers-reduced-motion:reduce){#tour .tring{animation:none}}
@@ -3432,7 +3433,11 @@ function tourSteps(){
   if(canSee('estoque')){
     if(canManage())S.push({page:'estoque',sel:'#stkOn',t:'Controle de estoque (opcional)',b:'Exemplo: você tem <b>30 morangos</b> e cada suco de morango gasta <b>3</b>. Depois de 10 sucos o morango acaba, e o <b>suco de morango some sozinho</b> do cardápio do cliente até você repor. Nunca mais vende o que não tem.'});
     S.push({page:'estoque',sel:'#stkWays',t:'Cadastre falando ou por foto',b:'Toque em <b>Falar</b> e diga <i>“tenho 30 morangos, 2 litros de cachaça e 40 copos”</i>. O texto aparece no painel de baixo enquanto você fala. Ou mande a foto da nota do fornecedor. Quando chegar mercadoria, marque <b>“É o que chegou”</b> e ele soma.'});
-    if(canManage())S.push({page:'estoque',sel:'#rcpCard .mauto|#rcpCard',t:'Como cada produto sai do estoque',b:'Caipirinha tem <b>Receita</b> (2 limões, 50 ml de cachaça). Cerveja lata e água de coco são <b>Prontos</b>: cada venda tira 1. Gelo e taxa ficam <b>Sem controle</b>. Toque em <b>Separar tudo automaticamente</b> e a IA sugere para você conferir.'});
+    if(canManage()){
+      S.push({page:'estoque',sel:'#rcpCard .mhelp|#rcpCard',t:'Cada produto sai do estoque de um jeito',b:'<ul class="tlist"><li><span>🍹</span><div><b>Receita</b>Feito na hora. A caipirinha gasta 2 limões.</div></li><li><span>🍺</span><div><b>Pronto</b>Vende como chegou. Vendeu 1 cerveja, sai 1 lata.</div></li><li><span>🧊</span><div><b>Sem controle</b>Não conta. Ex.: gelo, taxa.</div></li></ul>'});
+      S.push({page:'estoque',sel:'#rcpCard .rcr2 .mseg|#rcpCard',need:'#rcpCard .rcr2',t:'Escolha em cada produto',b:'É só tocar no botão certo. Ex.: na <b>Cerveja lata</b>, toque em <b>Pronto</b>. Depois diga quantas latas você tem e pronto: cada venda desconta sozinha.'});
+      S.push({page:'estoque',sel:'#rcpCard .mauto|#rcpCard',t:'Ou deixe a IA fazer por você',b:'Toque em <b>Separar tudo automaticamente</b>. A IA olha seu cardápio, sugere o jeito de cada produto e você só confere antes de salvar.'});
+    }
   }
   if(canSee('cozinha')&&!canSee('painel'))S.push({page:'cozinha',sel:'#pCozinha',t:'Sua tela de trabalho',b:'Os pedidos chegam aqui na ordem. Marque <b>Preparando</b> quando começar e <b>Pronto</b> quando sair. O garçom vê na hora para qual guarda-sol levar.'});
   if(canSee('guardasois')){
