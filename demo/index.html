@@ -601,7 +601,7 @@ details.tbl td:first-child,details.tbl th:first-child{text-align:left}
         <div class="phbox"><div class="phprev" id="iPrev">sem foto</div><div class="btns"><label class="btn xs" for="iPhoto" style="display:inline-flex">Escolher foto</label><input type="file" id="iPhoto" accept="image/*" class="vh"><button type="button" class="btn xs warn" id="iPhRm" data-act="rmPhoto" hidden>Tirar foto</button></div></div>
         <div class="row2"><label for="iCat">Categoria<select id="iCat"></select></label><label for="iPrice">Preço (R$)<input id="iPrice" inputmode="decimal" required placeholder="22,00"></label></div>
         <div class="vbox" id="iVarBox"><div class="vhd"><b>Variações</b><small>Ex.: sabores do suco. O cliente escolhe uma.</small></div><div id="iVars"></div><p class="small" id="iVarHint" hidden>Preço vazio usa o preço do produto.</p><button type="button" class="btn xs" data-act="addVar">+ Variação</button></div>
-        <div class="vbox" id="iRecBox" hidden><div class="vhd"><b>Ingredientes por unidade</b><small>Para o estoque descontar sozinho a cada pedido.</small></div><div id="iRecs"></div><button type="button" class="btn xs" id="iAddRec" data-act="addRec">+ Ingrediente</button></div>
+        <div class="vbox" id="iRecBox" hidden><div class="vhd"><b>Como sai do estoque</b><small>Para o estoque descontar sozinho a cada pedido.</small></div><div class="mseg" id="iMode" role="group" aria-label="Como este produto sai do estoque"><button type="button" data-act="iMode" data-v="recipe" aria-pressed="true">Receita</button><button type="button" data-act="iMode" data-v="unit" aria-pressed="false">Pronto</button><button type="button" data-act="iMode" data-v="none" aria-pressed="false">Sem controle</button></div><p class="small" id="iModeTxt" hidden></p><div id="iRecs"></div><button type="button" class="btn xs" id="iAddRec" data-act="addRec">+ Ingrediente</button></div>
         <p class="err" id="iErr" hidden></p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="iSave">Adicionar ao cardápio</button><button type="button" class="btn" id="iCancel" data-act="cancelItem" hidden>Cancelar</button><button type="button" class="btn warn" id="iDel" data-act="delItem" hidden>Excluir</button></div>
       </form>
@@ -747,6 +747,25 @@ span.vc{cursor:default}
   </main>
 </div>
 
+<style id="modecss">
+.mseg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#f1ece2;border-radius:12px;padding:3px;gap:2px}
+.mseg button{min-height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:700 13px/1 'Manrope',system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.mseg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(6,38,46,.18)}
+.mseg button:disabled{opacity:.5}
+.rcr2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.rcr2 .rcn{display:grid;gap:4px;min-width:0}.rcr2 .rcn b{overflow:hidden;text-overflow:ellipsis}
+.rcr2 .rced{grid-column:1/-1;justify-self:start}
+@media(max-width:560px){.rcr2{grid-template-columns:1fr}.rcr2 .mseg{width:100%}}
+.rk.mut{background:#efece6;color:var(--mute)}
+.mhelp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;margin:6px 0 10px}.mhelp span{display:grid;gap:2px;padding:9px 11px;border-radius:12px;background:#f7f3eb;font-size:12.5px;color:var(--mute);line-height:1.35}.mhelp b{color:var(--ink);font-size:13.5px}
+.mhelp.sm span{padding:7px 9px}
+.mauto{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 4px}.mauto small{color:var(--mute);font-size:12.5px}
+.mlist2{display:grid}.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}.mrow.chg b{color:#c2410c}.mrow small{grid-column:1/-1;color:#c2410c;font-size:12px;font-weight:700}
+@media(max-width:560px){.mrow{grid-template-columns:1fr}.mrow .mseg{width:100%}}
+.rxh{font-size:14px}.rxr{display:grid;grid-template-columns:22px minmax(0,1fr) 130px;gap:6px;align-items:center;padding-top:6px}.rxr.off{opacity:.55}.rxr select{min-width:0;width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:#fff}.rxr input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--sun)}.rxr small{grid-column:2/-1}
+@media(max-width:420px){.rxr{grid-template-columns:22px minmax(0,1fr)}.rxr select[data-f=xmode]{grid-column:2}}
+#iMode{margin:2px 0 6px;width:100%}
+</style>
 <style id="vdcss">
 #vdock{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:46;max-width:680px;margin:0 auto;background:#fff;color:var(--ink);border-radius:20px;padding:10px 12px 8px;box-shadow:0 -10px 40px -12px rgba(4,22,27,.45),0 0 0 1px rgba(6,38,46,.08);display:grid;gap:6px}
 #vdock[hidden]{display:none}
@@ -1174,7 +1193,7 @@ const cats=[['c1','Bebidas'],['c2','Drinks'],['c3','Porções'],['c4','Sobremesa
 const MI=[['m1','c1','Cerveja lata 350 ml','Bem gelada',9],['m2','c1','Água de coco','Na própria fruta',10],['m3','c1','Refrigerante lata','Coca, Guaraná ou Fanta',7],['m4','c1','Água mineral 500 ml','Com ou sem gás',5],
  ['m5','c2','Caipirinha de limão','Cachaça, limão e açúcar',22],['m6','c2','Caipiroska de morango','Vodka e morango',26],
  ['m7','c3','Isca de peixe','Serve 2 a 3 pessoas',68],['m8','c3','Camarão alho e óleo','500 g',85],['m9','c3','Batata frita','Porção média',38],['m10','c3','Pastel de camarão','Unidade',12],
- ['m11','c4','Açaí 300 ml','Com banana e granola',22],['m12','c4','Picolé','Frutas ou chocolate',8],['m13','c1','Suco natural','Feito na hora, 400 ml',12]].map(([id,c,name,description,price],i)=>({id,kiosk_id:K,category_id:c,name,description,price,available:id!=='m10',position:i,photo_url:null}));
+ ['m11','c4','Açaí 300 ml','Com banana e granola',22],['m12','c4','Picolé','Frutas ou chocolate',8],['m13','c1','Suco natural','Feito na hora, 400 ml',12]].map(([id,c,name,description,price],i)=>({id,kiosk_id:K,category_id:c,name,description,price,available:id!=='m10',position:i,photo_url:null,stock_mode:['m1','m2','m3','m4','m12'].includes(id)?'unit':'recipe'}));
 const pr=Object.fromEntries(MI.map(m=>[m.id,m]));
 const tabs=[],guests=[],orders=[],items=[],requests=[],messages=[];
 let num=140;
@@ -1242,6 +1261,11 @@ const rpc=async(n,a)=>{await new Promise(r=>setTimeout(r,80));
    const o={id:uid(),kiosk_id:K,tab_id:g.tab_id,guest_id:g.id,number:++num,status:'new',client_ref:a.p_ref,placed_by:'Diego',created_at:new Date().toISOString()};DB.orders.push(o);
    for(const id in need){const gI=DB.ingredients.find(x=>x.id===id);gI.qty=Math.round((gI.qty-need[id])*1000)/1000;DB.stock_moves.unshift({id:++moveSeq,kiosk_id:K,ingredient_id:id,delta:-need[id],reason:'pedido',by_name:'Diego',created_at:new Date().toISOString()})}
    lines.forEach(x=>DB.order_items.push({id:uid(),kiosk_id:K,order_id:o.id,guest_id:g.id,menu_item_id:x.m.id,variant_id:x.v?x.v.id:null,variant_name:x.v?x.v.name:null,name:x.v?x.m.name+' · '+x.v.name:x.m.name,unit_price:x.v&&x.v.price!=null?x.v.price:x.m.price,qty:x.q}));fire('orders',o);return{data:o.number,error:null}}
+ if(n==='pv_set_stock_mode'){const it=DB.menu_items.find(x=>x.id===a.p_item);if(!it)return{data:null,error:{message:'sem_permissao'}};it.stock_mode=a.p_mode;
+   if(a.p_mode!=='recipe'){const old=DB.menu_recipes.filter(r=>r.item_id===it.id);DB.menu_recipes=DB.menu_recipes.filter(r=>r.item_id!==it.id);
+     if(a.p_mode==='unit'){const vs=DB.menu_variants.filter(v=>v.item_id===it.id);const mk=(nm,vid)=>{const keep=old.filter(r=>r.variant_id===vid);let g=keep.length===1&&keep[0].qty===1?DB.ingredients.find(x=>x.id===keep[0].ingredient_id&&x.unit==='un'):null;if(!g)g=DB.ingredients.find(x=>x.name.toLowerCase()===nm.toLowerCase());if(!g){g={id:uid(),kiosk_id:K,name:nm,unit:'un',qty:0,low_alert:null,position:DB.ingredients.length,created_at:new Date().toISOString()};DB.ingredients.push(g)}DB.menu_recipes.push({id:uid(),kiosk_id:K,item_id:it.id,variant_id:vid,ingredient_id:g.id,qty:1})};
+       if(vs.length)vs.forEach(v=>mk(it.name+' · '+v.name,v.id));else mk(it.name,null)}}
+   return{data:{mode:a.p_mode},error:null}}
  if(n==='pv_stock_set'){const gI=DB.ingredients.find(x=>x.id===a.p_ingredient);if(!gI)return{data:null,error:{message:'sem_permissao'}};
    const nq=a.p_qty!=null?+a.p_qty:gI.qty+(+a.p_add);if(!(nq>=0))return{data:null,error:{message:'quantidade_invalida'}};const d=Math.round((nq-gI.qty)*1000)/1000;
    if(d){gI.qty=Math.round(nq*1000)/1000;DB.stock_moves.unshift({id:++moveSeq,kiosk_id:K,ingredient_id:gI.id,delta:d,reason:nq===0?'zerado':(a.p_add>0?'reposicao':'ajuste'),by_name:'Diego',created_at:new Date().toISOString()})}
@@ -1277,8 +1301,9 @@ window.supabase={createClient:()=>({from:t=>new Q(t),rpc,
    if(n==='ai-menu'&&o&&o.body&&o.body.target==='stock'){const t=o.body.text;
      if(t){const it=stockLocal(t);return it.length?{data:{items:it},error:null}:{data:null,error:{context:{json:async()=>({error:'A IA não encontrou insumos. Escreva a quantidade e o nome, por exemplo: 5 morangos.'})}}}}
      return{data:{items:[{name:'Morango',qty:5,unit:'un'},{name:'Abacate',qty:30,unit:'un'},{name:'Cachaça',qty:2,unit:'l'},{name:'Cerveja lata',qty:48,unit:'un'},{name:'Limão',qty:3,unit:'kg'}]},error:null}}
+   if(n==='ai-menu'&&o&&o.body&&o.body.target==='classify'){return{data:{items:DB.menu_items.map(i=>({product:i.name,mode:guessMode(i.name)}))},error:null}}
    if(n==='ai-menu'&&o&&o.body&&o.body.target==='recipes'){
-     return{data:{recipes:[{product:'Suco natural',variant:'Morango',ingredients:[{name:'Morango',qty:8,unit:'un'},{name:'Copo 400 ml',qty:1,unit:'un'}]},{product:'Caipiroska de morango',variant:'',ingredients:[{name:'Morango',qty:3,unit:'un'},{name:'Vodka',qty:50,unit:'ml'},{name:'Açúcar',qty:30,unit:'g'}]},{product:'Saquê',variant:'Morango',ingredients:[{name:'Morango',qty:3,unit:'un'},{name:'Saquê',qty:200,unit:'ml'}]}]},error:null}}
+     return{data:{recipes:[{product:'Suco natural',variant:'Morango',ingredients:[{name:'Morango',qty:8,unit:'un'},{name:'Copo 400 ml',qty:1,unit:'un'}]},{product:'Caipiroska de morango',variant:'',ingredients:[{name:'Morango',qty:3,unit:'un'},{name:'Vodka',qty:50,unit:'ml'},{name:'Açúcar',qty:30,unit:'g'}]},{product:'Saquê',variant:'Morango',ingredients:[{name:'Morango',qty:3,unit:'un'},{name:'Saquê',qty:200,unit:'ml'}]}],ready:['Água de coco','Picolé'],skip:[]},error:null}}
    if(n==='ai-menu')return{data:{items:[{name:'Caipirinha de maracujá',description:'Cachaça e maracujá',price:24,category:'Drinks'},{name:'Lula à dorê',description:'Serve 2 pessoas',price:72,category:'Porções'},{name:'Mandioca frita',description:'',price:36,category:'Porções'},{name:'Suco de abacaxi com hortelã',description:'',price:12,category:'Bebidas'},{name:'Bolinho de bacalhau',description:'6 unidades',price:null,category:'Porções'}]},error:null};
    if(n==='mercadopago'){const a=o.body&&o.body.action;
      if(a==='pix')return{data:{ambiente:'demo',pix:{id:'demo',status:'pending',value:95,qr:'00020126580014br.gov.bcb.pix0136demonstracao-pedivem-nao-pague5204000053039865406950.005802BR5907PEDIVEM6008SANTOS62070503***6304ABCD',qr64:null,expires:new Date(Date.now()+3*864e5).toISOString()}},error:null};
@@ -1516,7 +1541,7 @@ async function readPanel(epoch,live){
     sb.from('tabs').select('id,umbrella_id,opened_at').eq('kiosk_id',kid).eq('status','open'),
     sb.from('requests').select('id,tab_id,guest_id,guest_ids,kind,created_at,taken_at').eq('kiosk_id',kid).eq('status','open'),
     reuse?null:sb.from('menu_categories').select('id,name,position').eq('kiosk_id',kid).order('position'),
-    reuse?null:sb.from('menu_items').select('id,name,position,category_id,description,price,available,photo_url').eq('kiosk_id',kid).order('position'),
+    reuse?null:sb.from('menu_items').select('id,name,position,category_id,description,price,available,photo_url,stock_mode').eq('kiosk_id',kid).order('position'),
     sb.from('orders').select('id',{count:'exact',head:true}).eq('kiosk_id',kid).gte('created_at',today.toISOString()),
     sb.from('guests').select('id,name,paid_amount,paid_at,tab_id,left_unpaid,owed').eq('kiosk_id',kid).eq('paid',true).gte('paid_at',today.toISOString()).order('paid_at',{ascending:false}),
     reuse?null:sb.from('menu_variants').select('id,item_id,name,price,available,position').eq('kiosk_id',kid).order('position'),
@@ -3075,7 +3100,7 @@ document.addEventListener('submit',async e=>{
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act,id=b.dataset.id;
   if(a==='stkToggle'){if(!canManage())return;const on=!K.stock_enabled;
-    if(on){const miss=missingRecipes();if(!MENU.items.length||miss.length){$('mbox').innerHTML=`<h2>Falta a receita de ${miss.length} ${miss.length>1?'produtos':'produto'}</h2><p>Para o estoque bater certinho, cada produto (e cada variação) precisa dizer quanto gasta de cada ingrediente. Cadastre as receitas abaixo e depois ligue o controle.</p><ul class="mmiss">${miss.slice(0,12).map(m=>`<li><button class="switch" data-act="rcpGo" data-id="${m.item.id}">${esc(m.label)}</button></li>`).join('')}${miss.length>12?`<li>e mais ${miss.length-12}</li>`:''}</ul><div class="acts"><button class="btn" data-act="mclose">Fechar</button><button class="btn pri" data-act="rcpList">Cadastrar receitas</button></div>`;$('modal').hidden=false;return}}
+    if(on){const miss=missingRecipes();if(!MENU.items.length||miss.length){$('mbox').innerHTML=`<h2>Falta definir ${miss.length} ${miss.length>1?'produtos':'produto'}</h2><p>Para o estoque bater certinho, diga como cada produto sai do estoque: <b>Receita</b> (feito com ingredientes), <b>Pronto</b> (cerveja lata, água de coco: cada venda tira 1) ou <b>Sem controle</b>.</p><ul class="mmiss">${miss.slice(0,12).map(m=>`<li><button class="switch" data-act="rcpGo" data-id="${m.item.id}">${esc(m.label)}</button></li>`).join('')}${miss.length>12?`<li>e mais ${miss.length-12}</li>`:''}</ul><div class="acts"><button class="btn" data-act="mclose">Fechar</button><button class="btn" data-act="rcpList">Ver a lista</button><button class="btn pri" data-act="modeAuto">Separar automaticamente</button></div>`;$('modal').hidden=false;return}}
     await stkSetOn(on);return}
   if(a==='stkAdd'||a==='stkSet'){if(!canStock())return;const g=ING.find(x=>x.id===id);if(!g)return;const add=a==='stkAdd';
     stkModal(add?`Repor ${esc(g.name)}`:`Ajustar ${esc(g.name)}`,`<p class="small">Agora: <b>${fq(g.qty,g.unit)}</b></p><label for="sQ">${add?'Quanto chegou':'Quantidade certa agora'} (${UNITN[g.unit]||g.unit}${g.unit==='un'?'s':'s'})<input id="sQ" inputmode="decimal" autocomplete="off" required placeholder="${add?'Ex.: 10':'Ex.: 25'}"></label>`,add?'Repor':'Salvar',async f=>{const v=pnum(f.querySelector('#sQ').value);if(!(v>0)&&add)return'Digite quanto chegou.';if(!(v>=0))return'Quantidade inválida.';const r=await stkCall(g.id,add?null:v,add?v:null);if(!r)toast(add?`${g.name}: +${fq(v,g.unit)}`:`${g.name} ajustado`,'livre');return r});return}
@@ -3106,6 +3131,7 @@ async function stkSetOn(on){
 
 /* ---- variações e receita no editor do item ---- */
 function fillVR(i){
+  FM=(i&&i.stock_mode)||'recipe';
   FV=i?varsOf(i.id).map(v=>({k:'v'+(++fvSeq),id:v.id,name:v.name,price:v.price==null?'':String(+v.price).replace('.',','),available:v.available})):[];
   FR=i?(MENU.recipes||[]).filter(r=>r.item_id===i.id).map(r=>({for:r.variant_id?((FV.find(v=>v.id===r.variant_id)||{}).k||'x'):'all',ing:r.ingredient_id,qty:String(+r.qty).replace('.',',')})).filter(r=>r.for!=='x'):[];
   renderVR();
@@ -3118,8 +3144,11 @@ function renderVR(){
   const vb=$('iVars');if(!vb)return;
   vb.innerHTML=FV.map(v=>`<div class="vrow" data-k="${v.k}"><input class="vn" maxlength="60" placeholder="Ex.: Morango" value="${esc(v.name)}" aria-label="Nome da variação"><input class="vp" inputmode="decimal" placeholder="R$ —" value="${esc(v.price)}" aria-label="Preço da variação"><button type="button" class="x" data-act="rmVar" data-k="${v.k}" aria-label="Remover variação">×</button></div>`).join('');
   $('iVarHint').hidden=!FV.length;
-  const show=!!(K&&K.stock_enabled)||FR.length>0;$('iRecBox').hidden=!show;
+  const show=!!(K&&K.stock_enabled)||FR.length>0||FM!=='recipe';$('iRecBox').hidden=!show;
   if(!show)return;
+  document.querySelectorAll('#iMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===FM));
+  const mt=$('iModeTxt');mt.hidden=FM==='recipe';
+  if(FM!=='recipe'){const nm=($('iName').value||'este produto').trim();mt.innerHTML=FM==='unit'?`Cada venda tira <b>1 unidade</b> de “${esc(nm)}”${FV.length?' (uma para cada variação)':''}. Depois é só contar quantas você tem na tela <b>Estoque</b>.`:'Este produto <b>não desconta nada</b> do estoque.';$('iRecs').innerHTML='';$('iAddRec').hidden=true;return}
   if(!ING.length){$('iRecs').innerHTML=`<p class="small">${canStock()?'Cadastre os ingredientes na tela <b>Estoque</b> primeiro.':'Nenhum ingrediente cadastrado.'}</p>`;$('iAddRec').hidden=true;return}
   $('iAddRec').hidden=false;
   const fo=[['all',FV.length?'Vale para: todas as variações':'Cada unidade'],...FV.map(v=>[v.k,'Vale para: '+(v.name.trim()||'(sem nome)')])];
@@ -3127,14 +3156,15 @@ function renderVR(){
 }
 document.addEventListener('change',e=>{if(e.target.closest('#iRecs')){readVR();renderVR()}});
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('vn')&&e.target.closest('#iVars')){readVR();const sel=document.querySelectorAll('#iRecs .rf');sel.forEach(s=>{[...s.options].forEach(o=>{const v=FV.find(x=>x.k===o.value);if(v)o.textContent='Vale para: '+(v.name.trim()||'(sem nome)')})})}});
+let FM='recipe';
 function checkVR(){
   readVR();const seen=new Set();
   for(const v of FV){const n=v.name.trim();if(!n)return'Dê um nome para cada variação (ou remova a vazia).';if(seen.has(n.toLowerCase()))return`A variação "${n}" está repetida.`;seen.add(n.toLowerCase());if(v.price.trim()&&!(pnum(v.price)>=0))return`Preço inválido na variação "${n}".`}
   for(const r of FR){if(!r.ing&&!String(r.qty).trim())continue;if(!r.ing)return'Escolha o ingrediente em cada linha (ou remova a linha).';if(!(pnum(r.qty)>0))return'Coloque a quantidade de cada ingrediente (maior que zero).'}
-  if(K&&K.stock_enabled&&!(editingItem&&editingItem.available===false)){const ok=r=>r.ing&&pnum(r.qty)>0;
+  if(FM==='recipe'&&K&&K.stock_enabled&&!(editingItem&&editingItem.available===false)){const ok=r=>r.ing&&pnum(r.qty)>0;
     if(FR.some(r=>r.for==='all'&&ok(r)))return null;
     const act=FV.filter(v=>v.available!==false&&v.name.trim());
-    if(!act.length)return'O estoque está ligado: diga quanto este produto gasta de cada ingrediente em “Ingredientes por unidade”.';
+    if(!act.length)return'O estoque está ligado: diga quanto este produto gasta de cada ingrediente, ou marque “Pronto” (cerveja lata, água de coco) ou “Sem controle”.';
     const sem=act.filter(v=>!FR.some(r=>r.for===v.k&&ok(r)));if(sem.length)return`O estoque está ligado: falta a receita de ${sem.map(v=>v.name.trim()).join(', ')}. Use “Vale para: todas” ou cadastre uma para cada.`}
   return null;
 }
@@ -3181,7 +3211,7 @@ const U_OPTS=u=>Object.keys(UNIT).map(x=>`<option value="${x}"${x===u?' selected
 async function aiStock(body,target){
   const {data,error}=await sb.functions.invoke('ai-menu',{body:{...body,target,kiosk_id:K.id}});
   if(error){let m='A IA não respondeu. Tente de novo.';try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw new Error(m)}
-  return target==='recipes'?data.recipes:data.items;
+  return target==='recipes'?data:data.items;
 }
 function sOpen(fn){IMP.mode='stock';IMP.files=[];IMP.items=[];IMP.text='';IMP.afterVoice=null;IMP.voiceBack=null;$('imp').hidden=false;document.body.style.overflow='hidden';fn()}
 function sFail(msg,back){impShow($('impT').textContent,`<div class="tip2"><b>Não deu certo.</b> ${esc(msg)}</div><p class="small">Tente de novo ou use outra forma.</p>`,`<button class="btn" data-act="s_back" data-v="${back}">Voltar</button>`)}
@@ -3293,7 +3323,7 @@ function sTpl(){const csv='﻿nome;quantidade;unidade\nMorango;5;un\nAbacate;30;
 /* ---- receitas ---- */
 function recTargets(){const out=[];for(const i of MENU.items){const vs=varsOf(i.id);if(vs.length){out.push({key:i.id+'|',item:i,v:null,label:`${i.name} (todas as variações)`});for(const v of vs)out.push({key:i.id+'|'+v.id,item:i,v,label:`${i.name} · ${v.name}`})}else out.push({key:i.id+'|',item:i,v:null,label:i.name})}return out}
 function hasRec(itemId,varId){return (MENU.recipes||[]).some(r=>r.item_id===itemId&&(!r.variant_id||(varId&&r.variant_id===varId)))}
-function missingRecipes(){const out=[];for(const i of MENU.items){if(i.available===false)continue;const vs=varsOf(i.id).filter(v=>v.available);if(vs.length){for(const v of vs)if(!hasRec(i.id,v.id))out.push({item:i,v,label:`${i.name} · ${v.name}`})}else if(!varsOf(i.id).length&&!hasRec(i.id,null))out.push({item:i,v:null,label:i.name})}return out}
+function missingRecipes(){const out=[];for(const i of MENU.items){if(i.available===false)continue;if(modeOf(i)==='none')continue;const vs=varsOf(i.id).filter(v=>v.available);if(vs.length){for(const v of vs)if(!hasRec(i.id,v.id))out.push({item:i,v,label:`${i.name} · ${v.name}`})}else if(!varsOf(i.id).length&&!hasRec(i.id,null))out.push({item:i,v:null,label:i.name})}return out}
 function matchTarget(prod,variant){const T=recTargets(),p=nkey(prod),v=nkey(variant);
   let t=T.find(x=>x.v&&nkey(x.item.name)===p&&nkey(x.v.name)===v)||(!v?T.find(x=>!x.v&&nkey(x.item.name)===p):null);
   if(!t){t=T.find(x=>x.v&&(nkey(x.item.name+' '+x.v.name)===p||nkey(x.item.name+' de '+x.v.name)===p))||T.find(x=>!x.v&&nkey(x.item.name)===nkey(prod+' '+variant))}
@@ -3302,47 +3332,60 @@ function matchTarget(prod,variant){const T=recTargets(),p=nkey(prod),v=nkey(vari
 function renderRecipes(){
   const el=$('rcpCard');if(!el)return;if(!canManage()){el.hidden=true;return}el.hidden=false;
   const miss=missingRecipes(),on=!!(K&&K.stock_enabled);
-  const rows=MENU.items.filter(i=>i.available!==false).map(i=>{const vs=varsOf(i.id).filter(v=>v.available);
-    const parts=vs.length?vs.map(v=>{const ok=hasRec(i.id,v.id);return `<span class="rk ${ok?'ok':'no'}">${esc(v.name)}</span>`}).join(''):`<span class="rk ${hasRec(i.id,null)?'ok':'no'}">${hasRec(i.id,null)?`${(MENU.recipes||[]).filter(r=>r.item_id===i.id).length} ingrediente${(MENU.recipes||[]).filter(r=>r.item_id===i.id).length>1?'s':''}`:'Sem receita'}</span>`;
-    return `<div class="rcr"><b>${esc(i.name)}</b><span class="rks">${parts}</span><button type="button" class="btn xs" data-act="rcpEdit" data-id="${i.id}">Editar</button></div>`}).join('');
-  el.innerHTML=`<div class="stkrow" style="align-items:flex-start"><div><h3 class="stt">Receitas dos produtos</h3><p class="small" style="margin:0">Quanto cada produto gasta de cada ingrediente. ${on?'Com o estoque ligado, todos precisam ter receita.':'Para ligar o estoque, todos precisam ter receita.'}</p></div></div>
-    <div class="ways mini" role="list"><button class="way" role="listitem" data-act="rImp" data-v="voice"><b>Falar receitas</b><small>“No saquê de morango vão 3 morangos e 200 ml de saquê”</small></button><button class="way" role="listitem" data-act="rImp" data-v="text"><b>Escrever receitas</b><small>Várias de uma vez</small></button><button class="way" role="listitem" data-act="rImp" data-v="photo"><b>Foto da ficha técnica</b><small>A IA lê a anotação</small></button></div>
-    ${miss.length?`<p class="stkwarn"><b>${miss.length} ${miss.length>1?'produtos sem receita':'produto sem receita'}</b>${on?' · não estão sendo descontados do estoque':''}: ${esc(miss.slice(0,6).map(m=>m.label).join(', '))}${miss.length>6?` e mais ${miss.length-6}`:''}</p>`:(MENU.items.length?'<p class="stkok">Todos os produtos têm receita.</p>':'')}
+  const unitTxt=i=>{const rs=(MENU.recipes||[]).filter(r=>r.item_id===i.id);if(!rs.length)return'<span class="rk no">Falta ligar ao estoque</span>';
+    return rs.map(r=>{const g=ING.find(x=>x.id===r.ingredient_id),v=r.variant_id?varsOf(i.id).find(x=>x.id===r.variant_id):null;return g?`<span class="rk ${+g.qty>0?'ok':'no'}">${v?esc(v.name)+': ':'Estoque: '}${fq(g.qty,g.unit)}</span>`:''}).join('')};
+  const rows=MENU.items.filter(i=>i.available!==false).map(i=>{const m=modeOf(i),vs=varsOf(i.id).filter(v=>v.available),nr=(MENU.recipes||[]).filter(r=>r.item_id===i.id).length;
+    const st=m==='recipe'?(vs.length?vs.map(v=>`<span class="rk ${hasRec(i.id,v.id)?'ok':'no'}">${esc(v.name)}</span>`).join(''):(nr?`<span class="rk ok">${nr} ingrediente${nr>1?'s':''}</span>`:'<span class="rk no">Sem receita</span>')):m==='unit'?unitTxt(i):'<span class="rk mut">Não desconta do estoque</span>';
+    return `<div class="rcr2"><div class="rcn"><b>${esc(i.name)}</b><span class="rks">${st}</span></div>
+      <div class="mseg" role="group" aria-label="Como ${esc(i.name)} sai do estoque">${['recipe','unit','none'].map(x=>`<button type="button" data-act="modeSet" data-id="${i.id}" data-v="${x}" aria-pressed="${m===x}">${MODE_N[x]}</button>`).join('')}</div>
+      ${m==='recipe'?`<button type="button" class="btn xs rced" data-act="rcpEdit" data-id="${i.id}">${nr?'Editar receita':'Fazer receita'}</button>`:''}</div>`}).join('');
+  el.innerHTML=`<h3 class="stt">Como cada produto sai do estoque</h3>
+    <div class="mhelp"><span><b>Receita</b>Feito com ingredientes. Ex.: caipirinha, porção, suco</span><span><b>Pronto</b>Vende do jeito que chega. Cada venda tira 1. Ex.: cerveja lata, água de coco</span><span><b>Sem controle</b>Não desconta nada. Ex.: gelo, taxa</span></div>
+    <div class="mauto"><button type="button" class="btn pri" data-act="modeAuto">Separar tudo automaticamente</button><small>A IA olha seu cardápio e sugere. Você confere antes de salvar.</small></div>
+    <div class="ways mini" role="list"><button class="way" role="listitem" data-act="rImp" data-v="voice"><b>Falar receitas</b><small>“No suco de morango vão 3 morangos. Cerveja e água de coco são prontos”</small></button><button class="way" role="listitem" data-act="rImp" data-v="text"><b>Escrever receitas</b><small>Várias de uma vez</small></button><button class="way" role="listitem" data-act="rImp" data-v="photo"><b>Foto da ficha técnica</b><small>A IA lê a anotação</small></button></div>
+    ${miss.length?`<p class="stkwarn"><b>${miss.length} ${miss.length>1?'produtos ainda sem definição':'produto ainda sem definição'}</b>${on?' · não estão sendo descontados':''}: ${esc(miss.slice(0,6).map(m=>m.label).join(', '))}${miss.length>6?` e mais ${miss.length-6}`:''}</p>`:(MENU.items.length?'<p class="stkok">Todos os produtos estão definidos.</p>':'')}
     <div class="rcl">${rows||'<p class="empty">Cadastre os produtos no Cardápio primeiro.</p>'}</div>`;
 }
-function rReview(recs){
-  const T=recTargets();
+function rReview(res){
+  const T=recTargets(),o=Array.isArray(res)?{recipes:res}:(res||{});const recs=o.recipes||[];
   SIMP.recipes=recs.map(r=>({on:true,target:matchTarget(r.product,r.variant),said:r.product+(r.variant?' · '+r.variant:''),ings:r.ingredients.map(i=>({name:i.name,qty:i.qty,unit:i.unit}))}));
+  const ex=(arr,mode)=>(arr||[]).map(n=>{const k=matchTarget(n,'');const id=k?k.split('|')[0]:'';return{said:n,id,mode,on:!!id}});
+  SIMP.extra=[...ex(o.ready,'unit'),...ex(o.skip,'none')];
   rDraw(T);
 }
 function rIngState(i){const g=findIng(i.name);if(!g)return{g:null,txt:'novo ingrediente',bad:false};const q=convQty(i.qty,i.unit,g.unit);if(q==null)return{g,txt:`cadastrado em ${UNITN[g.unit]}`,bad:true};return{g,q,txt:g.unit===i.unit?'cadastrado':`= ${fq(q,g.unit)}`,bad:false}}
 function rDraw(T){T=T||recTargets();const opt=t=>`<option value="">Escolha o produto…</option>${T.map(x=>`<option value="${x.key}"${x.key===t?' selected':''}>${esc(x.label)}</option>`).join('')}`;
-  const n=SIMP.recipes.filter(r=>r.on&&r.target&&r.ings.length).length;
-  impShow(S_TIT.rreview,`<p class="small">Confira o produto de cada receita. Ingredientes novos são cadastrados com estoque zero (depois é só repor). Salvar troca a receita antiga desse produto.</p>
+  const n=SIMP.recipes.filter(r=>r.on&&r.target&&r.ings.length).length,X=SIMP.extra||[],nx=X.filter(x=>x.on&&x.id).length;
+  const itOpt=id=>`<option value="">Escolha o produto…</option>${MENU.items.map(i=>`<option value="${i.id}"${i.id===id?' selected':''}>${esc(i.name)}</option>`).join('')}`;
+  const exHtml=X.length?`<div class="rrv"><b class="rxh">Sem receita</b>${X.map((x,k)=>`<div class="rxr${x.on?'':' off'}"><input type="checkbox" data-x="${k}" data-f="xon"${x.on?' checked':''} aria-label="Usar"><select data-x="${k}" data-f="xid" aria-label="Produto">${itOpt(x.id)}</select><select data-x="${k}" data-f="xmode" aria-label="Como sai do estoque"><option value="unit"${x.mode==='unit'?' selected':''}>Pronto</option><option value="none"${x.mode==='none'?' selected':''}>Sem controle</option></select>${x.id?'':`<small class="bad">A IA entendeu “${esc(x.said)}”. Escolha o produto certo.</small>`}</div>`).join('')}<small class="small">Pronto: cada venda tira 1 unidade dele mesmo. Você conta o estoque na lista de ingredientes.</small></div>`:'';
+  impShow(S_TIT.rreview,`${exHtml}<p class="small">Confira o produto de cada receita. Ingredientes novos são cadastrados com estoque zero (depois é só repor). Salvar troca a receita antiga desse produto.</p>
     <datalist id="ingNames">${ING.map(g=>`<option value="${esc(g.name)}">`).join('')}</datalist>
     ${SIMP.recipes.map((r,k)=>`<div class="rrv${r.on?'':' off'}"><div class="rrh"><input type="checkbox" data-k="${k}" data-f="on"${r.on?' checked':''} aria-label="Usar esta receita"><select data-k="${k}" data-f="target" aria-label="Produto">${opt(r.target)}</select></div>${r.target?'':`<small class="bad">A IA entendeu “${esc(r.said)}”, mas esse produto não está no cardápio. Escolha o produto certo ou desmarque.</small>`}
       ${r.ings.map((i,j)=>{const st=rIngState(i);return `<div class="rri"><input data-k="${k}" data-j="${j}" data-f="name" list="ingNames" value="${esc(i.name)}" aria-label="Ingrediente"><input data-k="${k}" data-j="${j}" data-f="qty" inputmode="decimal" value="${String(i.qty).replace('.',',')}" aria-label="Quantidade"><select data-k="${k}" data-j="${j}" data-f="unit" aria-label="Unidade">${U_OPTS(i.unit)}</select><button class="rm" data-act="r_rmi" data-k="${k}" data-j="${j}" aria-label="Tirar ingrediente">×</button><small class="${st.bad?'bad':st.g?'':'new'}">${esc(st.txt)}</small></div>`}).join('')}
       <button type="button" class="btn xs" data-act="r_addi" data-k="${k}">+ Ingrediente</button></div>`).join('')}`,
-    `<span class="grow">${n} ${n===1?'receita':'receitas'}</span><button class="btn pri" data-act="r_save"${n?'':' disabled'}>Salvar receitas</button>`);
+    `<span class="grow">${n} ${n===1?'receita':'receitas'}${nx?` · ${nx} sem receita`:''}</span><button class="btn pri" data-act="r_save"${n||nx?'':' disabled'}>Salvar</button>`);
   const B=$('impB');
   B.oninput=e=>{const el=e.target,k=+el.dataset.k,j=el.dataset.j,f=el.dataset.f;if(!f||j==null||f==='unit')return;const i=SIMP.recipes[k].ings[+j];if(f==='qty'){const q=pnum(el.value);i.qty=q>0?q:0}else i.name=el.value;const sm=el.closest('.rri').querySelector('small'),st=rIngState(i);sm.textContent=st.txt;sm.className=st.bad?'bad':st.g?'':'new'};
-  B.onchange=e=>{const el=e.target,k=+el.dataset.k,j=el.dataset.j,f=el.dataset.f;if(!f)return;const r=SIMP.recipes[k];
+  B.onchange=e=>{const el=e.target,k=+el.dataset.k,j=el.dataset.j,f=el.dataset.f;if(!f)return;
+    if(el.dataset.x!=null){const x=SIMP.extra[+el.dataset.x];if(f==='xon')x.on=el.checked;else if(f==='xid'){x.id=el.value;if(x.id)x.on=true}else if(f==='xmode')x.mode=el.value;rDraw();return}
+    const r=SIMP.recipes[k];
     if(f==='on'){r.on=el.checked;rDraw()}else if(f==='target'){r.target=el.value;rDraw()}else if(f==='unit'&&j!=null){r.ings[+j].unit=el.value;rDraw()}else if(j!=null)rDraw()};
 }
 async function rSave(){
-  const sel=SIMP.recipes.filter(r=>r.on&&r.target&&r.ings.some(i=>i.name.trim()&&i.qty>0));if(!sel.length)return;
+  const sel=SIMP.recipes.filter(r=>r.on&&r.target&&r.ings.some(i=>i.name.trim()&&i.qty>0)),ex=(SIMP.extra||[]).filter(x=>x.on&&x.id);if(!sel.length&&!ex.length)return;
   for(const r of sel)for(const i of r.ings)if(i.name.trim()&&i.qty>0&&rIngState(i).bad){toast(`Unidade diferente em ${i.name}. Ajuste antes de salvar.`,'chamando');return}
   const seenT=new Set();for(const r of sel){if(seenT.has(r.target)){toast('Tem duas receitas para o mesmo produto. Desmarque uma.','chamando');return}seenT.add(r.target)}
-  IMP.busy=true;impShow(S_TIT.rreview,busyView(`Salvando ${sel.length} receitas…`),'');
+  IMP.busy=true;impShow(S_TIT.rreview,busyView('Salvando…'),'');
   try{
     for(const r of sel)for(const i of r.ings){if(!i.name.trim()||!(i.qty>0)||findIng(i.name))continue;
       const {data,error}=await sb.from('ingredients').insert({kiosk_id:K.id,name:i.name.trim().slice(0,60),unit:i.unit,qty:0}).select('id,name,unit,qty,low_alert,position').single();if(error)throw error;ING.push(data)}
-    for(const r of sel){const [itemId,varId]=r.target.split('|');const want={};
+    for(const r of sel){const [itemId,varId]=r.target.split('|');const want={};const it0=MENU.items.find(x=>x.id===itemId);if(it0&&modeOf(it0)!=='recipe')await setMode(itemId,'recipe');
       for(const i of r.ings){if(!i.name.trim()||!(i.qty>0))continue;const g=findIng(i.name),q=convQty(i.qty,i.unit,g.unit);want[g.id]=(want[g.id]||0)+q}
       let d=sb.from('menu_recipes').delete().eq('item_id',itemId);d=varId?d.eq('variant_id',varId):d.is('variant_id',null);const dr=await d;if(dr.error)throw dr.error;
       const rows=Object.entries(want).map(([ing,q])=>({kiosk_id:K.id,item_id:itemId,variant_id:varId||null,ingredient_id:ing,qty:Math.round(q*1000)/1000}));
       if(rows.length){const {error}=await sb.from('menu_recipes').insert(rows);if(error)throw error}}
-    IMP.busy=false;const fora=SIMP.recipes.filter(r=>r.on&&!r.target).length;closeImp();toast(`${sel.length} ${sel.length>1?'receitas salvas':'receita salva'}${fora?` · ${fora} sem produto ${fora>1?'ficaram':'ficou'} de fora`:''}`,fora?'chamando':'livre');menuAt=0;clearTimeout(rt);loadAll();
+    for(const x of ex)await setMode(x.id,x.mode);
+    IMP.busy=false;const fora=SIMP.recipes.filter(r=>r.on&&!r.target).length;closeImp();toast(`${sel.length} ${sel.length===1?'receita salva':'receitas salvas'}${ex.length?` · ${ex.length} sem receita`:''}${fora?` · ${fora} sem produto ${fora>1?'ficaram':'ficou'} de fora`:''}`,fora?'chamando':'livre');menuAt=0;clearTimeout(rt);loadAll();
   }catch(e){IMP.busy=false;sFail(errMsg(e),'rtext')}
 }
 
@@ -3389,7 +3432,7 @@ function tourSteps(){
   if(canSee('estoque')){
     if(canManage())S.push({page:'estoque',sel:'#stkOn',t:'Controle de estoque (opcional)',b:'Exemplo: você tem <b>30 morangos</b> e cada suco de morango gasta <b>3</b>. Depois de 10 sucos o morango acaba, e o <b>suco de morango some sozinho</b> do cardápio do cliente até você repor. Nunca mais vende o que não tem.'});
     S.push({page:'estoque',sel:'#stkWays',t:'Cadastre falando ou por foto',b:'Toque em <b>Falar</b> e diga <i>“tenho 30 morangos, 2 litros de cachaça e 40 copos”</i>. O texto aparece no painel de baixo enquanto você fala. Ou mande a foto da nota do fornecedor. Quando chegar mercadoria, marque <b>“É o que chegou”</b> e ele soma.'});
-    if(canManage())S.push({page:'estoque',sel:'#rcpCard .ways|#rcpCard',t:'Diga quanto cada produto gasta',b:'Toque em Falar receitas e diga <i>“no suco de morango vão 3 morangos e 1 copo”</i>. Para ligar o estoque, todo produto precisa de receita, assim a conta bate certinho.'});
+    if(canManage())S.push({page:'estoque',sel:'#rcpCard .mauto|#rcpCard',t:'Como cada produto sai do estoque',b:'Caipirinha tem <b>Receita</b> (2 limões, 50 ml de cachaça). Cerveja lata e água de coco são <b>Prontos</b>: cada venda tira 1. Gelo e taxa ficam <b>Sem controle</b>. Toque em <b>Separar tudo automaticamente</b> e a IA sugere para você conferir.'});
   }
   if(canSee('cozinha')&&!canSee('painel'))S.push({page:'cozinha',sel:'#pCozinha',t:'Sua tela de trabalho',b:'Os pedidos chegam aqui na ordem. Marque <b>Preparando</b> quando começar e <b>Pronto</b> quando sair. O garçom vê na hora para qual guarda-sol levar.'});
   if(canSee('guardasois')){
@@ -3554,6 +3597,48 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='vdClear'){$('vdTxt').value='';$('vdI').textContent='';vdFit();vdBtn();return}
   if(a==='vdGo'){vdGo();return}},true);
 addEventListener('resize',()=>{if($('vdock')&&!$('vdock').hidden)vdFit()});
+
+/* ===== Como cada produto sai do estoque (receita, pronto, sem controle) ===== */
+const MODE_N={recipe:'Receita',unit:'Pronto',none:'Sem controle'};
+const modeOf=i=>(i&&i.stock_mode)||'recipe';let MODE_CONF={};
+function guessMode(name){const n=' '+ntx(name)+' ';
+  if(/ (gelo|taxa|couvert|aluguel|cadeira|servico|guarda sol|gorjeta) /.test(n))return'none';
+  if(/ (lata|latinha|latao|long neck|longneck|garrafa|garrafinha|600 ?ml|refri|refrigerante|agua mineral|agua com gas|agua sem gas|agua de coco|coco verde|coco gelado|coco|picole|picoles|energetico|cigarro|chiclete|ice|h2oh|skol|brahma|heineken|budweiser|corona|stella|amstel|itaipava|antarctica|eisenbahn|spaten|devassa|original|guarana|coca|fanta|sprite|schweppes|gatorade|powerade|red bull|monster) /.test(n))return'unit';
+  return'recipe'}
+async function setMode(id,m){const {error}=await sb.rpc('pv_set_stock_mode',{p_item:id,p_mode:m});if(error)throw error;const it=MENU.items.find(x=>x.id===id);if(it)it.stock_mode=m}
+{const _sv=saveVR;saveVR=async function(itemId){const m=FM;if(m!=='recipe')FR=[];const e=await _sv(itemId);if(e)return e;
+  const it=MENU.items.find(x=>x.id===itemId);if(m!=='recipe'||(it&&modeOf(it)!=='recipe')){try{await setMode(itemId,m)}catch(x){return x}}return null}}
+async function modeAuto(){
+  if(!MENU.items.length){toast('Cadastre os produtos no Cardápio primeiro','chamando');return}
+  sOpen(()=>{});$('impT').textContent='Como cada produto sai do estoque';IMP.busy=true;impShow($('impT').textContent,busyView('A IA está separando seus produtos…','Leva poucos segundos.'),'');
+  let sug=null;try{sug=await aiStock({kind:'text',text:'classificar produtos'},'classify')}catch(e){sug=null}
+  IMP.busy=false;
+  const find=name=>{if(!sug)return null;const k=nkey(name);const hit=sug.find(x=>nkey(String(x.product).replace(/\(.*\)$/,''))===k)||sug.find(x=>{const p=nkey(String(x.product).replace(/\(.*\)$/,''));return p&&(p.startsWith(k)||k.startsWith(p))});return hit?hit.mode:null};
+  SIMP.modes=MENU.items.filter(i=>i.available!==false).map(i=>{const cur=modeOf(i),has=(MENU.recipes||[]).some(r=>r.item_id===i.id),ai=find(i.name)||guessMode(i.name);
+    const pick=cur!=='recipe'?cur:(has?'recipe':ai);return{id:i.id,name:i.name,cur,ai,pick}});
+  modeDraw(!sug);
+}
+function modeDraw(local){
+  const L=SIMP.modes,ch=L.filter(x=>x.pick!==x.cur).length;
+  impShow('Como cada produto sai do estoque',`<p class="small">${local?'Sugestão feita pelo nome dos produtos.':'Sugestão da IA.'} Confira e mude o que precisar. Produtos que já têm receita continuam como estão.</p>
+    <div class="mhelp sm"><span><b>Receita</b>feito com ingredientes</span><span><b>Pronto</b>vende do jeito que chega</span><span><b>Sem controle</b>não desconta</span></div>
+    <div class="mlist2">${L.map((x,k)=>`<div class="mrow${x.pick!==x.cur?' chg':''}"><b>${esc(x.name)}</b><div class="mseg" role="group" aria-label="${esc(x.name)}">${['recipe','unit','none'].map(v=>`<button type="button" data-act="mPick" data-k="${k}" data-v="${v}" aria-pressed="${x.pick===v}">${MODE_N[v]}</button>`).join('')}</div>${x.pick!==x.cur?'<small>vai mudar</small>':''}</div>`).join('')}</div>`,
+    `<span class="grow">${ch} ${ch===1?'mudança':'mudanças'}</span><button class="btn pri" data-act="mApply"${ch?'':' disabled'}>Salvar</button>`);
+}
+async function modeApply(){const L=SIMP.modes.filter(x=>x.pick!==x.cur);if(!L.length)return;IMP.busy=true;impShow('Como cada produto sai do estoque',busyView(`Salvando ${L.length} produtos…`),'');
+  let ok=0,err=null;for(const x of L){try{await setMode(x.id,x.pick);ok++}catch(e){err=errMsg(e)}}
+  IMP.busy=false;closeImp();const nu=L.filter(x=>x.pick==='unit').length;
+  toast(`${ok} ${ok===1?'produto atualizado':'produtos atualizados'}${nu?` · conte o estoque dos prontos na lista de ingredientes`:''}${err?' · '+err:''}`,err?'chamando':'livre');menuAt=0;stkhAt=0;clearTimeout(rt);loadAll()}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act;
+  if(a==='modeSet'){if(!canManage())return;const it=MENU.items.find(x=>x.id===b.dataset.id),v=b.dataset.v;if(!it||modeOf(it)===v)return;
+    const ck=it.id+v;if(v!=='recipe'&&(MENU.recipes||[]).some(r=>r.item_id===it.id)&&modeOf(it)==='recipe'&&!(MODE_CONF.k===ck&&Date.now()-MODE_CONF.t<6000)){MODE_CONF={k:ck,t:Date.now()};toast(`Toque de novo para confirmar: a receita de ${it.name} será trocada`,'chamando');return}MODE_CONF={};
+    b.closest('.mseg').querySelectorAll('button').forEach(x=>x.disabled=true);
+    try{await setMode(it.id,v);toast(v==='unit'?`${it.name}: pronto. Conte quantos tem na lista de ingredientes.`:v==='none'?`${it.name}: sem controle de estoque`:`${it.name}: faça a receita`,'livre');if(v==='recipe'){const p=b.closest('.rcr2');}}catch(x){toast(errMsg(x),'chamando')}
+    menuAt=0;stkhAt=0;clearTimeout(rt);loadAll();return}
+  if(a==='iMode'){FM=b.dataset.v;readVR();renderVR();return}
+  if(a==='modeAuto'){if(!canManage())return;$('modal').hidden=true;modeAuto();return}
+  if(a==='mPick'){const x=SIMP.modes[+b.dataset.k];x.pick=b.dataset.v;modeDraw(false);return}
+  if(a==='mApply'){modeApply();return}});
 
 boot();
 }
