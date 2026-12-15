@@ -340,7 +340,9 @@ td.v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .small{font-size:13px;color:var(--mute);margin:0}
 
 .modal{position:fixed;inset:0;background:rgba(5,20,25,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));z-index:50;overscroll-behavior:contain}
-body:has(#modal:not([hidden])){overflow:hidden}
+html:has(#modal:not([hidden])),body:has(#modal:not([hidden])){overflow:hidden;overscroll-behavior:none}
+.modal{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#mbox{max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
 #mbox>.acts:last-child{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px 22px;background:var(--card);border-radius:0 0 24px 24px;box-shadow:0 -10px 16px -14px rgba(0,0,0,.35)}
 .pixqr{width:min(210px,56vw);height:auto;border-radius:14px;background:#fff;padding:8px;border:1px solid var(--line)}
 @media(max-height:700px){.pixqr{width:min(170px,46vw)}}
@@ -3774,6 +3776,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     if(error){toast('Não deu certo: '+errMsg(error),'chamando');return}
     K.order_mode=v;applyRole();cmCfg();route();
     toast(v==='comanda'?'Pronto: agora os pedidos são pela comanda. Veja a aba Comandas.':'Pronto: os clientes voltam a pedir pelo QR Code.','livre');return}});
+
+/* trava a página de trás enquanto uma janela (Mais, avisos, pagamentos) está aberta */
+(()=>{const m=$('modal');if(!m)return;let y=0,locked=false,prev='';const H=document.documentElement,B=document.body;
+  const lock=()=>{if(locked)return;locked=true;y=scrollY;prev=H.style.overflow;H.style.overflow='hidden';B.style.position='fixed';B.style.top=-y+'px';B.style.left='0';B.style.right='0';B.style.width='100%'};
+  const unlock=()=>{if(!locked)return;locked=false;H.style.overflow=prev;B.style.position='';B.style.top='';B.style.left='';B.style.right='';B.style.width='';scrollTo(0,y)};
+  new MutationObserver(()=>m.hidden?unlock():lock()).observe(m,{attributes:true,attributeFilter:['hidden']});
+  m.addEventListener('touchmove',e=>{const box=$('mbox');if(!box||!box.contains(e.target)||box.scrollHeight<=box.clientHeight+1)e.preventDefault()},{passive:false});
+})();
 
 boot();
 }
