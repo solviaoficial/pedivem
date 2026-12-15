@@ -22,7 +22,7 @@ begin
     delete from menu_recipes where item_id = it.id;
   elsif p_mode = 'unit' then
     create temp table if not exists _pv_keep(variant_id uuid, ingredient_id uuid) on commit drop;
-    delete from _pv_keep;
+    delete from _pv_keep where true;
     -- reaproveita o item de estoque se o produto já tinha "1 unidade de X" como receita
     insert into _pv_keep select r.variant_id, min(r.ingredient_id::text)::uuid from menu_recipes r join ingredients i on i.id = r.ingredient_id
       where r.item_id = it.id group by r.variant_id having count(*) = 1 and bool_and(r.qty = 1 and i.unit = 'un');
