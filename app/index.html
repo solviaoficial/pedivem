@@ -2921,12 +2921,11 @@ function loOpen(code){
   const u=uOf(code);if(!u||!canOrder())return;
   const ps=active(u);
   const cmd=!!(K&&K.order_mode==='comanda');
-  LO={u:code,who:ps.length?ps[0].id:'new',name:'',grp:null,q:{},cat:'all',s:'',busy:false,ref:'staff-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),gid:null};
+  LO={u:code,who:ps.length?ps[0].id:'one',name:'',grp:null,q:{},cat:'all',s:'',busy:false,ref:'staff-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),gid:null};
   $('lpoT').textContent=u.open?'Lançar pedido':'Abrir comanda';
   $('lpoS').textContent=cmd?`Guarda-sol ${u.id}`:`Guarda-sol ${u.id} · para cliente sem internet`;
   $('lpo').hidden=false;document.documentElement.style.overflow='hidden';
   loRender(true);
-  if(!ps.length&&!cmd)setTimeout(()=>$('loName')&&$('loName').focus(),60);
 }
 function loClose(){if(!LO)return;$('lpo').hidden=true;document.documentElement.style.overflow='';LO=null}
 const loItems=()=>loRows();
@@ -2936,18 +2935,18 @@ function loRender(full){
   const ps=active(u),G=groupsOf(u);
   if(full){
     const cmd=!!(K&&K.order_mode==='comanda'),pn=p=>p.name==='Conta única'?'Conta do guarda-sol':p.name;
-    let h=cmd?`<div class="lpsec"><b>Para quem é o pedido?</b><div class="lpch">${ps.map(p=>`<button type="button" data-act="loWho" data-id="${esc(p.id)}" aria-pressed="${LO.who===p.id}">${esc(pn(p))}</button>`).join('')}<button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">+ Novo cliente</button></div>`
-      :`<div class="lpsec"><b>Para quem é o pedido?</b><div class="lpch">${ps.map(p=>`<button type="button" data-act="loWho" data-id="${esc(p.id)}" aria-pressed="${LO.who===p.id}">${esc(p.name)}</button>`).join('')}<button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">+ Cliente sem celular</button></div>`;
+    let h=(ps.length?`<div class="lpsec"><b>Em qual conta?</b><div class="lpch">${ps.map(p=>`<button type="button" data-act="loWho" data-id="${esc(p.id)}" aria-pressed="${LO.who===p.id}">${esc(pn(p))}</button>`).join('')}<button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">+ Outra conta (com nome)</button></div>`
+      :`<div class="lpsec"><b>Quem vai pagar?</b><div class="lpch"><button type="button" data-act="loWho" data-id="one" aria-pressed="${LO.who==='one'}">Uma conta só</button><button type="button" class="new" data-act="loWho" data-id="new" aria-pressed="${LO.who==='new'}">Separar por nome</button></div><p class="lpnote">${LO.who==='one'?'Tudo fica numa conta só, sem precisar de nome.':'Cada pessoa tem sua conta. Escreva o nome de quem está pedindo agora.'}</p>`);
     if(LO.who==='new'){
-      h+=`<input class="lpin" id="loName" maxlength="20" placeholder="${cmd?'Nome (opcional) · ex.: João, camisa azul':'Nome ou apelido (ex.: Seu João, camisa azul)'}" value="${esc(LO.name)}" autocomplete="off">${cmd?`<p class="lpnote" id="loNote">${LO.name.trim()?'Vai abrir uma conta só para esse nome.':ps.some(p=>p.name==='Conta única')?'Sem nome, o pedido entra na conta do guarda-sol que já está aberta.':'Sem nome, fica uma conta só para o guarda-sol todo.'}</p>`:''}`;
-      if(G.length)h+=`<div id="loGrpBox"${cmd&&!LO.name.trim()?' hidden':''}><b style="margin-top:4px;display:block">Conta</b><div class="lpch"><button type="button" data-act="loGrp" data-g="" aria-pressed="${LO.grp===null}">Conta separada</button>${G.map(x=>`<button type="button" data-act="loGrp" data-g="${x.g}" aria-pressed="${LO.grp===x.g}">Junto com ${x.ps.length===1&&x.ps[0].name==='Conta única'?'a conta do guarda-sol':esc(gName(x.ps))}</button>`).join('')}</div></div>`;
+      h+=`<input class="lpin" id="loName" maxlength="20" placeholder="Nome (ex.: João, Maria)" value="${esc(LO.name)}" autocomplete="off">`;
+      if(G.length)h+=`<b style="margin-top:4px">Conta</b><div class="lpch"><button type="button" data-act="loGrp" data-g="" aria-pressed="${LO.grp===null}">Conta separada</button>${G.map(x=>`<button type="button" data-act="loGrp" data-g="${x.g}" aria-pressed="${LO.grp===x.g}">Junto com ${esc(gName(x.ps))}</button>`).join('')}</div>`;
     }
     h+=`</div>`;
     const cats=MENU.cats.filter(c=>loItems().some(i=>i.category_id===c.id));
     h+=`<div class="lpsec"><b>Cardápio</b><input class="lpin" id="loSearch" type="search" placeholder="Buscar item…" value="${esc(LO.s)}" autocomplete="off">${cats.length>1?`<div class="lpcats"><button type="button" data-act="loCat" data-c="all" aria-pressed="${LO.cat==='all'}">Tudo</button>${cats.map(c=>`<button type="button" data-act="loCat" data-c="${esc(c.id)}" aria-pressed="${LO.cat===c.id}">${esc(c.name)}</button>`).join('')}</div>`:''}<div class="lplist" id="loList"></div></div>`;
     if(!loItems().length)h=h.replace('<div class="lplist" id="loList"></div>','<p class="lpnote">O cardápio está vazio ou tudo esgotado. Cadastre os itens em Cardápio.</p><div class="lplist" id="loList"></div>');
     $('lpoB').innerHTML=h;
-    const nm=$('loName');if(nm)nm.addEventListener('input',()=>{LO.name=nm.value;if(cmd){const has=!!nm.value.trim(),gb=$('loGrpBox'),nt=$('loNote');if(gb)gb.hidden=!has;if(nt)nt.textContent=has?'Vai abrir uma conta só para esse nome.':ps.some(p=>p.name==='Conta única')?'Sem nome, o pedido entra na conta do guarda-sol que já está aberta.':'Sem nome, fica uma conta só para o guarda-sol todo.'}});
+    const nm=$('loName');if(nm)nm.addEventListener('input',()=>{LO.name=nm.value});
     const sr=$('loSearch');sr.addEventListener('input',()=>{LO.s=sr.value;loList();});
   }
   loList();loFoot();
@@ -2965,11 +2964,10 @@ async function loSend(){
   if(!LO||LO.busy)return;const u=uOf(LO.u);if(!u)return;
   const items=Object.entries(LO.q).filter(([,q])=>q>0).map(([id,qty])=>{const [item,variant]=id.split('|');return variant?{id:item,variant,qty}:{id:item,qty}});
   if(!items.length){toast('Escolha pelo menos um item.','chamando');return}
-  const cmdM=!!(K&&K.order_mode==='comanda');
-  const one=LO.who==='one'||(cmdM&&LO.who==='new'&&!LO.name.trim());
-  let gid=one?(LO.gid||(active(u).find(p=>p.name==='Conta única')||{}).id||null):LO.who!=='new'?LO.who:LO.gid,name=one?'Conta única':LO.who!=='new'?(active(u).find(p=>p.id===LO.who)||{}).name:(LO.name.trim()||'Cliente');
+  const one=LO.who==='one';
+  let gid=one?LO.gid:LO.who!=='new'?LO.who:LO.gid,name=one?'Conta única':LO.who!=='new'?(active(u).find(p=>p.id===LO.who)||{}).name:(LO.name.trim()||'Cliente');
   if(!one&&LO.who==='new'&&name==='Conta única'){toast('Escolha outro nome.','chamando');return}
-  if(!cmdM&&LO.who==='new'&&!LO.name.trim()){toast('Escreva um nome ou apelido para achar o cliente depois.','chamando');$('loName')&&$('loName').focus();return}
+  if(LO.who==='new'&&!LO.name.trim()){toast('Escreva um nome ou apelido para achar o cliente depois.','chamando');$('loName')&&$('loName').focus();return}
   LO.busy=true;loFoot();
   try{
     if(!gid){const r=await sb.rpc('pv_staff_guest',{p_umbrella:u.uid,p_name:name,p_group:one?null:LO.grp});if(r.error)throw r.error;gid=r.data;if(LO)LO.gid=gid}
@@ -2981,7 +2979,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='loOpen'){loOpen(b.dataset.u);return}
   if(!LO)return;
   if(a==='loClose'||(a==='loBg'&&e.target===b)){loClose();return}
-  if(a==='loWho'){LO.who=b.dataset.id;loRender(true);if(LO.who==='new'&&!(K&&K.order_mode==='comanda'))setTimeout(()=>$('loName')&&$('loName').focus(),30);return}
+  if(a==='loWho'){LO.who=b.dataset.id;loRender(true);if(LO.who==='new')setTimeout(()=>$('loName')&&$('loName').focus(),30);return}
   if(a==='loGrp'){LO.grp=b.dataset.g===''?null:+b.dataset.g;loRender(true);return}
   if(a==='loCat'){LO.cat=b.dataset.c;document.querySelectorAll('[data-act=loCat]').forEach(x=>x.setAttribute('aria-pressed',x===b));loList();return}
   if(a==='loInc'){const id=b.dataset.id;LO.q[id]=Math.min(50,(LO.q[id]||0)+1);loList();loFoot();return}
