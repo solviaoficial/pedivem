@@ -224,6 +224,8 @@ label{display:grid;gap:6px;font-weight:800;font-size:14px}
 @media(max-width:640px){.map{min-width:620px;aspect-ratio:auto;height:410px}.mscroll{margin-inline:-16px;padding-inline:16px}.mapw{box-shadow:none}.mt span{display:none}.mt{padding:0 11px}.legend{position:static;margin-top:10px;background:var(--card);color:var(--ink);box-shadow:none;border:1px solid var(--line)}.toasts{max-width:70%}}
 
 .fsec{grid-area:f;position:relative;min-height:320px}
+body.cmode .wrap{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"m"!important}
+body.cmode .fsec{display:none!important}body.cmode .wrap .msec{display:block}
 @media(max-width:1020px){.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"m" "f"}.fsec{min-height:0}.fbox{position:static;max-height:640px}}
 .fbox{position:absolute;inset:0;overflow:auto;background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:18px 16px}
 .fh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
@@ -727,10 +729,11 @@ span.vc{cursor:default}
   </main>
 
   <main class="page" id="pComandas" hidden>
-    <div class="ph1"><div><h2>Comandas</h2><p class="small">Toque no guarda-sol para abrir a comanda ou lançar um pedido.</p></div></div>
+    <div class="ph1"><div><h2>Comandas</h2><p class="small">Toque no guarda-sol para ver a comanda, lançar pedido ou fechar a conta.</p></div></div>
     <div class="cmbar"><label class="vh" for="cmQ">Buscar guarda-sol</label><input id="cmQ" type="search" placeholder="Buscar guarda-sol… ex.: B12" autocomplete="off" enterkeyhint="search">
       <div class="cmf" role="group" aria-label="Filtrar"><button type="button" data-act="cmF" data-v="all" aria-pressed="true">Todos</button><button type="button" data-act="cmF" data-v="open" aria-pressed="false">Abertos</button><button type="button" data-act="cmF" data-v="free" aria-pressed="false">Livres</button></div></div>
     <div class="cmgrid" id="cmGrid"></div>
+    <div id="cmPaid"></div>
   </main>
   <main class="page" id="pAjustes" hidden>
     <div class="ph1"><h2>Ajustes</h2></div>
@@ -777,6 +780,31 @@ span.vc{cursor:default}
 .cmt:focus-visible{outline:3px solid var(--sun,#ff6b35);outline-offset:2px}
 .cmt b{font:700 22px/1 'Unbounded',system-ui,sans-serif}.cmt i{position:absolute;right:14px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--c)}
 .cmt span{font-size:13px;color:var(--mute);font-weight:600}.cmt strong{font-size:15px}
+/* comanda: ver e fechar */
+.cmv{display:grid;gap:12px;text-align:left}
+.cmvh{display:flex;align-items:center;gap:12px}
+.cmvh .pav{flex:none;min-width:46px;height:46px;padding:0 8px;border-radius:14px;background:var(--c);color:#fff;display:grid;place-items:center;font:700 15px 'Unbounded',system-ui,sans-serif}
+.cmvh h2{margin:0;font-size:19px}.cmvh p{margin:2px 0 0;font-size:13px;color:var(--mute);font-weight:600}
+.cmvh .x{margin-left:auto;flex:none;width:40px;height:40px;border-radius:12px;border:0;background:var(--line);font-size:22px;cursor:pointer;color:var(--ink)}
+.cmo{display:grid;gap:6px;background:#fff7ec;border:1px solid #f6dcb5;border-radius:16px;padding:10px 12px}
+.cmo .lbl{margin:0}
+.cmor{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.cmor small{display:block;color:var(--mute);font-weight:600;font-size:12px}
+.cma{border:1.5px solid var(--line);border-radius:18px;padding:12px 14px;display:grid;gap:8px;background:#fff}
+.cmah{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.cmah b{font-size:16px}.cmah strong{font:700 18px 'Unbounded',system-ui,sans-serif;white-space:nowrap}
+.cma .its{font-size:14px}.cma .its li{padding:2px 0}
+.cmpp{font-size:12px;color:var(--mute);font-weight:800;margin:4px 0 0}
+.cma .cmgo{width:100%}
+.cmok{display:grid;gap:8px;background:#eef8f2;border-radius:14px;padding:12px}
+.cmok b{font-size:15px}.cmok small{color:var(--mute);font-weight:600;font-size:12.5px}
+.cmok .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmok .row .btn{min-height:44px}
+.cmok .lk{background:none;border:0;color:#b42326;font:700 13px 'Manrope',system-ui,sans-serif;cursor:pointer;padding:6px;justify-self:center}
+.cmtot{display:flex;justify-content:space-between;align-items:center;padding:4px 2px;font-weight:800}
+.cmtot b{font:700 20px 'Unbounded',system-ui,sans-serif}
+.cmft{display:grid;gap:8px;position:sticky;bottom:-1px;background:var(--card,#fff);padding-top:6px}
+.cmft .btn{min-height:48px;width:100%}
+#cmPaid .paidl{margin-top:22px}
 .cmt.open{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .cmt .go{margin-top:4px;font:800 13px 'Manrope',system-ui,sans-serif;color:#c2410c}
 .cmopt{display:grid;gap:8px}
@@ -1344,6 +1372,7 @@ const rpc=async(n,a)=>{await new Promise(r=>setTimeout(r,80));
    DB.requests.filter(r=>r.kind==='bill'&&r.status==='open'&&(r.guest_ids||[]).some(x=>a.p_guests.includes(x))).forEach(r=>r.status='done');
    if(!DB.guests.some(g=>g.tab_id===a.p_tab&&!g.paid)){const t=DB.tabs.find(t=>t.id===a.p_tab);t.status='closed';DB.requests.filter(r=>r.tab_id===a.p_tab).forEach(r=>r.status='done')}return{data:tot,error:null}}
  if(n==='pv_mark_left'){let tot=0;a.p_guests.forEach(id=>{const g=DB.guests.find(x=>x.id===id);if(!g||g.paid)return;const v=DB.order_items.filter(i=>i.guest_id===id).reduce((s,i)=>s+i.unit_price*i.qty,0);Object.assign(g,{paid:true,paid_amount:0,owed:v,left_unpaid:true,paid_at:new Date().toISOString()});tot+=v});
+   DB.orders.filter(o=>a.p_guests.includes(o.guest_id)&&['new','preparing','on_way'].includes(o.status)).forEach(o=>o.status='delivered');
    DB.requests.filter(r=>r.tab_id===a.p_tab&&r.status==='open'&&r.kind==='check').forEach(r=>r.status='done');if(!DB.guests.some(g=>g.tab_id===a.p_tab&&!g.paid)){DB.tabs.find(t=>t.id===a.p_tab).status='closed'}return{data:tot,error:null}}
  if(n==='pv_report'){const days=[];let i=new Date(a.p_from+'T12:00'),end=new Date(a.p_to+'T12:00'),k=0;
    while(i<=end){const d=dstr(i),wd=i.getDay(),base=(wd===0||wd===6)?1450:720,isToday=d===dstr(Date.now());
@@ -1522,6 +1551,7 @@ function applyRole(){
   const waiter=ROLE==='garcom';
   const cmd=!!(K&&K.order_mode==='comanda');
   $('bnQR').hidden=!waiter||cmd;
+  document.body.classList.toggle('cmode',cmd);{const sg=$('segM')&&$('segM').closest('.seg');if(sg)sg.style.display=cmd?'none':'';if(cmd&&$('pwrap'))setSeg('m')}
   if($('bnCmd')){$('bnCmd').hidden=!cmd||!canOrder();if($('bnHist'))$('bnHist').hidden=!canSee('historico')||(cmd&&!waiter)}
   $('qrHint').hidden=!waiter;
   $('qgrid').classList.toggle('waiterQR',waiter);
@@ -2102,7 +2132,7 @@ function renderPop(){
     if(wl.length)h+=`<p class="lbl">Esperando · mais antigo primeiro</p><div class="wl2">${wl.join('')}</div>`;
     else h+=`<div class="calm"><span class="cdot" style="--c:${SC[st]}"></span><b>${u.open?'Tudo entregue':'Vazio'}</b><span>${u.open?'Nada pendente neste guarda-sol.':'Pronto para receber clientes.'}</span></div>`;
     if(A.length)h+=`<p class="whohere">${ICO.ppl.replace('<svg','<svg class="si"')}${G.map(g=>esc(gName(g.ps))).join(' · ')}</p>`;
-    h+=`<div class="pfoot">${u.open?`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button><button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}${canOrder()?`<button class="pl${K&&K.order_mode==='comanda'?' plpri':''}" data-act="loOpen" data-u="${esc(u.id)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>${u.open?'Lançar pedido':'Abrir comanda'}</button>`:''}${K&&K.order_mode==='comanda'?'':`<button class="pl" data-act="qr" data-u="${esc(u.id)}">${ICO.qr}QR</button>`}${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
+    h+=`<div class="pfoot">${u.open?`${K&&K.order_mode==='comanda'?`<button class="pl" data-act="cmView" data-u="${esc(u.id)}">${ICO.bill}Comanda<b>${brl(t)}</b></button>`:`<button class="pl" data-act="ptab" data-k="contas">${ICO.bill}Contas<b>${G.length}</b></button>`}<button class="pl" data-act="inbox" data-tab="${esc(u.tab)}">${ICO.wa}Mensagens${ur?`<b class="hot">${ur}</b>`:''}</button>`:''}${canOrder()?`<button class="pl${K&&K.order_mode==='comanda'?' plpri':''}" data-act="loOpen" data-u="${esc(u.id)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>${u.open?'Lançar pedido':'Abrir comanda'}</button>`:''}${K&&K.order_mode==='comanda'?'':`<button class="pl" data-act="qr" data-u="${esc(u.id)}">${ICO.qr}QR</button>`}${canManage()&&edit&&!u.open?`<button class="pl warn" data-act="rm" data-u="${u.id}">Remover</button>`:''}</div>`;
   }else if(ptab==='contas'){
     if(!A.length)h+='<p class="empty">Nenhuma conta aberta.</p>';
     h+=G.map(({g,ps})=>{const ids=ps.map(p=>p.id),bl=u.bills.some(x=>x.ps.some(id=>ids.includes(id)));
@@ -3761,9 +3791,67 @@ function renderComandas(){
   const L=U.filter(u=>(CM.f==='all'||(CM.f==='open'?u.open:!u.open))&&(!q||ntx(u.id).startsWith(q)||ntx(u.id).includes(q)));
   g.innerHTML=L.length?L.map(u=>{const st=status(u),G=u.open?groupsOf(u):[],ps=active(u);
     const who=ps.map(p=>p.name==='Conta única'?'':p.name).filter(Boolean);
-    return `<button type="button" class="cmt${u.open?' open':''}" data-act="loOpen" data-u="${esc(u.id)}" style="--c:${SC[st]}" aria-label="Guarda-sol ${esc(u.id)}: ${u.open?'comanda aberta':'livre'}"><i></i><b>${esc(u.id)}</b>${u.open?`<strong>${brl(totU(u))}</strong><span>${G.length>1?G.length+' contas':who.length?esc(who.slice(0,2).join(', ')):'Conta única'}</span><span class="go">+ Lançar pedido</span>`:`<span>${SL[st]}</span><span class="go">+ Abrir comanda</span>`}</button>`}).join('')
+    return `<button type="button" class="cmt${u.open?' open':''}" data-act="${u.open?'cmView':'loOpen'}" data-u="${esc(u.id)}" style="--c:${SC[st]}" aria-label="Guarda-sol ${esc(u.id)}: ${u.open?'comanda aberta':'livre'}"><i></i><b>${esc(u.id)}</b>${u.open?`<strong>${brl(totU(u,ps.map(p=>p.id)))}</strong><span>${G.length>1?G.length+' contas':who.length?esc(who.slice(0,2).join(', ')):'Conta única'}</span><span class="go">Ver comanda ›</span>`:`<span>${SL[st]}</span><span class="go">+ Abrir comanda</span>`}</button>`}).join('')
     :`<p class="empty">${CM.q?'Nenhum guarda-sol com esse nome.':CM.f==='open'?'Nenhuma comanda aberta agora.':'Nenhum guarda-sol livre agora.'}</p>`;
 }
+/* ===== Comanda: ver o que pediram e fechar a conta pelo garçom ===== */
+let CMV=null;
+const cmMode=()=>!!(K&&K.order_mode==='comanda');
+{const _rq=renderQueue;renderQueue=function(){_rq();if(cmMode()){const bn=$('bnN');if(bn)bn.textContent='';const sn=$('segN');if(sn)sn.textContent=''}}}
+function cmItems(ls){const m=new Map();ls.forEach(l=>{const k=l.name+'|'+l.price;const x=m.get(k)||{name:l.name,q:0,v:0};x.q+=l.q;x.v+=l.q*l.price;m.set(k,x)});
+  return `<ul class="its">${[...m.values()].map(x=>`<li><span>${x.q}× ${esc(x.name)}</span><span>${brl(x.v)}</span></li>`).join('')}</ul>`}
+const cmName=ps=>ps.length===1&&ps[0].name==='Conta única'?'Conta única':gName(ps.filter(p=>p.name!=='Conta única').length?ps.filter(p=>p.name!=='Conta única'):ps);
+function cmGroup(u,key){if(key==='all')return active(u);const G=groupsOf(u),g=G.find(x=>x.ps.some(p=>p.id===key));return g?g.ps:[]}
+function cmView(code){CMV={code,conf:null,busy:false};cmRender(true)}
+function cmRender(first){
+  if(!CMV)return;const box=$('mbox'),md=$('modal');
+  if(!first&&(md.hidden||!box.querySelector('.cmv'))){CMV=null;return}
+  const u=uOf(CMV.code);
+  if(!u||!u.open||!active(u).length){if(!first){md.hidden=true;CMV=null}else{const c=CMV.code;CMV=null;loOpen(c)}return}
+  const G=groupsOf(u),t=totU(u,active(u).map(p=>p.id)),my=O.filter(o=>o.u===u.id).sort((a,b)=>new Date(a.t)-new Date(b.t)),st=status(u),busy=CMV.busy?' disabled':'';
+  const pendOf=ids=>my.some(o=>ids.includes(o.p));
+  const conf=(key,tot,ids,label)=>`<div class="cmok" role="group" aria-label="Confirmar fechamento"><b>Recebeu ${brl(tot)}${label?` de ${esc(label)}`:''}?</b>${pendOf(ids)?'<small>Ainda tem pedido saindo. Ao fechar, ele conta como entregue.</small>':''}
+    <div class="row"><button class="btn" data-act="cmNo"${busy}>Voltar</button><button class="btn pri" data-act="cmPaid" data-g="${esc(key)}"${busy}>Recebi</button></div>
+    <button class="lk" data-act="cmLeft" data-g="${esc(key)}"${busy}>${CMV.leftSure===key?'Toque de novo: saiu sem pagar':'Saiu sem pagar'}</button></div>`;
+  let h=`<div class="cmv"><div class="cmvh"><span class="pav" style="--c:${SC[st]}">${esc(u.id)}</span><div><h2 id="cmvT">Comanda · ${esc(u.id)}</h2><p>${G.length} ${G.length===1?'conta':'contas'} · ${brl(t)}</p></div><button class="x" data-act="mclose" aria-label="Fechar">×</button></div>`;
+  if(my.length)h+=`<div class="cmo"><p class="lbl">Ainda não entregue</p>${my.map(o=>`<div class="cmor"><span><b>#${o.n} · ${STN[o.st]}</b><small>${o.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}${(pOf(u,o.p)||{}).name&&pOf(u,o.p).name!=='Conta única'?` · ${esc(pOf(u,o.p).name)}`:''}</small></span><button class="btn xs" data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}">${NXT[o.st][1]==='Aceitar'?'Aceitar':NXT[o.st][1]==='Saiu'?'Saiu':'Entregue'}</button></div>`).join('')}</div>`;
+  h+=G.map(({ps})=>{const ids=ps.map(p=>p.id),key=ids[0],tot=totU(u,ids),nmx=cmName(ps);
+    const body=ps.length>1?ps.map(p=>{const ls=linesOf(u,[p.id]);return `<p class="cmpp">${esc(p.name)} · ${brl(totU(u,[p.id]))}</p>${ls.length?cmItems(ls):'<p class="small" style="margin:0">nada ainda</p>'}`}).join(''):(linesOf(u,ids).length?cmItems(linesOf(u,ids)):'<p class="small" style="margin:0">Nada lançado ainda.</p>');
+    return `<div class="cma"><div class="cmah"><b>${esc(nmx)}</b><strong>${brl(tot)}</strong></div>${body}${CMV.conf===key?conf(key,tot,ids,G.length>1?nmx:''):`<button class="btn pri cmgo" data-act="cmClose" data-g="${esc(key)}"${busy}>Fechar ${G.length>1?'esta conta':'a conta'} · ${brl(tot)}</button>`}</div>`}).join('');
+  h+=`<div class="cmft">`;
+  if(G.length>1)h+=`<div class="cmtot"><span>Total do guarda-sol</span><b>${brl(t)}</b></div>${CMV.conf==='all'?conf('all',t,active(u).map(p=>p.id),''):`<button class="btn" data-act="cmClose" data-g="all"${busy}>Fechar tudo · ${brl(t)}</button>`}`;
+  h+=`<button class="btn${G.length>1?'':' ghost'}" data-act="cmLo" data-u="${esc(u.id)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" style="vertical-align:-3px;margin-right:4px"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Lançar pedido</button></div></div>`;
+  const y=box.scrollTop;box.innerHTML=h;box.setAttribute('aria-labelledby','cmvT');
+  if(first){md.hidden=false;box.scrollTop=0}else box.scrollTop=y;
+}
+{const _ra=renderAll;renderAll=function(){_ra();if(CMV)cmRender()}}
+async function cmFinish(kind,key){
+  const u=uOf(CMV.code);if(!u||CMV.busy)return;const ps=cmGroup(u,key).filter(p=>!p.paid);if(!ps.length)return;
+  const ids=ps.map(p=>p.id),tot=totU(u,ids),names=cmName(ps);CMV.busy=true;cmRender();
+  const {error}=await sb.rpc(kind==='paid'?'pv_close_guests':'pv_mark_left',{p_tab:u.tab,p_guests:ids});
+  if(!CMV)return;CMV.busy=false;
+  if(error){cmRender();toast('Não deu certo: '+errMsg(error),'chamando');return}
+  CMV.conf=null;CMV.leftSure=null;
+  const all=ids.length>=active(u).length;
+  if(all){$('modal').hidden=true;CMV=null}
+  if(kind==='paid')celebrate(tot,u.id,names==='Conta única'?(all?'Comanda fechada':'Conta única'):names);
+  else toast(`${names==='Conta única'?'Comanda':names} registrada como saída sem pagamento`,'chamando');
+  await loadAll(true);if(CMV)cmRender();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act;
+  if(a==='cmView'){if(!canOrder())return;cmView(b.dataset.u);return}
+  if(!CMV)return;
+  if(a==='cmLo'){const c=CMV.code;$('modal').hidden=true;CMV=null;loOpen(c);return}
+  if(a==='cmClose'){CMV.conf=b.dataset.g;CMV.leftSure=null;cmRender();const k=$('mbox').querySelector('.cmok');k&&k.scrollIntoView({block:'nearest'});return}
+  if(a==='cmNo'){CMV.conf=null;CMV.leftSure=null;cmRender();return}
+  if(a==='cmPaid'){cmFinish('paid',b.dataset.g);return}
+  if(a==='cmLeft'){const g=b.dataset.g;if(CMV.leftSure!==g){CMV.leftSure=g;cmRender();clearTimeout(CMV._lt);CMV._lt=setTimeout(()=>{if(CMV&&CMV.leftSure===g){CMV.leftSure=null;cmRender()}},4000);return}cmFinish('left',g);return}
+  if(a==='mclose')CMV=null;
+});
+// fechadas hoje, no fim da aba Comandas
+{const _rc=renderComandas;renderComandas=function(){_rc();const el=$('cmPaid');if(!el)return;
+  const h=PAID.length?`<details class="paidl"><summary><span class="gh" style="margin:0"><i class="d-way"></i>Fechadas hoje</span><b>${PAID.length} · ${brl(STATS.today)}</b></summary>${PAID.map(p=>{const u=U.find(x=>x.uid===p.uid);return `<div class="pd"><span class="pdc">${esc(u?u.id:'—')}</span><span><b>${esc(gName(p.names.map(n=>({name:n}))))}</b><small>${hm(p.t)}</small></span><span class="pdv">${p.left?`<span class="pill no">saiu sem pagar</span> ${brl(p.owed)}`:brl(p.total)}</span></div>`}).join('')}</details>`:'';
+  if(el._h!==h){const o=el.querySelector('details');const op=o&&o.open;el.innerHTML=h;el._h=h;if(op){const d=el.querySelector('details');d&&(d.open=true)}}}}
 function cmCfg(){document.querySelectorAll('[data-act=cmMode]').forEach(b=>b.setAttribute('aria-checked',(K&&K.order_mode||'qr')===b.dataset.v))}
 {const _ra=renderAll;renderAll=function(){_ra();if(!K)return;if(view==='comandas')renderComandas();if(view==='ajustes')cmCfg()}}
 document.addEventListener('input',e=>{if(e.target.id==='cmQ'){CM.q=e.target.value;renderComandas()}});
