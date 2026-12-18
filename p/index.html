@@ -208,7 +208,7 @@ const clearRef=()=>{pendRef=null;try{localStorage.removeItem(SKEY+':ref')}catch(
 const saveCart=()=>{try{Object.keys(cart).length?localStorage.setItem(SKEY+':cart',JSON.stringify(cart)):localStorage.removeItem(SKEY+':cart')}catch(e){}};
 let MENU=null,S=null,ME=null,cart=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+':cart'))||{}}catch(e){return {}}})(),picked=new Set(),catOn=null,sheet=null,poll=0,lastOrders={},seenMsgs=(()=>{try{return +(localStorage.getItem(SKEY+':seen')||0)}catch(e){return 0}})(),busy=false;
 const OST={new:['Recebido','#ff7a1a',1],preparing:['Preparando','#0b4a56',2],on_way:['A caminho','#1b9a5a',3]};
-const ERR={qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao',muitos_pedidos:'Calma! Muitos pedidos em sequência. Espere um minutinho.',pedido_grande:'Pedido grande demais. Divida em duas vezes.',guarda_sol_cheio:'Este guarda-sol já tem gente demais conectada. Chame o garçom.',muitas_entradas:'Muita gente entrando ao mesmo tempo. Tente de novo em 1 minuto.',muitas_mensagens:'Espere um pouco antes de mandar outra mensagem.'};
+const ERR={pedido_saiu:'Seu pedido já saiu da cozinha. Fale com o quiosque para alterar ou cancelar.',pedido_indisponivel:'Esse pedido já foi alterado ou cancelado. Confira sua conta.',qr_indisponivel:'A edição pelo QR Code está indisponível. Fale com o quiosque.',cardapio_mudou:'O cardápio mudou. Confira os itens e preços antes de confirmar.',pedido_invalido:'Confira os itens do pedido.',qr_invalido:'Este QR Code não é válido. Peça ajuda ao garçom.',quiosque_inativo:'Este quiosque não está recebendo pedidos pelo celular agora. Chame o garçom.',pedido_vazio:'Seu carrinho está vazio.',conta_fechada:'Sua conta já foi fechada.',sessao_invalida:'sessao',muitos_pedidos:'Calma! Muitos pedidos em sequência. Espere um minutinho.',pedido_grande:'Pedido grande demais. Divida em duas vezes.',guarda_sol_cheio:'Este guarda-sol já tem gente demais conectada. Chame o garçom.',muitas_entradas:'Muita gente entrando ao mesmo tempo. Tente de novo em 1 minuto.',muitas_mensagens:'Espere um pouco antes de mandar outra mensagem.'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const isBiz=e=>!!e&&(e.code==='P0001'||/qr_invalido|quiosque_inativo|pedido_|conta_fechada|sessao_invalida|muit|guarda_sol_cheio|expirado|esgotado|escolha_variacao/.test(e.message||''));
 let NET=true;
@@ -308,7 +308,7 @@ async function readState(){
   if(prev){
     for(const o of S.orders){const p=lastOrders[o.id];if(p&&p!==o.status)toast(`Pedido #${o.number}: ${OST[o.status][0].toLowerCase()}`)}
     const cx=new Set(S.canceled||[]),pcx=new Set(prev.canceled||[]);
-    for(const n of cx)if(!pcx.has(n))toast(`Pedido #${n} foi recusado pelo quiosque. Fale com o garçom se tiver dúvida.`);
+    for(const n of cx)if(!pcx.has(n))toast(`Pedido #${n} foi cancelado. Fale com o garçom se tiver dúvida.`);
     for(const o of prev.orders)if(!S.orders.some(x=>x.id===o.id)&&lastOrders[o.id]&&!cx.has(o.number))toast(`Pedido #${o.number} entregue. Bom proveito!`);
   }
   lastOrders={};S.orders.forEach(o=>lastOrders[o.id]=o.status);
@@ -353,12 +353,67 @@ function renderMain(){
 function renderQty(changed){saveCart();if(changed)changed=String(changed).split('|')[0];for(const i of changed?[itemsById.get(changed)]:itemsById.values()){if(!i)continue;const el=$('q-'+i.id);if(!el)continue;if(hasVars(i)){const n=nOfItem(i.id);el.innerHTML=`<button class="qb add opt" data-act="opts" data-id="${i.id}" aria-label="Escolher ${esc(i.name)}">${n?`<span class="on">${n}</span>`:''}Escolher</button>`;continue}const n=cart[i.id]||0;el.innerHTML=n?`<button class="qb" data-act="dec" data-id="${i.id}" aria-label="Tirar um ${esc(i.name)}">−</button><span class="qn">${n}</span><button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Mais um ${esc(i.name)}">+</button>`:`<button class="qb add" data-act="inc" data-id="${i.id}" aria-label="Adicionar ${esc(i.name)}">+</button>`}
   if(sheet==='opts')renderSheet();
   const n=cartCount();$('cartBtn').hidden=!n;$('cartN').textContent=`Ver pedido · ${n} ${n>1?'itens':'item'}`;$('cartT').textContent=brl(cartTotal())}
+let qrDraft=null,qrSaving=false;
+const qrOwn=id=>(S?.qr_orders||[]).find(o=>o.id===id);
+const beforeExit=o=>o&&['new','preparing'].includes(o.status);
+function qrAction(o){
+  if(!qrOwn(o.id))return '';
+  return beforeExit(o)?`<button class="btn sm" data-act="qrEdit" data-id="${o.id}">Alterar ou cancelar</button>`:
+    '<small>Já saiu da cozinha. Para alterar ou cancelar, fale com o quiosque.</small><button class="btn sm" data-act="msgs">Falar com o quiosque</button>';
+}
+function startQrEdit(id){
+  const o=qrOwn(id);if(!beforeExit(o)){openSheet('msgs');return}
+  const lines=new Map();
+  for(const [index,i] of o.items.entries()){
+    const key=i.item?(i.item+(i.variant?'|'+i.variant:'')):'retirado-'+index;
+    const row=lines.get(key)||{key,name:i.name,price:+i.price,qty:0};
+    row.qty+=i.qty;lines.set(key,row);
+  }
+  qrDraft={id,lines,confirm:false};openSheet('qrEdit');
+}
+function renderQrEdit(T,B,F){
+  const d=qrDraft,o=qrOwn(d?.id);
+  T.textContent=o?'Pedido #'+o.number:'Pedido atualizado';
+  if(!beforeExit(o)){B.textContent=o?'Este pedido já saiu da cozinha. Fale com o quiosque para alterar ou cancelar.':'Confira os pedidos na sua conta.';
+    F.innerHTML='<button class="btn" data-act="msgs">Falar com o quiosque</button>';return}
+  const lines=[...d.lines.values()].filter(l=>l.qty);
+  const unavailable=lines.some(l=>l.key.startsWith('retirado-'));
+  const total=lines.reduce((v,l)=>v+l.qty*(lineById.get(l.key)?.price??l.price),0);
+  const body=d.confirm?`<p>Cancelar todo o pedido #${o.number} e retirar o valor da conta?</p>`:
+    lines.map(l=>`<div class="line"><span>${esc(l.name)}<small> · ${l.key.startsWith('retirado-')?'fora do cardápio':brl(lineById.get(l.key)?.price??l.price)}</small></span>
+    <div class="qty"><button class="qb" data-act="qrLess" data-id="${esc(l.key)}" aria-label="Tirar uma unidade de ${esc(l.name)}">−</button><span>${l.qty}</span><button class="qb add" data-act="qrMore" data-id="${esc(l.key)}" aria-label="Adicionar uma unidade de ${esc(l.name)}">+</button></div></div>`).join('')+
+    `<label>Adicionar produto<select id="qrAdd"><option value="">Escolha no cardápio</option>${[...lineById.values()].map(i=>`<option value="${esc(i.key)}">${esc(i.name)} · ${brl(i.price)}</option>`).join('')}</select></label><div class="tot"><span>Novo total</span><b>${brl(total)}</b></div>
+    <p class="lead">${unavailable?'Retire ou substitua os itens fora do cardápio.':'Ao confirmar a alteração, a cozinha recebe um novo pedido.'}</p>`;
+  if(B._qrBody!==body||!B.firstChild||B.dataset.sheet!=='qrEdit'){B.innerHTML=body;B._qrBody=body;B.dataset.sheet='qrEdit'}
+  F.innerHTML=d.confirm?'<button class="btn pri" data-act="qrCancel">Confirmar cancelamento</button><button class="btn" data-act="qrBack">Voltar</button>':
+    `<button class="btn pri" data-act="qrSave" ${unavailable||!lines.length||!d.changed?'disabled':''}>Confirmar alteração</button><button class="btn" data-act="qrAsk">Cancelar pedido inteiro</button>`;
+}
+document.addEventListener('change',e=>{
+  if(e.target.id!=='qrAdd'||!qrDraft||qrSaving)return;
+  const i=lineById.get(e.target.value);if(!i)return;
+  const l=qrDraft.lines.get(i.key)||{...i,qty:0};
+  l.qty=Math.min(50,l.qty+1);qrDraft.lines.set(i.key,l);qrDraft.changed=true;e.target.value='';renderSheet();
+});
+async function saveQrChange(cancel){
+  if(qrSaving||!qrDraft)return;
+  const items=cancel?[]:[...qrDraft.lines.values()].filter(l=>l.qty).map(l=>{
+    const [id,variant]=l.key.split('|');return {id,variant:variant||null,qty:l.qty,price:lineById.get(l.key)?.price??l.price};
+  });
+  if(!cancel&&(!items.length||items.some(i=>i.price==null)))return;
+  qrSaving=true;
+  try{
+    const {data,error}=await rpc('pv_qr_change',{p_guest:ME.g,p_secret:ME.s,p_order:qrDraft.id,p_items:items},1);
+    if(!error)closeSheet();
+    await refresh();await reloadMenu();renderStatus();if(sheet)renderSheet();
+    toast(error?errText(error):cancel?'Pedido cancelado. O valor saiu da sua conta.':`Alteração enviada à cozinha como pedido #${data}.`);
+  }finally{qrSaving=false}
+}
 function renderStatus(){
   const el=$('stat');if(!el)return;
   let ban='';
   if(S.pending)ban+=`<div class="ban"><div><b>Esperando ${esc((n=>n.length<2?n.join(''):n.slice(0,-1).join(', ')+' ou '+n[n.length-1])(S.pending.names||[]))} confirmar</b><small>Enquanto isso, seus pedidos ficam na sua conta.</small></div><button class="btn sm" data-act="cancelPend">Cancelar</button></div>`;
   for(const r of S.join_requests||[])ban+=`<div class="ban ask"><div><b>${esc(r.name)} quer dividir a conta com vocês</b><small>Só aceite se vocês estão juntos.</small></div><div class="bb"><button class="btn sm pri" data-act="joinOk" data-id="${r.id}">Aceitar</button><button class="btn sm" data-act="joinNo" data-id="${r.id}">Não conheço</button></div></div>`;
-  const html=ban+(S.orders.length?`<div class="status">${S.orders.map(o=>{const [t,c,k]=OST[o.status];return `<div class="ost"><span class="dot" style="background:${c}">#${o.number}</span><div><b>${t}${o.by!==S.me.name?` · pedido de ${esc(o.by)}`:''}</b><small>${(o.items||[]).map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small><div class="bar3">${[1,2,3].map(x=>`<i class="${x<=k?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`:'');
+  const html=ban+(S.orders.length?`<div class="status">${S.orders.map(o=>{const [t,c,k]=OST[o.status];return `<div class="ost"><span class="dot" style="background:${c}">#${o.number}</span><div><b>${t}${o.by!==S.me.name?` · pedido de ${esc(o.by)}`:''}</b><small>${(o.items||[]).map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small>${qrAction(o)}<div class="bar3">${[1,2,3].map(x=>`<i class="${x<=k?'on':''}"></i>`).join('')}</div></div></div>`}).join('')}</div>`:'');
   if(el._status!==html){el.innerHTML=html;el._status=html}
 }
 function renderDock(){
@@ -373,6 +428,8 @@ function openSheet(k){sheet=k;let sc=document.querySelector('.scrim');if(!sc){sc
 function closeSheet(){sheet=null;const sc=document.querySelector('.scrim');if(sc){sc.classList.remove('in');setTimeout(()=>sc.remove(),200)}}
 function renderSheet(){
   const T=$('shT'),B=$('shB'),F=$('shF');if(!T)return;
+  if(sheet==='qrEdit'){renderQrEdit(T,B,F);return}
+  delete B.dataset.sheet;
   if(sheet==='cart'){
     T.textContent='Seu pedido';const its=Object.keys(cart).filter(k=>cart[k]&&lineById.has(k)).map(k=>lineById.get(k));
     B.innerHTML=its.length?its.map(i=>`<div class="line"><span>${cart[i.key]}× ${esc(i.name)}</span><span>${brl(cart[i.key]*i.price)}</span></div>`).join('')+`<div class="tot"><span>Total</span><b>${brl(cartTotal())}</b></div><p class="lead" style="font-size:14px">Vai para a sua conta. Você paga só no fim.</p>`:'<p class="empty">Nada no carrinho ainda.</p>';
@@ -390,6 +447,8 @@ function renderSheet(){
       `<div class="pc mine"><div class="pch"><span>${mine.length>1?'Sua conta com '+esc(joinNames(mine.filter(p=>p.id!==S.me.id).map(p=>p.name))):'Sua conta'}</span><span>${brl(myTot)}</span></div>${mine.map(p=>`<div class="pp"><span class="n">${esc(p.name)}${p.id===S.me.id?' (você)':''}</span><span>${brl(p.total)}</span><span class="its">${p.items.length?p.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', '):'nada ainda'}</span></div>`).join('')}</div>`+
       Object.values(groups).map(g=>`<div class="pc"><div class="pch"><span>${esc(joinNames(g.map(p=>p.name)))}</span><span>${brl(g.reduce((s,p)=>s+ +p.total,0))}</span></div><small>Conta separada</small></div>`).join('')+
       (others.length?`<div class="tot"><span>Guarda-sol inteiro</span><b>${brl(all)}</b></div>`:'');
+    const delivered=(S.qr_orders||[]).filter(o=>o.status==='delivered');
+    if(delivered.length)B.innerHTML+=`<div class="note">Pedido${delivered.length>1?'s':''} ${delivered.map(o=>'#'+o.number).join(', ')} já entregue${delivered.length>1?'s':''}. Para alterar ou cancelar, fale com o quiosque. <button class="btn sm" data-act="msgs">Falar com o quiosque</button></div>`;
     F.innerHTML=`<button class="btn pri" data-act="bill" data-all="0"${S.bill_open?' disabled':''}>${S.bill_open?'Conta já pedida':mine.length>1?'Pedir a conta do nosso grupo':'Pedir a minha conta'}</button>${others.length?`<button class="btn" data-act="bill" data-all="1"${S.bill_open?' disabled':''}>Pedir a conta do guarda-sol inteiro</button><button class="btn" data-act="regroup">Mudar com quem eu divido</button>`:''}`;
   }else if(sheet==='regroup'){
     T.textContent='Dividir com quem?';
@@ -410,6 +469,11 @@ function renderSheet(){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,id=b.dataset.id;
   switch(a){
+    case'qrEdit':startQrEdit(id);return;
+    case'qrLess':case'qrMore':{if(qrSaving||!qrDraft)return;const l=qrDraft.lines.get(id);if(!l)return;
+      l.qty=Math.max(0,Math.min(50,l.qty+(a==='qrMore'?1:-1)));qrDraft.changed=true;renderSheet();return}
+    case'qrAsk':case'qrBack':if(qrDraft&&!qrSaving){qrDraft.confirm=a==='qrAsk';renderSheet()}return;
+    case'qrSave':case'qrCancel':await saveQrChange(a==='qrCancel');return;
     case'pick':{const g=+b.dataset.g;if(picked.has(g))picked.delete(g);else{picked.clear();picked.add(g)}if(sheet==='regroup')renderSheet();else stepShare.draw();return}
     case'inc':if(!lineById.has(id))return;cart[id]=(cart[id]||0)+1;renderQty(id);return;
     case'opts':optItem=id;openSheet('opts');return;
