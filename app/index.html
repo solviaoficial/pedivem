@@ -755,6 +755,15 @@ span.vc{cursor:default}
         <div id="cmKitchenCfg" hidden>
           <button class="btn" type="button" role="switch" aria-checked="true" id="cmKitchen" data-act="cmKitchen" aria-describedby="cmKitchenHelp">Cozinha da comanda</button>
           <p class="small" id="cmKitchenHelp">Com a cozinha desativada, cada novo pedido entra na conta como entregue.</p>
+          <div id="cmShortcutCfg" hidden><label for="cmShortcut">Atalho no lugar de Cozinha</label>
+            <select id="cmShortcut">
+              <option value="ajustes">Ajustes</option><option value="historico">Histórico</option>
+              <option value="estoque">Estoque</option><option value="guardasois">Guarda-sóis</option>
+              <option value="relatorios">Relatórios</option><option value="equipe">Equipe</option>
+              <option value="assinatura">Assinatura</option>
+            </select>
+            <p class="small">Quem não tiver acesso à seção escolhida verá Ajustes.</p>
+          </div>
         </div>
       </div>
       <div class="card frm">
@@ -1015,6 +1024,7 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
   .page{padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
   .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:35;padding:6px;border-radius:22px;background:rgba(4,29,35,.92);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 20px 40px -16px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.07)}
   .bnav button{position:relative;display:grid;justify-items:center;gap:3px;min-height:54px;padding:6px 2px;border:0;border-radius:16px;background:none;color:rgba(255,255,255,.6);font:700 11px/1 'Manrope',system-ui,sans-serif;cursor:pointer}
+  .bnav.kitchen-off{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
   .bnav button[hidden]{display:none}
   .bnav svg{width:22px;height:22px}
   .bnav button.on{color:#fff;background:rgba(255,255,255,.08)}
@@ -1104,7 +1114,8 @@ body{background:radial-gradient(1200px 600px at 100% -10%,rgba(255,107,53,.07),t
 <div class="evt" id="evt" hidden></div><div class="cel" id="cel" hidden aria-live="polite"></div><div class="rain" id="rain" hidden aria-hidden="true"></div>
 <nav class="bnav" id="bnav" aria-label="Seções" hidden>
   <button data-act="go" data-v="painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 11a10 8 0 0 1 20 0zM11 12h2v9h-2z"/></svg><span>Painel</span><b id="bnN"></b></button>
-  <button data-act="go" data-v="cozinha"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a5 5 0 0 1 4.9 4A4 4 0 0 1 18 15v5H6v-5a4 4 0 0 1 1.1-8A5 5 0 0 1 12 3zM8 17v1h8v-1z"/></svg><span>Cozinha</span></button>
+  <button id="bnShortcut" data-act="go" data-v="ajustes" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor"></path></svg><span>Ajustes</span></button>
+  <button id="bnKitchen" data-act="go" data-v="cozinha"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a5 5 0 0 1 4.9 4A4 4 0 0 1 18 15v5H6v-5a4 4 0 0 1 1.1-8A5 5 0 0 1 12 3zM8 17v1h8v-1z"/></svg><span>Cozinha</span></button>
   <button data-act="go" data-v="cardapio"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3zm3 4v2h8V7zm0 4v2h8v-2z"/></svg><span>Cardápio</span></button>
   <button id="bnQR" data-act="go" data-v="guardasois" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm4 0h4v2h-2v2h-2zm-4 4h2v4h-2zm4 2h4v2h-4z"/></svg><span>QR Codes</span></button>
   <button id="bnCmd" data-act="go" data-v="comandas" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v20l-3-2-3 2-3-2-3 2zm3 5v2h6V7zm0 4v2h6v-2zm0 4v2h4v-2z"/></svg><span>Comandas</span></button>
@@ -1414,6 +1425,29 @@ function openDelete(){
   const chk=()=>{$('dGo').disabled=!($('dConf').value.trim().toUpperCase()==='EXCLUIR'&&$('dPass').value.length>=6)};
   $('dConf').addEventListener('input',chk);$('dPass').addEventListener('input',chk);
 }
+const shortcutIcons={
+  ajustes:'M3 6h8V4h2v2h8v2h-8v2h-2V8H3zm0 10h3v-2h2v2h13v2H8v2H6v-2H3z',
+  historico:'M12 3a9 9 0 1 1-9 9h2a7 7 0 1 0 2-5L9 9H3V3l2.6 2.6A9 9 0 0 1 12 3zm-1 4h2v5l4 2.4-1 1.7-5-3z',
+  estoque:'M3 4h18v5h-1v11H4V9H3zm2 2v1h14V6zm1 3v9h12V9zm3 2h6v2H9z',
+  guardasois:'M2 12a10 10 0 0 1 20 0H2zm9 1h2v8h-2z',
+  relatorios:'M3 3h2v16h16v2H3zm4 8h3v6H7zm5-6h3v12h-3zm5 4h3v8h-3z',
+  equipe:'M9 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM2 20v-2a7 6 0 0 1 14 0v2zm15-7a6 5 0 0 1 5 5v2h-4v-2a8 7 0 0 0-1-5z',
+  assinatura:'M2 4h20v16H2zm2 2v2h16V6zm0 6v6h16v-6zm2 2h5v2H6z'
+};
+function applyKitchenShortcut(){
+  const off=K?.order_mode==='comanda'&&K.comanda_kitchen_enabled===false;
+  const button=$('bnShortcut');
+  $('bnav').classList.toggle('kitchen-off',off);
+  button.hidden=!off;
+  $('bnKitchen').hidden=off||!canSee('cozinha');
+  if(!off)return;
+  const choice=K.comanda_nav_shortcut;
+  const page=Object.hasOwn(shortcutIcons,choice)&&canSee(choice)?choice:'ajustes';
+  button.dataset.v=page;
+  button.querySelector('span').textContent=$('cmShortcut').querySelector(`option[value="${page}"]`).textContent;
+  button.querySelector('path').setAttribute('d',shortcutIcons[page]);
+  if(page==='historico')$('bnHist').hidden=true;
+}
 function applyRole(){
   document.querySelectorAll('.tab').forEach(t=>t.hidden=!canSee(t.dataset.v));
   document.querySelectorAll('#bnav [data-v]').forEach(t=>t.hidden=!canSee(t.dataset.v));
@@ -1425,6 +1459,7 @@ function applyRole(){
   $('bnQR').hidden=!waiter||cmd;
   document.body.classList.toggle('cmode',cmd);{const sg=$('segM')&&$('segM').closest('.seg');if(sg)sg.style.display=cmd?'none':'';if(cmd&&$('pwrap'))setSeg('m')}
   if($('bnCmd')){$('bnCmd').hidden=!cmd||!canOrder();if($('bnHist'))$('bnHist').hidden=!canSee('historico')||(cmd&&!waiter)}
+  applyKitchenShortcut();
   $('qrHint').hidden=!waiter;
   $('qgrid').classList.toggle('waiterQR',waiter);
   document.querySelector('.tab[data-v="guardasois"]').textContent=waiter?'QR Codes':'Guarda-sóis e QR';
@@ -1563,7 +1598,7 @@ function subscribe(){
   chan.on('postgres_changes',{event:'INSERT',schema:'public',table:'staff_chat',filter:'kiosk_id=eq.'+K.id},p=>{if(epoch!==panelEpoch||!K)return;tchatIncoming(p.new)});
   chan.subscribe(st=>{if(st==='SUBSCRIBED'&&epoch===panelEpoch&&TCHAT.loaded)tchatLoad()});
 }
-setInterval(async()=>{if(!K)return;const epoch=panelEpoch;const {data}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(epoch!==panelEpoch||!K)return;if(data){K=data;renderTrial();if(view==='assinatura')renderPlan()}if(view==='painel')loadAll()},30000);
+setInterval(async()=>{if(!K)return;const epoch=panelEpoch;const {data}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(epoch!==panelEpoch||!K)return;if(data)applyKioskRefresh(data);if(view==='painel')loadAll()},30000);
 
 function beep(f){if(!som)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.start(t);o.stop(t+.4)}catch(e){}}
 function toastBox(){let b=$('toasts');if(b&&b.offsetParent)return b;let g=document.getElementById('toastsG');if(!g){g=document.createElement('div');g.id='toastsG';g.className='toasts';g.setAttribute('aria-live','polite');g.style.cssText='position:fixed;top:auto;bottom:calc(84px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:9999;max-width:min(92vw,420px);justify-items:center';document.body.append(g)}return g}
@@ -2225,7 +2260,12 @@ async function callPay(body){
   return{data};
 }
 const payTestNote=a=>a==='teste'?'<p class="err" style="display:block;margin:0 0 10px"><b>Modo de TESTE.</b> Este pagamento é só simulação e não funciona em banco de verdade. Para cobrar de verdade, a chave do Mercado Pago precisa ser a de produção.</p>':'';
-async function refreshK(){const {data:kk}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(kk)K=kk;renderTrial();if(view==='assinatura')renderPlan()}
+function applyKioskRefresh(data){
+  const navChanged=['order_mode','comanda_kitchen_enabled','comanda_nav_shortcut','stock_enabled'].some(key=>K[key]!==data[key]);
+  K=data;renderTrial();
+  if(navChanged){applyRole();route()}else if(view==='assinatura')renderPlan();
+}
+async function refreshK(){const {data:kk}=await sb.from('kiosks').select('*').eq('id',K.id).single();if(kk&&kk.id===K?.id)applyKioskRefresh(kk)}
 function stopPixPoll(){clearInterval(PIXPOLL);PIXPOLL=0}
 function showPix(p,amb){
   stopPixPoll();
@@ -3774,10 +3814,24 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 function cmCfg(){
   $('cmKitchenCfg').hidden=ROLE!=='owner'||!cmMode();
   const enabled=K?.comanda_kitchen_enabled!==false;
+  $('cmShortcutCfg').hidden=enabled;
+  $('cmShortcut').value=K?.comanda_nav_shortcut||'ajustes';
   $('cmKitchen').setAttribute('aria-checked',String(enabled));
   $('cmKitchen').textContent='Cozinha da comanda '+(enabled?'ativada':'desativada');
   document.querySelectorAll('[data-act=cmMode]').forEach(b=>b.setAttribute('aria-checked',(K&&K.order_mode||'qr')===b.dataset.v))}
 {const _ra=renderAll;renderAll=function(){_ra();if(!K)return;if(view==='comandas')renderComandas();if(view==='ajustes')cmCfg()}}
+$('cmShortcut').addEventListener('change',async e=>{
+  const select=e.currentTarget;
+  if(ROLE!=='owner'||!cmMode()||K.comanda_kitchen_enabled!==false)return;
+  const kiosk=K.id,choice=select.value;
+  select.disabled=true;
+  try{
+    const {error}=await sb.rpc('pv_set_comanda_nav_shortcut',{p_kiosk:kiosk,p_shortcut:choice});
+    if(error)throw error;
+    if(K?.id===kiosk){K.comanda_nav_shortcut=choice;applyRole();route();toast('Atalho atualizado.','livre')}
+  }catch(error){cmCfg();toast('Falha ao salvar: '+errMsg(error),'chamando')}
+  finally{select.disabled=false}
+});
 document.addEventListener('input',e=>{if(e.target.id==='cmQ'){CM.q=e.target.value;renderComandas()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act;
   if(a==='cmF'){CM.f=b.dataset.v;document.querySelectorAll('[data-act=cmF]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderComandas();return}
@@ -3788,7 +3842,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]
     try{
       const {error}=await sb.rpc('pv_set_comanda_kitchen',{p_kiosk:kiosk,p_enabled:enabled});
       if(error)throw error;
-      if(K?.id===kiosk){K.comanda_kitchen_enabled=enabled;cmCfg()}
+      if(K?.id===kiosk){K.comanda_kitchen_enabled=enabled;applyRole();route()}
     }catch(error){toast('Falha ao salvar: '+errMsg(error),'chamando')}
     finally{b.disabled=false}
     return
