@@ -752,6 +752,10 @@ span.vc{cursor:default}
           <button type="button" role="radio" data-act="cmMode" data-v="qr" aria-checked="true"><b>QR Code no guarda-sol</b><span>O cliente aponta a câmera e pede pelo celular. O garçom também pode lançar pedidos.</span></button>
           <button type="button" role="radio" data-act="cmMode" data-v="comanda" aria-checked="false"><b>Comanda pelo garçom</b><span>Sem QR Code. O garçom abre a comanda e anota tudo. Conta única não precisa de nome; com várias contas, cada uma tem um nome.</span></button>
         </div>
+        <div id="cmKitchenCfg" hidden>
+          <button class="btn" type="button" role="switch" aria-checked="true" id="cmKitchen" data-act="cmKitchen" aria-describedby="cmKitchenHelp">Cozinha da comanda</button>
+          <p class="small" id="cmKitchenHelp">Com a cozinha desativada, cada novo pedido entra na conta como entregue.</p>
+        </div>
       </div>
       <div class="card frm">
         <b>Avisos neste aparelho</b><span class="small" id="ntTxt">Receba aviso de pedido novo e de conta pedida mesmo com o painel minimizado.</span>
@@ -2958,7 +2962,7 @@ function loList(){
 }
 function loFoot(){
   if(!LO)return;const {n,v}=loTotal();
-  $('lpoF').innerHTML=`<span class="lpsum">${n?`${n} ${n===1?'item':'itens'} · ${brl(v)}`:'Nenhum item ainda'}<small>Vai direto para a cozinha</small></span><button type="button" class="btn" data-act="loClose">Cancelar</button><button type="button" class="btn pri" data-act="loSend" ${!n||LO.busy?'disabled':''}>${LO.busy?'Enviando…':'Lançar pedido'}</button>`;
+  $('lpoF').innerHTML=`<span class="lpsum">${n?`${n} ${n===1?'item':'itens'} · ${brl(v)}`:'Nenhum item ainda'}<small>${cmMode()&&K.comanda_kitchen_enabled===false?'Entra na comanda como entregue':'Vai direto para a cozinha'}</small></span><button type="button" class="btn" data-act="loClose">Cancelar</button><button type="button" class="btn pri" data-act="loSend" ${!n||LO.busy?'disabled':''}>${LO.busy?'Enviando…':'Lançar pedido'}</button>`;
 }
 async function loSend(){
   if(!LO||LO.busy)return;const u=uOf(LO.u);if(!u)return;
@@ -3710,11 +3714,28 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 {const _rc=renderComandas;renderComandas=function(){_rc();const el=$('cmPaid');if(!el)return;
   const h=PAID.length?`<details class="paidl"><summary><span class="gh" style="margin:0"><i class="d-way"></i>Fechadas hoje</span><b>${PAID.length} · ${brl(STATS.today)}</b></summary>${PAID.map(p=>{const u=U.find(x=>x.uid===p.uid);return `<div class="pd"><span class="pdc">${esc(u?u.id:'—')}</span><span><b>${esc(gName(p.names.map(n=>({name:n}))))}</b><small>${hm(p.t)}</small></span><span class="pdv">${p.left?`<span class="pill no">saiu sem pagar</span> ${brl(p.owed)}`:brl(p.total)}</span></div>`}).join('')}</details>`:'';
   if(el._h!==h){const o=el.querySelector('details');const op=o&&o.open;el.innerHTML=h;el._h=h;if(op){const d=el.querySelector('details');d&&(d.open=true)}}}}
-function cmCfg(){document.querySelectorAll('[data-act=cmMode]').forEach(b=>b.setAttribute('aria-checked',(K&&K.order_mode||'qr')===b.dataset.v))}
+function cmCfg(){
+  $('cmKitchenCfg').hidden=ROLE!=='owner'||!cmMode();
+  const enabled=K?.comanda_kitchen_enabled!==false;
+  $('cmKitchen').setAttribute('aria-checked',String(enabled));
+  $('cmKitchen').textContent='Cozinha da comanda '+(enabled?'ativada':'desativada');
+  document.querySelectorAll('[data-act=cmMode]').forEach(b=>b.setAttribute('aria-checked',(K&&K.order_mode||'qr')===b.dataset.v))}
 {const _ra=renderAll;renderAll=function(){_ra();if(!K)return;if(view==='comandas')renderComandas();if(view==='ajustes')cmCfg()}}
 document.addEventListener('input',e=>{if(e.target.id==='cmQ'){CM.q=e.target.value;renderComandas()}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||!K)return;const a=b.dataset.act;
   if(a==='cmF'){CM.f=b.dataset.v;document.querySelectorAll('[data-act=cmF]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderComandas();return}
+  if(a==='cmKitchen'){
+    if(ROLE!=='owner'||!cmMode()||b.disabled)return;
+    const kiosk=K.id,enabled=K.comanda_kitchen_enabled===false;
+    b.disabled=true;
+    try{
+      const {error}=await sb.rpc('pv_set_comanda_kitchen',{p_kiosk:kiosk,p_enabled:enabled});
+      if(error)throw error;
+      if(K?.id===kiosk){K.comanda_kitchen_enabled=enabled;cmCfg()}
+    }catch(error){toast('Falha ao salvar: '+errMsg(error),'chamando')}
+    finally{b.disabled=false}
+    return
+  }
   if(a==='cmMode'){if(!canManage())return;const v=b.dataset.v;if((K.order_mode||'qr')===v)return;
     document.querySelectorAll('[data-act=cmMode]').forEach(x=>x.disabled=true);
     const {error}=await sb.from('kiosks').update({order_mode:v}).eq('id',K.id);
