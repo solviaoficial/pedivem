@@ -801,6 +801,14 @@ span.vc{cursor:default}
 .cma .its{font-size:14px}.cma .its li{padding:2px 0}
 .cmpp{font-size:12px;color:var(--mute);font-weight:800;margin:4px 0 0}
 .cma .cmgo{width:100%}
+.cmv,.cma{grid-template-columns:minmax(0,1fr)}
+.cma .its .cm-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.cm-item-name,.cm-item-form b{overflow-wrap:anywhere}
+.cm-item-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.cma .its .cm-item-form{display:block}
+.cm-item-form .frm,.cm-item-form label,.cm-item-form select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.cm-item-form .row{flex-wrap:wrap}
+@media(max-width:480px){.cma .its .cm-item{grid-template-columns:minmax(0,1fr)}.cm-item-actions{justify-content:space-between}}
 .cmok{display:grid;gap:8px;background:#eef8f2;border-radius:14px;padding:12px}
 .cmok b{font-size:15px}.cmok small{color:var(--mute);font-weight:600;font-size:12.5px}
 .cmok .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmok .row .btn{min-height:44px}
@@ -3670,9 +3678,9 @@ function cmItems(ls){
   if(cmMode()&&canManage()){
     return `<ul class="its">${ls.map(l=>{
       const edit=CMV.edit;
-      if(edit?.id!==l.id)return `<li><span>${l.q}× ${esc(l.name)} · #${l.number}</span><span>${brl(l.q*l.price)} <button class="btn xs" data-act="cmEdit" data-id="${esc(l.id)}">Alterar</button></span></li>`;
+      if(edit?.id!==l.id)return `<li class="cm-item"><span class="cm-item-name">${l.q}× ${esc(l.name)} · #${l.number}</span><span class="cm-item-actions"><span>${brl(l.q*l.price)}</span><button class="btn xs" data-act="cmEdit" data-id="${esc(l.id)}">Alterar</button></span></li>`;
       const choices=loRows().map(i=>`<option value="${esc(i.id)}" ${edit.product===i.id?'selected':''}>${esc(i.name)} · ${brl(i.price)}</option>`).join('');
-      return `<li><div class="frm"><b>${esc(l.name)} · pedido #${l.number}</b>
+      return `<li class="cm-item-form"><div class="frm"><b>${esc(l.name)} · pedido #${l.number}</b>
         <label>Unidades a alterar<select id="cmUnits">${Array.from({length:edit.expected},(_,i)=>`<option ${i+1===edit.units?'selected':''}>${i+1}</option>`).join('')}</select></label>
         <label>O que fazer<select id="cmProduct"><option value="">Remover da comanda</option><optgroup label="Trocar por">${choices}</optgroup></select></label>
         <div class="row"><button class="btn" data-act="cmEditBack">Voltar</button><button class="btn pri" data-act="cmSave" ${CMV.busy?'disabled':''}>${edit.product?'Confirmar troca':'Confirmar remoção'}</button></div></div></li>`;
@@ -3697,7 +3705,7 @@ function cmRender(first){
   if(my.length)h+=`<div class="cmo"><p class="lbl">Ainda não entregue</p>${my.map(o=>`<div class="cmor"><span><b>#${o.n} · ${STN[o.st]}</b><small>${o.items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}${(pOf(u,o.p)||{}).name&&pOf(u,o.p).name!=='Conta única'?` · ${esc(pOf(u,o.p).name)}`:''}</small></span><button class="btn xs" data-act="ost" data-id="${o.id}" data-v="${NXT[o.st][0]}">${NXT[o.st][1]==='Aceitar'?'Aceitar':NXT[o.st][1]==='Saiu'?'Saiu':'Entregue'}</button></div>`).join('')}</div>`;
   h+=G.map(({ps})=>{const ids=ps.map(p=>p.id),key=ids[0],tot=totU(u,ids),nmx=cmName(ps);
     const body=ps.length>1?ps.map(p=>{const ls=linesOf(u,[p.id]);return `<p class="cmpp">${esc(p.name)} · ${brl(totU(u,[p.id]))}</p>${ls.length?cmItems(ls):'<p class="small" style="margin:0">nada ainda</p>'}`}).join(''):(linesOf(u,ids).length?cmItems(linesOf(u,ids)):'<p class="small" style="margin:0">Nada lançado ainda.</p>');
-    return `<div class="cma"><div class="cmah"><b>${esc(nmx)}</b><strong>${brl(tot)}</strong></div>${body}${CMV.conf===key?conf(key,tot,ids,G.length>1?nmx:''):`<button class="btn pri cmgo" data-act="cmClose" data-g="${esc(key)}"${busy}>Fechar ${G.length>1?'esta conta':'a conta'} · ${brl(tot)}</button>`}</div>`}).join('');
+    return `<div class="cma"><div class="cmah"><b>${esc(nmx)}</b><strong>${brl(tot)}</strong></div>${body}${CMV.gone===key?`<div class="cmok" role="group" aria-label="Confirmar saída"><b>Essa ação fará esta comanda zerar.</b><small>Os pedidos de ${esc(nmx)} serão cancelados e a conta será encerrada em R$ 0,00.</small><div class="row"><button class="btn" data-act="cmNo"${busy}>Voltar</button><button class="btn pri" data-act="cmGoneConfirm" data-g="${esc(key)}"${busy}>Zerar e encerrar</button></div></div>`:`${CMV.conf===key?conf(key,tot,ids,G.length>1?nmx:''):`<button class="btn pri cmgo" data-act="cmClose" data-g="${esc(key)}"${busy}>Fechar ${G.length>1?'esta conta':'a conta'} · ${brl(tot)}</button>`}${cmMode()&&canManage()?`<button class="lk" data-act="cmGone" data-g="${esc(key)}"${busy}>Cliente foi embora</button>`:''}`}</div>`}).join('');
   h+=`<div class="cmft">`;
   if(G.length>1)h+=`<div class="cmtot"><span>Total do guarda-sol</span><b>${brl(t)}</b></div>${CMV.conf==='all'?conf('all',t,active(u).map(p=>p.id),''):`<button class="btn" data-act="cmClose" data-g="all"${busy}>Fechar tudo · ${brl(t)}</button>`}`;
   h+=`<button class="btn${G.length>1?'':' ghost'}" data-act="cmLo" data-u="${esc(u.id)}"><svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" style="vertical-align:-3px;margin-right:4px"><path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Lançar pedido</button></div></div>`;
@@ -3729,13 +3737,14 @@ document.addEventListener('change',e=>{
 async function cmFinish(kind,key){
   const u=uOf(CMV.code);if(!u||CMV.busy)return;const ps=cmGroup(u,key).filter(p=>!p.paid);if(!ps.length)return;
   const ids=ps.map(p=>p.id),tot=totU(u,ids),names=cmName(ps);CMV.busy=true;cmRender();
-  const {error}=await sb.rpc(kind==='paid'?'pv_close_guests':'pv_mark_left',{p_tab:u.tab,p_guests:ids});
+  const {error}=await sb.rpc(kind==='gone'?'pv_close_empty_comanda':kind==='paid'?'pv_close_guests':'pv_mark_left',{p_tab:u.tab,p_guests:ids});
   if(!CMV)return;CMV.busy=false;
   if(error){cmRender();toast('Não deu certo: '+errMsg(error),'chamando');return}
-  CMV.conf=null;CMV.leftSure=null;
+  CMV.conf=null;CMV.gone=null;CMV.leftSure=null;
   const all=ids.length>=active(u).length;
   if(all){$('modal').hidden=true;CMV=null}
   if(kind==='paid')celebrate(tot,u.id,names==='Conta única'?(all?'Comanda fechada':'Conta única'):names);
+  else if(kind==='gone')toast('Comanda zerada e encerrada.','livre');
   else toast(`${names==='Conta única'?'Comanda':names} registrada como saída sem pagamento`,'chamando');
   await loadAll(true);if(CMV)cmRender();
 }
@@ -3745,13 +3754,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(CMV.busy)return;
   if(a==='cmEdit'&&cmMode()&&canManage()){
     const line=uOf(CMV.code)?.lines.find(l=>l.id===b.dataset.id);
-    if(line){CMV.conf=null;CMV.edit={id:line.id,expected:line.q,units:1,product:''};cmRender()}return
+    if(line){CMV.gone=null;CMV.conf=null;CMV.edit={id:line.id,expected:line.q,units:1,product:''};cmRender()}return
   }
   if(a==='cmSave'){cmSaveEdit();return}
   if(a==='cmEditBack'){CMV.edit=null;cmRender();return}
   if(a==='cmLo'){const c=CMV.code;$('modal').hidden=true;CMV=null;loOpen(c);return}
-  if(a==='cmClose'){CMV.conf=b.dataset.g;CMV.leftSure=null;cmRender();const k=$('mbox').querySelector('.cmok');k&&k.scrollIntoView({block:'nearest'});return}
-  if(a==='cmNo'){CMV.conf=null;CMV.leftSure=null;cmRender();return}
+  if(a==='cmClose'){CMV.gone=null;CMV.conf=b.dataset.g;CMV.leftSure=null;cmRender();const k=$('mbox').querySelector('.cmok');k&&k.scrollIntoView({block:'nearest'});return}
+  if(a==='cmGone'&&cmMode()&&canManage()){CMV.gone=b.dataset.g;CMV.conf=null;CMV.edit=null;cmRender();return}
+  if(a==='cmGoneConfirm'&&cmMode()&&canManage()&&CMV.gone===b.dataset.g){cmFinish('gone',b.dataset.g);return}
+  if(a==='cmNo'){CMV.gone=null;CMV.conf=null;CMV.leftSure=null;cmRender();return}
   if(a==='cmPaid'){cmFinish('paid',b.dataset.g);return}
   if(a==='cmLeft'){const g=b.dataset.g;if(CMV.leftSure!==g){CMV.leftSure=g;cmRender();clearTimeout(CMV._lt);CMV._lt=setTimeout(()=>{if(CMV&&CMV.leftSure===g){CMV.leftSure=null;cmRender()}},4000);return}cmFinish('left',g);return}
   if(a==='mclose')CMV=null;
