@@ -753,6 +753,8 @@ span.vc{cursor:default}
           <button type="button" role="radio" data-act="cmMode" data-v="comanda" aria-checked="false"><b>Comanda pelo garçom</b><span>Sem QR Code. O garçom abre a comanda e anota tudo. Conta única não precisa de nome; com várias contas, cada uma tem um nome.</span></button>
         </div>
         <div id="cmKitchenCfg" hidden>
+          <label><input type="checkbox" id="cmAccumulate"> Somar lançamentos no mesmo pedido</label>
+          <p class="small">Novos itens entram no pedido da mesma pessoa. A comanda mostra a quantidade total de cada produto.</p>
           <button class="btn" type="button" role="switch" aria-checked="true" id="cmKitchen" data-act="cmKitchen" aria-describedby="cmKitchenHelp">Cozinha da comanda</button>
           <p class="small" id="cmKitchenHelp">Com a cozinha desativada, cada novo pedido entra na conta como entregue.</p>
           <div id="cmShortcutCfg" hidden><label for="cmShortcut">Atalho no lugar de Cozinha</label>
@@ -1554,7 +1556,7 @@ async function readPanel(epoch,live){
     ptids.length?sb.from('tabs').select('id,umbrella_id').in('id',ptids):null,
     tids.length?Promise.all([
     sb.from('guests').select('id,tab_id,name,group_no,wa_phone,paid,created_at').in('tab_id',tids).order('created_at'),
-    sb.from('orders').select('id,tab_id,guest_id,number,status,created_at,placed_by,order_items(id,name,qty,unit_price,guest_id)').in('tab_id',tids).neq('status','canceled').order('created_at'),
+    sb.from('orders').select('id,tab_id,guest_id,number,status,created_at,placed_by,order_items(id,name,qty,unit_price,guest_id,menu_item_id,variant_id,service_batch,service_stage,batch_time)').in('tab_id',tids).neq('status','canceled').order('created_at'),
     sb.from('messages').select('*').in('tab_id',tids).order('created_at')]):[]
   ]);
   if(epoch!==panelEpoch||K?.id!==kid)return;
@@ -1576,14 +1578,24 @@ async function readPanel(epoch,live){
     return{id:u.code,uid:u.id,c:u.col,r:u.row,token:u.qr_token,tab:t?t.id:null,open:!!t,t0:t?t.opened_at:null,
       people:t?guests(t.id).map(g=>({id:g.id,name:g.name,g:g.group_no,wa:g.wa_phone,paid:g.paid})):[],
       qrReleased:t&&K.order_mode==='qr'?orders(t.id).filter(o=>!o.placed_by&&['on_way','delivered'].includes(o.status)&&guests(t.id).some(g=>g.id===o.guest_id&&!g.paid)):[],
-      lines:t?orders(t.id).flatMap(o=>o.order_items.map(i=>({id:i.id,number:o.number,name:i.name,q:i.qty,price:+i.unit_price,p:i.guest_id}))):[],
+      lines:t?orders(t.id).flatMap(o=>o.order_items.map(i=>({id:i.id,number:o.number,name:i.name,q:i.qty,price:+i.unit_price,p:i.guest_id,batch:i.service_batch,item:i.menu_item_id,variant:i.variant_id,time:i.batch_time}))):[],
       call:!!w,callId:w?.id,callP:w?.guest_id,callT:w?.created_at,
       checks:rs.filter(r=>r.kind==='check').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,by:r.guest_id})),
       bills:rs.filter(r=>r.kind==='bill').map(r=>({id:r.id,ps:r.guest_ids||[],t:r.created_at,taken:r.taken_at||null})),
       msgs:t?messages(t.id).map(m=>({id:m.id,f:m.sender==='guest'?'c':'k',p:m.guest_id||null,x:m.body,t:m.created_at,seen:m.seen,author_name:m.author_name,author_role:m.author_role})):[]}
   }).sort((a,b)=>a.id.localeCompare(b.id,'pt',{numeric:true}));
   const umbrellaByTab=new Map(U.filter(u=>u.tab).map(u=>[u.tab,u]));
-  O=os.filter(o=>o.status in STI).map(o=>{const u=umbrellaByTab.get(o.tab_id);return{id:o.id,n:o.number,u:u?.id,p:o.guest_id,items:o.order_items,t:o.created_at,st:STI[o.status],by:o.placed_by||''}});
+  O=os.filter(o=>o.status in STI).flatMap(o=>{
+    const base={id:o.id,n:o.number,u:umbrellaByTab.get(o.tab_id)?.id,p:o.guest_id,t:o.created_at,st:STI[o.status],by:o.placed_by||''};
+    if(!o.order_items.some(i=>i.service_batch))return [{...base,items:o.order_items}];
+    const batches=new Map();
+    for(const i of o.order_items){
+      if(!(i.service_stage in STI))continue;
+      if(!batches.has(i.service_batch))batches.set(i.service_batch,{...base,id:o.id+':'+i.service_batch,t:i.batch_time,st:STI[i.service_stage],items:[]});
+      batches.get(i.service_batch).items.push(i);
+    }
+    return [...batches.values()];
+  });
   renderAll();
 }
 let rt=0,chan=null;
@@ -1829,6 +1841,12 @@ function renderHead(){
   const set=(id,on,txt)=>{const b=$(id);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('span').textContent=txt};
   set('bCam',tilt,tilt?'Vista aérea':'Inclinar');set('bEdit',edit,edit?'Concluir':'Editar');set('bSom',!som,som?'Som':'Mudo');
   $('hint').textContent=edit?'Arraste cada guarda-sol para outra casa. Verde aceita, vermelho já está ocupado.':'Toque num guarda-sol para ver o que ele está esperando.';
+}
+function advanceOrder(id,to){
+  const [order,batch]=id.split(':');
+  if(batch)return sb.rpc('pv_step_comanda_batch',{p_order:order,p_batch:batch,p_to:to});
+  const from={preparing:'new',on_way:'preparing',delivered:'on_way',canceled:'new'};
+  return sb.from('orders').update({status:to,updated_at:new Date().toISOString()}).eq('id',order).eq('status',from[to]);
 }
 const REJ={};const rejBtn=(id,l)=>{const on=REJ[id]>Date.now();return `<button class="btn sm ghost rej${on?' sure':''}" data-act="orej" data-id="${id}" data-l="${l}">${on?'Toque de novo para recusar':l}</button>`};
 function qc(type,u,title,t,body,acts){const mins=(Date.now()-new Date(t))/60000,time=`<span class="wt2${mins>=10?' late':''}">${ago(t)}</span>`;return `<div class="qc k-${type}"><button class="av${u.id.length>3?' long':''}" data-act="sel" data-u="${u.id}" aria-label="Abrir guarda-sol ${u.id}">${u.id}</button><div class="qm"><div class="qt"><b>${title}</b><small>${time}</small></div>${body}${acts?`<div class="qa">${acts}</div>`:''}</div></div>`}
@@ -2261,7 +2279,7 @@ async function callPay(body){
 }
 const payTestNote=a=>a==='teste'?'<p class="err" style="display:block;margin:0 0 10px"><b>Modo de TESTE.</b> Este pagamento é só simulação e não funciona em banco de verdade. Para cobrar de verdade, a chave do Mercado Pago precisa ser a de produção.</p>':'';
 function applyKioskRefresh(data){
-  const navChanged=['order_mode','comanda_kitchen_enabled','comanda_nav_shortcut','stock_enabled'].some(key=>K[key]!==data[key]);
+  const navChanged=['order_mode','comanda_kitchen_enabled','comanda_nav_shortcut','accumulate_comanda','stock_enabled'].some(key=>K[key]!==data[key]);
   K=data;renderTrial();
   if(navChanged){applyRole();route()}else if(view==='assinatura')renderPlan();
 }
@@ -2415,7 +2433,7 @@ async function loadHist(){
   const my=++histBusy,[a,b]=dayRange(inp.value);
   const [gq,oq]=await Promise.all([
     sb.from('guests').select('id,name,paid_amount,paid_at,tab_id,left_unpaid,owed').eq('kiosk_id',K.id).eq('paid',true).gte('paid_at',a).lt('paid_at',b).order('paid_at',{ascending:false}),
-    sb.from('orders').select('id,number,status,created_at,tab_id,guest_id,order_items(name,qty,unit_price)').eq('kiosk_id',K.id).gte('created_at',a).lt('created_at',b).order('created_at',{ascending:false})]);
+    sb.from('orders').select('id,number,status,created_at,tab_id,guest_id,order_items(id,menu_item_id,variant_id,service_batch,name,qty,unit_price)').eq('kiosk_id',K.id).gte('created_at',a).lt('created_at',b).order('created_at',{ascending:false})]);
   if(my!==histBusy)return;
   const gs=gq.data||[],os=oq.data||[];
   const tids=[...new Set([...gs,...os].map(x=>x.tab_id))],gids=[...new Set(os.map(o=>o.guest_id).filter(Boolean))];
@@ -2429,7 +2447,9 @@ async function loadHist(){
   $('hKpis').innerHTML=[[brl(fat),'faturado em contas fechadas'],[gs.length,gs.length===1?'pessoa atendida':'pessoas atendidas'],[valid.length,valid.length===1?'pedido':'pedidos'],[brl(gs.length?fat/gs.length:0),'gasto médio por pessoa']].map(([v,l])=>`<div class="k"><b>${v}</b><span>${l}</span></div>`).join('');
   $('hBills').innerHTML=Object.values(bills).map(ps=>{const left=ps.some(p=>p.left_unpaid);return `<div class="hrow"><span class="av">${esc(code[ps[0].tab_id])}</span><div><b>${esc(gName(ps))}${left?'<span class="pill no">saiu sem pagar</span>':''}</b><small>${hm(ps[0].paid_at)}</small></div><span class="v">${left?brl(ps.reduce((s,p)=>s+ +(p.owed||0),0))+'<small>não recebido</small>':brl(ps.reduce((s,p)=>s+ +p.paid_amount,0))}</span></div>`}).join('')||'<p class="empty">Nenhuma conta fechada neste dia.</p>';
   const SN={new:'novo',preparing:'preparando',on_way:'a caminho',delivered:'entregue',canceled:'cancelado'};
-  $('hOrders').innerHTML=os.map(o=>`<div class="hrow"><span class="av">${esc(code[o.tab_id])}</span><div><b>#${o.number} · ${esc(gname[o.guest_id]||'Cliente')}<span class="pill${o.status==='delivered'?' ok':o.status==='canceled'?' no':''}">${SN[o.status]}</span></b><small>${o.order_items.map(i=>`${i.qty}× ${esc(i.name)}`).join(', ')}</small></div><span class="v">${brl(otot(o))}<small>${hm(o.created_at)}</small></span></div>`).join('')||'<p class="empty">Nenhum pedido neste dia.</p>';
+  const historyItems=o=>comandaLineGroups(o.order_items.map(i=>({id:i.id,item:i.menu_item_id,variant:i.variant_id,batch:i.service_batch,name:i.name,price:+i.unit_price,q:i.qty})))
+    .map(group=>`${group.reduce((sum,i)=>sum+i.q,0)}× ${esc(group[0].name)}`).join(', ');
+  $('hOrders').innerHTML=os.map(o=>`<div class="hrow"><span class="av">${esc(code[o.tab_id])}</span><div><b>#${o.number} · ${esc(gname[o.guest_id]||'Cliente')}<span class="pill${o.status==='delivered'?' ok':o.status==='canceled'?' no':''}">${SN[o.status]}</span></b><small>${historyItems(o)}</small></div><span class="v">${brl(otot(o))}<small>${hm(o.created_at)}</small></span></div>`).join('')||'<p class="empty">Nenhum pedido neste dia.</p>';
 }
 $('hDate').addEventListener('change',loadHist);
 
@@ -2829,8 +2849,8 @@ document.addEventListener('click',async e=>{
         try{localStorage.clear()}catch(e){}await sb.auth.signOut().catch(()=>{});K=null;showAuth('fLogin');
       }catch(err){$('dErr').textContent=errMsg(err);$('dErr').hidden=false;b.disabled=false;b.textContent='Excluir para sempre'}return}
     case'orej':{if(!(REJ[id]>Date.now())){REJ[id]=Date.now()+4000;document.querySelectorAll(`[data-act=orej][data-id="${id}"]`).forEach(x=>{x.classList.add('sure');x.textContent='Toque de novo para recusar'});setTimeout(()=>{delete REJ[id];document.querySelectorAll(`[data-act=orej][data-id="${id}"]`).forEach(x=>{x.classList.remove('sure');x.textContent=x.dataset.l})},4000);return}
-      delete REJ[id];      await act(sb.from('orders').update({status:'canceled',updated_at:new Date().toISOString()}).eq('id',id).eq('status','new'));toast('Pedido recusado. O cliente foi avisado no celular.');return}
-    case'ost':await act(sb.from('orders').update({status:b.dataset.v,updated_at:new Date().toISOString()}).eq('id',id).eq('status',({preparing:'new',on_way:'preparing',delivered:'on_way'})[b.dataset.v]));return;
+      delete REJ[id];await act(advanceOrder(id,'canceled'),id.includes(':')?'Lançamento recusado.':'Pedido recusado. O cliente foi avisado no celular.');return}
+    case'ost':await act(advanceOrder(id,b.dataset.v));return;
     case'att':if(u)await act(sb.from('requests').update({status:'done'}).eq('id',u.callId),'Garçom a caminho');return;
     case'takeb':{const x=u&&u.bills[+b.dataset.i];if(!x)return;x.taken=new Date().toISOString();closeEvt(x.id);await act(sb.from('requests').update({taken_at:x.taken}).eq('id',x.id),'Maquininha a caminho');return}
     case'paidb':{const x=u&&u.bills[+b.dataset.i];if(!x)return;b.disabled=true;const total=totU(u,x.ps),names=gName(x.ps.map(id=>pOf(u,id)).filter(Boolean));closeEvt(x.id);
@@ -2880,7 +2900,7 @@ document.addEventListener('click',async e=>{
     case'qrKitchenCancel':{
       if(!window.confirm('Cancelar o pedido #'+b.dataset.n+' e retirar o valor da conta?'))return;
       b.disabled=true;try{await act(sb.rpc('pv_kitchen_cancel_qr',{p_order:id}),'Pedido cancelado. O cliente já pode fazer outro.')}finally{b.disabled=false}return}
-    case'kgo':await act(sb.from('orders').update({status:b.dataset.v,updated_at:new Date().toISOString()}).eq('id',id).eq('status',({preparing:'new',on_way:'preparing',delivered:'on_way'})[b.dataset.v]));return;
+    case'kgo':await act(advanceOrder(id,b.dataset.v));return;
     case'rng':RNG=+b.dataset.v;document.querySelectorAll('[data-act="rng"]').forEach(x=>x.setAttribute('aria-pressed',x===b));loadReport(true);return;
     case'rmStaff':{const st=STAFF.find(x=>x.id===id);if(st&&await act(sb.from('kiosk_staff').delete().eq('id',id),`${st.name} saiu da equipe`))loadStaff(true);return}
     case'stQR':inviteStaff(id,'link');return;
@@ -3714,11 +3734,25 @@ function renderComandas(){
 let CMV=null;
 const cmMode=()=>!!(K&&K.order_mode==='comanda');
 {const _rq=renderQueue;renderQueue=function(){_rq();if(cmMode()){const bn=$('bnN');if(bn)bn.textContent='';const sn=$('segN');if(sn)sn.textContent=''}}}
-function cmItems(ls){
+function comandaLineGroups(lines){
+  const groups=new Map();
+  for(const line of lines){
+    const key=line.batch?JSON.stringify([line.p,line.number,line.item,line.variant,line.name,line.price]):line.id;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(line);
+  }
+  return [...groups.values()];
+}
+function cmItems(ls,individual=false){
   if(cmMode()&&canManage()){
-    return `<ul class="its">${ls.map(l=>{
-      const edit=CMV.edit;
-      if(edit?.id!==l.id)return `<li class="cm-item"><span class="cm-item-name">${l.q}× ${esc(l.name)} · #${l.number}</span><span class="cm-item-actions"><span>${brl(l.q*l.price)}</span><button class="btn xs" data-act="cmEdit" data-id="${esc(l.id)}">Alterar</button></span></li>`;
+    return `<ul class="its">${(individual?ls.map(l=>[l]):comandaLineGroups(ls)).map(group=>{
+      const l=group[0],edit=CMV.edit;
+      if(group.length>1){
+        const total=group.reduce((sum,row)=>sum+row.q,0),key=l.id;
+        const expanded=CMV.expanded===key||group.some(row=>row.id===edit?.id);
+        return `<li class="cm-item"><span class="cm-item-name">${total}× ${esc(l.name)} · #${l.number}</span><span class="cm-item-actions"><span>${brl(total*l.price)}</span><button class="btn xs" data-act="cmBreakdown" data-id="${esc(key)}" aria-expanded="${expanded}">${expanded?'Recolher':'Alterar'}</button></span></li>${expanded?`<li class="cm-item-form">${cmItems(group,true)}</li>`:''}`;
+      }
+      if(edit?.id!==l.id)return `<li class="cm-item"><span class="cm-item-name">${l.q}× ${esc(l.name)} · ${individual?hm(l.time):'#'+l.number}</span><span class="cm-item-actions"><span>${brl(l.q*l.price)}</span><button class="btn xs" data-act="cmEdit" data-id="${esc(l.id)}">Alterar</button></span></li>`;
       const choices=loRows().map(i=>`<option value="${esc(i.id)}" ${edit.product===i.id?'selected':''}>${esc(i.name)} · ${brl(i.price)}</option>`).join('');
       return `<li class="cm-item-form"><div class="frm"><b>${esc(l.name)} · pedido #${l.number}</b>
         <label>Unidades a alterar<select id="cmUnits">${Array.from({length:edit.expected},(_,i)=>`<option ${i+1===edit.units?'selected':''}>${i+1}</option>`).join('')}</select></label>
@@ -3726,7 +3760,7 @@ function cmItems(ls){
         <div class="row"><button class="btn" data-act="cmEditBack">Voltar</button><button class="btn pri" data-act="cmSave" ${CMV.busy?'disabled':''}>${edit.product?'Confirmar troca':'Confirmar remoção'}</button></div></div></li>`;
     }).join('')}</ul>`;
   }
-  const m=new Map();ls.forEach(l=>{const k=l.name+'|'+l.price;const x=m.get(k)||{name:l.name,q:0,v:0};x.q+=l.q;x.v+=l.q*l.price;m.set(k,x)});
+  const m=new Map();ls.forEach(l=>{const k=JSON.stringify([l.item,l.variant,l.name,l.price]);const x=m.get(k)||{name:l.name,q:0,v:0};x.q+=l.q;x.v+=l.q*l.price;m.set(k,x)});
   return `<ul class="its">${[...m.values()].map(x=>`<li><span>${x.q}× ${esc(x.name)}</span><span>${brl(x.v)}</span></li>`).join('')}</ul>`}
 const cmName=ps=>ps.length===1&&ps[0].name==='Conta única'?'Conta única':gName(ps.filter(p=>p.name!=='Conta única').length?ps.filter(p=>p.name!=='Conta única'):ps);
 function cmGroup(u,key){if(key==='all')return active(u);const G=groupsOf(u),g=G.find(x=>x.ps.some(p=>p.id===key));return g?g.ps:[]}
@@ -3792,6 +3826,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='cmView'){if(!canOrder())return;cmView(b.dataset.u);return}
   if(!CMV)return;
   if(CMV.busy)return;
+  if(a==='cmBreakdown'){CMV.expanded=CMV.expanded===b.dataset.id?null:b.dataset.id;CMV.edit=null;cmRender();return}
   if(a==='cmEdit'&&cmMode()&&canManage()){
     const line=uOf(CMV.code)?.lines.find(l=>l.id===b.dataset.id);
     if(line){CMV.gone=null;CMV.conf=null;CMV.edit={id:line.id,expected:line.q,units:1,product:''};cmRender()}return
@@ -3814,12 +3849,24 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
 function cmCfg(){
   $('cmKitchenCfg').hidden=ROLE!=='owner'||!cmMode();
   const enabled=K?.comanda_kitchen_enabled!==false;
+  $('cmAccumulate').checked=!!K?.accumulate_comanda;
   $('cmShortcutCfg').hidden=enabled;
   $('cmShortcut').value=K?.comanda_nav_shortcut||'ajustes';
   $('cmKitchen').setAttribute('aria-checked',String(enabled));
   $('cmKitchen').textContent='Cozinha da comanda '+(enabled?'ativada':'desativada');
   document.querySelectorAll('[data-act=cmMode]').forEach(b=>b.setAttribute('aria-checked',(K&&K.order_mode||'qr')===b.dataset.v))}
 {const _ra=renderAll;renderAll=function(){_ra();if(!K)return;if(view==='comandas')renderComandas();if(view==='ajustes')cmCfg()}}
+$('cmAccumulate').addEventListener('change',async e=>{
+  const input=e.currentTarget, kiosk=K?.id, enabled=input.checked;
+  if(!cmMode()||ROLE!=='owner')return;
+  input.disabled=true;
+  try{
+    const {error}=await sb.rpc('pv_set_accumulate_comanda',{p_kiosk:kiosk,p_enabled:enabled});
+    if(error)throw error;
+    if(K?.id===kiosk){K.accumulate_comanda=enabled;cmCfg();toast('Preferência salva.','livre')}
+  }catch(error){cmCfg();toast('Falha ao salvar: '+errMsg(error),'chamando')}
+  finally{input.disabled=false}
+});
 $('cmShortcut').addEventListener('change',async e=>{
   const select=e.currentTarget;
   if(ROLE!=='owner'||!cmMode()||K.comanda_kitchen_enabled!==false)return;
